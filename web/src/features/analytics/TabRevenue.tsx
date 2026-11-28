@@ -43,7 +43,7 @@ export function TabRevenue({ T }: { T: TabIn }) {
         right={<ChartLegend plan={T.on(5) ? planPath(c, F, days) : null} hasCum={!!w6} hasPrev={!!w1?.series[1]} best={best} />}>
         <RevChart T={T} days={days} vals={vals} />
       </Piece>}
-      {T.wid(44) && <Piece {...D("weeks")} p={[0, 6, 1, 4]} f={[1, 190]} m={[6, 190]} join={J("chart", "weeks", "a-sleeve")} title="По неделям" nh note={unitOf(Math.max(1, ...wOf(T, 44, "bars")!.vals)).note}>
+      {T.wid(44) && <Piece {...D("weeks")} p={[0, 6, 1, 4]} f={[1, 190]} m={[6, 190]} className="pz-hug" join={J("chart", "weeks", "a-sleeve")} title="По неделям" nh note={unitOf(Math.max(1, ...wOf(T, 44, "bars")!.vals)).note}>
         <Weeks T={T} />
       </Piece>}
       {T.wid(43) && <Piece {...D("dow")} p={[0, 10, 2, 4]} f={[2, 200]} m={[6, 290]} join={J("dow", "best", "b-top")} title="По дням недели" note="средняя выручка дня">

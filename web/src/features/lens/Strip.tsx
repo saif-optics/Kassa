@@ -1,4 +1,5 @@
 // Полоса «Линз»: четыре плитки — продано, выручка, средняя цена, чеки с оправой (оформление как в полосе Платежей).
+import { PzStrip } from "../analytics/Puzzle";
 import { Banknote, ScanEye, TrendingUp, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
@@ -49,11 +50,11 @@ export function LensStrip({ s }: { s: StripIn }) {
   const u = Math.round(useCountUp(s.units)), rev = useCountUp(s.rev), up = Math.round(useCountUp(s.unitPrice));
   const pc = s.fr ? s.both / s.fr : 0;
   return (
-    <div className="pz-strip">
+    <PzStrip>
       <Frame sp={2} blue icon={ScanEye} label="Очковых линз продано" value={fmt(u) + " шт"} sub={`${fmt(s.n)} поз. · ${fmt(s.checks)} чеков`} hint={`${fmt(s.n)} позиций в ${fmt(s.checks)} чеках`} />
       <Frame sp={1} glow="info" ring={{ p: s.share, tone: "info" }} label="Выручка с линз" value={fmtM(rev)} sub={`${pctF(s.share)} всей выручки`} hint={`${fmt(s.rev)} сум`} full={`${fmt(s.rev)} сум`} />
       <Frame sp={1} glow="brand" icon={Banknote} spark={s.spark} label="Средняя цена линзы" value={fmt(up)} sub="сум за 1 шт" hint={"Линия на мини-графике — средняя цена по дням"} />
       <Frame sp={2} glow="plus" ring={s.fr ? { p: pc, tone: "plus" } : undefined} icon={TrendingUp} label="Чеки с оправой и линзами" value={s.fr ? pctF(pc) : "—"} sub={`${s.both} из ${s.fr} чеков с оправой`} />
-    </div>
+    </PzStrip>
   );
 }

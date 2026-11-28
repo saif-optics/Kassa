@@ -1,5 +1,5 @@
 // «Расход дня»: форма (запись в Кассу с источником «day»), расходы за период по точкам, последние и полный список.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronRight, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,10 +15,11 @@ const LIST = ["Такси", "Доставка", "Доставка линз", "М
 /** full — обычная форма и удаление; simple — продавец (название, сумма, дата; своя точка); view — только список */
 export type ExpMode = "full" | "simple" | "view";
 
-export function ExpenseBox({ exp, settings, onAdd, onDelete, mode = "full", onAddSimple, canDelete = () => true, dates, bare, i = 0 }: { i?: number; bare?: boolean; exp: DayExp[]; settings: Settings; onAdd: (v: { date: string; point: string; name: string; amount: number }) => Promise<void>; onDelete: (id: string) => Promise<void>;
-  mode?: ExpMode; onAddSimple?: (v: { date: string; name: string; amount: number }) => Promise<void>; canDelete?: (e: DayExp) => boolean; dates?: { min: string; max: string } }) {
+export function ExpenseBox({ exp, settings, onAdd, onDelete, mode = "full", onAddSimple, tpl, canDelete = () => true, dates, bare, i = 0 }: { i?: number; bare?: boolean; exp: DayExp[]; settings: Settings; onAdd: (v: { date: string; point: string; name: string; amount: number }) => Promise<void>; onDelete: (id: string) => Promise<void>;
+  mode?: ExpMode; tpl?: Record<string, string[]>; onAddSimple?: (v: { date: string; name: string; amount: number }) => Promise<void>; canDelete?: (e: DayExp) => boolean; dates?: { min: string; max: string } }) {
   const phone = useIsPhone();
   const [date, setDate] = useState(todayTash()), [point, setPoint] = useState(settings.points[0]), [name, setName] = useState(""), [amount, setAmount] = useState("");
+  const amountRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ t: string; bad?: boolean } | null>(null), [busy, setBusy] = useState(false), [openList, setOpenList] = useState(false), [confirm, setConfirm] = useState<string | null>(null);
   const all = [...exp].sort((x, y) => (y.date || "").localeCompare(x.date || "") || (y.createdAt || 0) - (x.createdAt || 0));
   const sum = all.reduce((x, e) => x + expVal(e), 0), pg = usePager(all.length);
@@ -26,6 +27,7 @@ export function ExpenseBox({ exp, settings, onAdd, onDelete, mode = "full", onAd
   const mx = Math.max(1, ...Object.values(bp));
   const say = (t: string, bad?: boolean) => { setMsg({ t, bad }); setTimeout(() => setMsg(null), 5000); };
   const pt = settings.points.includes(point) ? point : settings.points[0];
+  const chips = tpl && Array.isArray(tpl[pt]) ? tpl[pt].filter((n) => typeof n === "string" && n) : [];
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,13 +57,15 @@ export function ExpenseBox({ exp, settings, onAdd, onDelete, mode = "full", onAd
   ];
   return (
     <Wrap bare={bare} i={i}>
-      {mode !== "view" && <><Note>Такси, доставка, мастер, вода и т.п. Расходы Премиума, Яшнабада и C1 сразу попадают в кассу.</Note>
+      {mode !== "view" && <>{!bare && <Note>Такси, доставка, мастер, вода и т.п. Расходы Премиума, Яшнабада и C1 сразу попадают в кассу.</Note>}
       <form onSubmit={submit} autoComplete="off" className="grid gap-3 sm:grid-cols-2">
         <Field label="Дата"><Input type="date" value={date} min={dates?.min} max={dates?.max} onChange={(e) => setDate(e.target.value)} aria-label="Дата расхода" className="num" /></Field>
         {mode === "full" && settings.points.length > 1 && <Field label="Точка"><Sel label="Точка расхода" value={pt} onChange={setPoint} options={settings.points} /></Field>}
+        {chips.length > 0 && <div className="flex flex-wrap gap-2 sm:col-span-2" role="group" aria-label="Подсказки названий">
+          {chips.map((n) => <button key={n} type="button" onClick={() => { setName(n); amountRef.current?.focus(); }} className="inline-flex h-8 items-center rounded-full border border-input bg-muted/50 px-3.5 text-[13px] font-medium transition-colors hover:bg-muted active:scale-[.97] max-sm:h-11">{n}</button>)}</div>}
         <Field label="Статья" className="sm:col-span-2"><Input list="sales-dx" value={name} onChange={(e) => setName(e.target.value)} placeholder="Такси" aria-label="Статья расхода" /></Field>
         <datalist id="sales-dx">{LIST.map((n) => <option key={n} value={n} />)}</datalist>
-        <Field label="Сумма, сум" className="sm:col-span-2"><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(fmtIn(e.target.value, fmt))} placeholder="50 000" aria-label="Сумма расхода" className="num" /></Field>
+        <Field label="Сумма, сум" className="sm:col-span-2"><Input ref={amountRef} inputMode="numeric" value={amount} onChange={(e) => setAmount(fmtIn(e.target.value, fmt))} placeholder="50 000" aria-label="Сумма расхода" className="num" /></Field>
         <div className="flex flex-wrap items-center gap-2 sm:col-span-2"><Button type="submit" disabled={busy} className="max-sm:h-11 max-sm:w-full">Добавить расход</Button><span role="status" className={cn("text-[13px]", msg?.bad ? "text-minus" : "text-plus")}>{msg?.t}</span></div>
       </form></>}
       {all.length > 0 && !openList && <div className="grid gap-3">

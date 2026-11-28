@@ -32,11 +32,11 @@ export function DaysChart({ bars, tgt, need }: { bars: DayBar[]; tgt: number; ne
           <BarChart data={bars} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="22%">
             <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 4" />
             {bars.filter((b) => b.off).map((b) => <ReferenceArea key={b.d} x1={b.d} x2={b.d} fill="var(--muted)" fillOpacity={0.7} ifOverflow="visible" />)}
-            <XAxis dataKey="d" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={phone ? 22 : 8} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} tickFormatter={(d: string) => String(+d.slice(8))} />
-            <YAxis domain={[0, top]} width={phone ? 40 : 50} tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} tickFormatter={(v: number) => fmtM(v)} tickCount={4} />
+            <XAxis dataKey="d" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={phone ? 22 : 8} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickFormatter={(d: string) => String(+d.slice(8))} />
+            <YAxis domain={[0, top]} width={phone ? 40 : 50} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickFormatter={(v: number) => fmtM(v)} tickCount={4} />
             <Tooltip content={<Tip />} cursor={{ fill: "var(--muted)", opacity: 0.5 }} />
             <ReferenceLine y={tgt} stroke="var(--foreground)" strokeDasharray="5 5" strokeOpacity={0.6} />
-            {need != null && need > tgt && <ReferenceLine y={Math.min(top, need)} stroke="var(--minus)" strokeDasharray="2 4" label={{ value: `нужно теперь ${fmtM(need)}`, position: "insideTopLeft", fontSize: 10, fill: "var(--minus)" }} />}
+            {need != null && need > tgt && <ReferenceLine y={Math.min(top, need)} stroke="var(--minus)" strokeDasharray="2 4" label={{ value: `нужно теперь ${fmtM(need)}`, position: "insideTopLeft", fontSize: 11, fill: "var(--minus)" }} />}
             <RBar dataKey="v" radius={[4, 4, 0, 0]} isAnimationActive animationDuration={DUR.land * 1000}>
               {bars.map((b) => <Cell key={b.d} fill={b.today ? (b.ok ? TODAY_OK : TODAY) : b.ok ? "var(--plus)" : "var(--primary)"} />)}
             </RBar>
@@ -56,13 +56,16 @@ export function WeeksTable({ weeks: all }: { weeks: WeekRow[] }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Scroll>
-        <table className="num w-full border-collapse text-[13.5px]">
-          <thead className="sticky top-0 z-10 bg-[var(--bg)]"><tr><th className={th + " text-left"}>Неделя</th><th className={th + " pl-2 text-right"}>Раб. дн.</th><th className={th + " pl-2 text-right"}>План</th><th className={th + " pl-2 text-right"}>Факт</th><th className={th + " pl-2 text-right"}>Разница</th><th className={th + " w-[84px] @max-[1499px]/main:hidden"} /></tr></thead>
+        <table className="num w-full border-collapse text-[13.5px] @max-[639px]/main:text-[12.5px]">
+          <thead className="sticky top-0 z-10 bg-[var(--bg)]"><tr><th className={th + " pl-1.5 text-left"}>Неделя</th><th className={th + " pl-2 text-right @max-[639px]/main:hidden"}>Раб. дн.</th><th className={th + " pl-2 text-right"}>План</th><th className={th + " pl-2 text-right"}>Факт</th><th className={th + " pl-2 text-right"}>Разница</th><th className={th + " w-[84px] @max-[1499px]/main:hidden"} /></tr></thead>
           <tbody>
             {weeks.map((w) => (
-              <tr key={w.from} className="border-t border-border">
-                <td className="py-1.5 font-semibold whitespace-nowrap">{dShort(w.from)}–{dShort(w.to)}{w.cur && <span className="ml-1.5 text-[12px] font-medium text-primary">· сейчас</span>}</td>
-                <td className="py-1.5 pl-2 text-right text-muted-foreground">{w.wd}</td>
+              <tr key={w.from} className={"border-t border-border" + (w.cur ? " bg-primary/10" : "")}>
+                <td className="py-1.5 pl-1.5 font-semibold whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5">{w.cur && <i aria-label="текущая неделя" className="inline-block size-1.5 shrink-0 rounded-full bg-primary @min-[640px]/main:hidden" />}{dShort(w.from)}–{dShort(w.to)}{w.cur && <span className="ml-0 text-[12px] font-medium text-primary @max-[639px]/main:hidden">· сейчас</span>}</span>
+                  <span className="block text-[11px] leading-tight font-normal text-muted-foreground @min-[640px]/main:hidden">{w.wd} раб. дн.</span>
+                </td>
+                <td className="py-1.5 pl-2 text-right text-muted-foreground @max-[639px]/main:hidden">{w.wd}</td>
                 <td className="py-1.5 pl-2 text-right">{mln1(w.plan)}</td>
                 <td className="py-1.5 pl-2 text-right">{w.fut ? "—" : mln1(w.fact)}</td>
                 <td className={"py-1.5 pl-2 text-right font-semibold whitespace-nowrap " + (w.fut ? "text-muted-foreground" : w.diff >= 0 ? "text-plus" : "text-minus")}>{w.fut ? "—" : diffText(w.diff)}</td>

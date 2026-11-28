@@ -19,7 +19,7 @@ function Shell({ open, onClose, title, hint, children }: { open: boolean; onClos
   const phone = useIsPhone();
   return (
     <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[92dvh] rounded-t-[24px]" : "sm:max-w-md")}>
+      <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[calc(92dvh/var(--ui-z))] rounded-t-[24px]" : "sm:max-w-md")}>
         <SheetHeader className="border-b border-border p-4"><SheetTitle className="[overflow-wrap:anywhere]">{title}</SheetTitle><SheetDescription>{hint || "Подробности"}</SheetDescription></SheetHeader>
         {children}
       </SheetContent>

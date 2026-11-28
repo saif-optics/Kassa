@@ -14,7 +14,7 @@ export function DayChips({ days, value, onPick, stat, title, label }: { days: st
       {days.map((x) => (
         <button key={x} type="button" aria-pressed={x === value} title={title(x)} onClick={() => onPick(x)}
           className={cn("relative flex w-12 shrink-0 flex-col items-center rounded-xl border px-1 pt-1.5 pb-2.5 transition", x === value ? "border-primary bg-accent text-accent-foreground" : "border-border bg-card/60 hover:bg-muted")}>
-          <small className="text-[10.5px] text-muted-foreground">{wdOf(x)}</small><b className="num text-[16px] leading-tight">{+x.slice(8)}</b>
+          <small className="text-[11px] text-muted-foreground">{wdOf(x)}</small><b className="num text-[16px] leading-tight">{+x.slice(8)}</b>
           <i className={cn("absolute bottom-1 size-1.5 rounded-full", STAT[stat(x)] || STAT.none)} />
         </button>))}
     </div>

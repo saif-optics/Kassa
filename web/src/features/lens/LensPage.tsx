@@ -1,4 +1,5 @@
 // Раздел «Линзы»: пазл — полоса итогов, уголок «Виды линз» с рукавом «По точкам», график по дням, бренды, плитки и маржа; цены пары — в листе.
+import { uiZ } from "@/lib/useMedia";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileSpreadsheet } from "lucide-react";
 import { motion } from "motion/react";
@@ -36,7 +37,7 @@ export function LensPage({ d }: { d: Data }) {
   // высота ряда пазла от высоты окна: четыре ряда помещаются на экран (160–184 px)
   const bodyRef = useRef<HTMLDivElement>(null), rootRef = useRef<HTMLDivElement>(null), [rh, setRh] = useState<number | null>(null);
   useEffect(() => {
-    const calc = () => { const el = bodyRef.current; if (el) setRh(Math.round(Math.max(168, Math.min(184, (window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 40 - 3 * 14) / 4)))); };
+    const calc = () => { const el = bodyRef.current; if (el) setRh(Math.round(Math.max(168, Math.min(184, ((window.innerHeight - (el.getBoundingClientRect().top + window.scrollY)) / uiZ() - 40 - 3 * 14) / 4)))); };
     calc();
     window.addEventListener("resize", calc);
     const ro = new ResizeObserver(calc); if (rootRef.current) ro.observe(rootRef.current);

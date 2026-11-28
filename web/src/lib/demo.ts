@@ -41,6 +41,8 @@ export function demoRows(): Row[] {
   const nx = new Date(today); nx.setUTCDate(20);
   P("pay_plan", { name: "Предоплата за линзы", kind: "plan", cat: "other", amount: 12000000, date: iso(nx), src: "bank", point: "Общее" });
   out.push({ col: "settings", id: "sales", data: { points: ["Премиум", "Яшнабад", "Сергели", "C1"] } });
+  // подсказки названий расходов продавцу (settings/sellerTpl): один список на каждую точку
+  out.push({ col: "settings", id: "sellerTpl", data: Object.fromEntries(["Премиум", "Яшнабад", "Сергели", "C1"].map((p) => [p, ["Такси", "Вода", "Доставка", "Хоз. товары"]])) });
   // Касса: расходы дня, прочие, приходы, остаток Б/Ч, резерв, шаблоны, пересчёт
   const E = (id: string, data: Record<string, unknown>, ago = 864e5 * 2) => out.push({ col: "entries", id: "d" + id, data: { branch: "Общее", source: "manual", createdAt: now - ago, ...data } });
   for (let k = 0; k < 3; k++) {

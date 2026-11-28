@@ -6,7 +6,7 @@ import { useIsPhone } from "@/lib/useMedia";
 import { dLong, dShort, fmt, fmtM } from "../analytics/util";
 
 export interface DayP { d: string; u: number; avg: number | null; off: boolean }
-const TICK = { fontSize: 10, fill: "var(--muted-foreground)" };
+const TICK = { fontSize: 11, fill: "var(--muted-foreground)" };
 
 function Tip({ active, payload }: { active?: boolean; payload?: { payload: DayP }[] }) {
   const b = active && payload?.[0]?.payload; if (!b) return null;

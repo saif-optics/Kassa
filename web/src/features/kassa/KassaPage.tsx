@@ -138,7 +138,7 @@ export function KassaPage({ d, focus }: { d: Data; focus?: "expense" | "cash" | 
       </div>
 
       <Sheet open={sheet} onOpenChange={(o) => { setSheet(o); if (!o) setEditing(null); }}>
-        <SheetContent side="bottom" className="max-h-[85dvh] gap-3 overflow-y-auto rounded-t-[28px] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+        <SheetContent side="bottom" className="max-h-[calc(85dvh/var(--ui-z))] gap-3 overflow-y-auto rounded-t-[28px] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           <SheetTitle>{editing ? "Изменить запись" : "Добавить расход"}</SheetTitle>
           <SheetDescription className="text-[12.5px] leading-snug">{FORM_HINT}</SheetDescription>
           {sheet && <AddForm templates={d.templates} editing={editing} reserveBal={reserveBal} onSubmit={submit} onCancel={cancel} focusKey={fk} onDelTpl={delTpl} />}

@@ -1,4 +1,5 @@
 // Полоса «Платежи за месяц»: четыре плитки — всего, оплачено, осталось, просрочено (оформление как в полосе Аналитики).
+import { PzStrip } from "../analytics/Puzzle";
 import { BadgeCheck, CircleAlert, Clock, Wallet, type LucideIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Glow, IconBox, type Tone } from "@/components/TileDeco";
@@ -30,11 +31,11 @@ function Frame({ tone, accent, icon: Icon, label, value, dash, chip }: { tone?: 
 type P = { total: number; paid: number; left: number; late: number; lateSum: number; sub: ReactNode; lateChip: ReactNode; allChip: ReactNode; okChip: ReactNode };
 export function PayStrip({ total, paid, left, lateSum, late, sub, lateChip, allChip, okChip }: P) {
   return (
-    <div className="pz-strip">
+    <PzStrip>
       <Frame tone="b" icon={Wallet} label="Платежи за месяц" value={total} chip={allChip} />
       <Frame accent="plus" icon={BadgeCheck} label="Оплачено" value={paid} chip={okChip} />
       <Frame accent="warn" icon={Clock} label="Осталось оплатить" value={left} chip={sub} />
       <Frame accent="minus" icon={CircleAlert} label="Просрочено" value={lateSum} dash={!late} chip={lateChip} />
-    </div>
+    </PzStrip>
   );
 }

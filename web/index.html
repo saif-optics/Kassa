@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex,nofollow" />
     <title>Касса Оптики</title>
+    <script>
+      // размер текста и тема до первой отрисовки: свой ключ, при первом запуске — настройка прежнего сайта (kassa.size, kassaTheme)
+      (function () {
+        var r = document.documentElement;
+        try {
+          var v = localStorage.getItem("kassa-web.size") || localStorage.getItem("kassa.size");
+          r.dataset.size = v === "s" || v === "l" ? v : "m";
+          var t = localStorage.getItem("kassa-web.theme") || localStorage.getItem("kassaTheme");
+          if (t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) r.classList.add("dark");
+        } catch (e) { r.dataset.size = "m"; }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

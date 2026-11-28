@@ -9,7 +9,7 @@ import { Segments } from "@/components/Segments";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Chip, Piece, Puzzle, RowHCtx, Scroll } from "../analytics/Puzzle";
 import { DUR, EASE, fade } from "@/lib/motion";
-import { useIsPhone } from "@/lib/useMedia";
+import { useIsPhone, uiZ } from "@/lib/useMedia";
 import type { Data, PayItem } from "@/lib/types";
 import { useMutations } from "@/lib/useData";
 import { MN, addM, baseAmount, dDiff, dLong, debtOf, dim, fmt, isOn, list, mName, monthRows, pl, todayTash, totals, type MonthRow } from "./logic";
@@ -31,7 +31,7 @@ export function PayPage({ d }: { d: Data }) {
   // высота ряда пазла от высоты окна: четыре ряда помещаются на экран (192–204 px)
   const bodyRef = useRef<HTMLDivElement>(null), rootRef = useRef<HTMLDivElement>(null), [rh, setRh] = useState<number | null>(null);
   useEffect(() => {
-    const calc = () => { const el = bodyRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; setRh(Math.round(Math.max(192, Math.min(204, (window.innerHeight - top - 40 - 3 * 14) / 4)))); };
+    const calc = () => { const el = bodyRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; setRh(Math.round(Math.max(192, Math.min(204, ((window.innerHeight - top) / uiZ() - 40 - 3 * 14) / 4)))); };
     calc(); window.addEventListener("resize", calc);
     const ro = new ResizeObserver(calc); if (rootRef.current) ro.observe(rootRef.current);
     return () => { window.removeEventListener("resize", calc); ro.disconnect(); };
@@ -123,14 +123,14 @@ export function PayPage({ d }: { d: Data }) {
               </Scroll>
             </Piece>
             <Piece d={[0, 3, 4, 1]} m={[3, 150]} f={[2, 150]} join="a-sleeve" title="Итого за месяц" note={`оплачено ${pct}%`} spread>
-              <div className="flex items-end justify-between gap-3"><span className="pz-vh @max-[639px]/main:!text-[28px]">{fmt(t.tot)}</span>
+              <div className="flex items-end justify-between gap-3"><span className="pz-vh @max-[639px]/main:!text-[28px] @max-[340px]/main:!text-[22px]">{fmt(t.tot)}</span>
                 <span className="pz-s pb-1">{t.left ? <>осталось <b className="num text-warn">{fmt(t.left)}</b></> : "всё оплачено"}</span></div>
               <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Оплачено ${fmt(t.paid)}, осталось ${fmt(rest)}, просрочено ${fmt(lateSum)}`}>
                 {seg.map(([v, c], i) => v > 0 && <motion.i key={i} className="block h-full" style={{ background: c }} initial={{ width: 0 }} animate={{ width: `${(v / segT) * 100}%` }} transition={{ duration: DUR.slow, ease: EASE.out }} />)}
               </div>
             </Piece>
             <Piece d={[4, 3, 3, 1]} m={[3, 150]} f={[2, 130]} title="Настройка" spread
-              right={<button type="button" onClick={() => setSetsOpen(true)} aria-label="Открыть настройку платежей" title="Настройка платежей" className="grid size-9 place-items-center rounded-xl bg-muted text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50"><Pencil className="size-4" /></button>}>
+              right={<button type="button" onClick={() => setSetsOpen(true)} aria-label="Открыть настройку платежей" title="Настройка платежей" className="grid size-9 max-sm:size-10 place-items-center rounded-xl bg-muted text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50"><Pencil className="size-4" /></button>}>
               <div className="flex gap-5">
                 {([["fixed", "постоянных"], ["plan", "разовых"], ["debt", "долга"]] as const).map(([k, l]) => <div key={k} className="flex flex-col"><b className="num text-[28px] leading-none font-extrabold">{kindN(k)}</b><small className="mt-1 text-xs text-muted-foreground">{l}</small></div>)}
               </div>
@@ -144,7 +144,7 @@ export function PayPage({ d }: { d: Data }) {
       </RowHCtx.Provider>
 
       <Sheet open={setsOpen} onOpenChange={setSetsOpen}>
-        <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-4 max-sm:w-full! max-sm:max-w-none! sm:w-[min(920px,94vw)]! sm:max-w-none!">
+        <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-4 max-sm:w-full! max-sm:max-w-none! sm:w-[min(920px,calc(94vw/var(--ui-z)))]! sm:max-w-none!">
           <SheetTitle className="sr-only">Настройка платежей</SheetTitle><SheetDescription className="sr-only">Суммы, дни и источник каждого платежа</SheetDescription>
           <Settings i={0} d={d} tab={tab} setTab={(k) => { setTab(k); ls.set("tab", k); }} onChange={onChange} onEdit={setEdit} onAdd={addNew} />
         </SheetContent>

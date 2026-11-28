@@ -9,7 +9,7 @@ import { useSalesDest } from "./link";
 import type { Bar as HBar } from "./base";
 import { fmt, fmtM, niceStep } from "./util";
 
-const TICK = { fontSize: 10.5, fill: "var(--muted-foreground)" };
+const TICK = { fontSize: 11, fill: "var(--muted-foreground)" };
 const GRID = "var(--border)";
 const TT = { contentStyle: { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 12.5, boxShadow: "var(--shadow)" }, labelStyle: { color: "var(--muted-foreground)", fontSize: 11.5 }, itemStyle: { color: "var(--popover-foreground)" } };
 const top = (mx: number) => { const step = niceStep(Math.max(1, mx) / 4); return Math.ceil(Math.max(1, mx) / step) * step; };

@@ -91,7 +91,7 @@ export function FaceCapture({ open, name, onClose, onDone }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[94dvh] rounded-t-[24px]" : "sm:max-w-md")}>
+      <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[calc(94dvh/var(--ui-z))] rounded-t-[24px]" : "sm:max-w-md")}>
         <SheetHeader className="border-b border-border p-4 pr-12"><SheetTitle>{name}</SheetTitle><SheetDescription>Снимок лица · {Math.min(n + 1, POSES.length)} из {POSES.length}</SheetDescription></SheetHeader>
         <div className="flex flex-col gap-3.5 p-4">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-black">

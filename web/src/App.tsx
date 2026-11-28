@@ -47,9 +47,17 @@ const qc = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: 
 
 function useTheme() {
   const sys = () => matchMedia("(prefers-color-scheme: dark)").matches;
-  const [dark, setDark] = useState(() => { try { const v = localStorage.getItem("kassa-web.theme"); return v ? v === "dark" : sys(); } catch { return sys(); } });
+  const [dark, setDark] = useState(() => { try { const v = localStorage.getItem("kassa-web.theme") || localStorage.getItem("kassaTheme"); return v ? v === "dark" : sys(); } catch { return sys(); } });
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
   return { dark, toggle: () => setDark((x) => { try { localStorage.setItem("kassa-web.theme", !x ? "dark" : "light"); } catch { /* нет хранилища */ } return !x; }) };
+}
+// размер текста: мелкий / обычный / крупный; атрибут html[data-size] ставит скрипт в index.html до отрисовки
+const SIZES = ["s", "m", "l"] as const, SIZE_NAME = { s: "мелкий", m: "обычный", l: "крупный" } as const;
+type Size = (typeof SIZES)[number];
+function useSize() {
+  const [size, setSize] = useState<Size>(() => { const v = document.documentElement.dataset.size; return v === "s" || v === "l" ? v : "m"; });
+  useEffect(() => { document.documentElement.dataset.size = size; window.dispatchEvent(new Event("resize")); }, [size]); // страницы пересчитывают высоты рядов от окна
+  return { size, next: () => setSize((s) => { const n = SIZES[(SIZES.indexOf(s) + 1) % 3]; try { localStorage.setItem("kassa-web.size", n); } catch { /* нет хранилища */ } return n; }) };
 }
 // сайдбар: свёрнут/развёрнут; без выбора пользователя на 640–1279px свёрнут
 function useSidebar() {
@@ -97,6 +105,7 @@ function SideBtn({ min, label, icon: Icon, on, current, expanded, k, onClick }: 
 
 function Shell({ email }: { email: string }) {
   const { dark, toggle } = useTheme();
+  const sz = useSize();
   const q = useData();
   const access = useAccess();
   const nav = NAV.filter((n) => n.ready && canTab(access, n.id));
@@ -108,7 +117,7 @@ function Shell({ email }: { email: string }) {
   const inMain = MAIN.some((n) => n.id === tab), botKey = inMain ? tab : "more";
   const role = access.role === "owner" || access.role === "admin" ? "" : ROLE_LABEL[access.role] + (access.point ? " · " + access.point : "");
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-[calc(100dvh/var(--ui-z))]">
       {/* панель разделов: на телефоне — снизу, равные колонки */}
       <nav ref={botRef} aria-label="Разделы" style={{ gridTemplateColumns: `repeat(${MAIN.length + (REST.length ? 1 : 0)}, minmax(0, 1fr))` }} className="glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 grid rounded-[30px] p-1.5 sm:hidden">
         <FlowPill containerRef={botRef} activeKey={botKey} axis="x" className="inset-y-1.5" />
@@ -124,7 +133,7 @@ function Shell({ email }: { email: string }) {
         </button>}
       </nav>
       <Sheet open={more} onOpenChange={setMore}>
-        <SheetContent side="bottom" showCloseButton={false} className="max-h-[85dvh] overflow-y-auto rounded-t-[28px] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:hidden">
+        <SheetContent side="bottom" showCloseButton={false} className="max-h-[calc(85dvh/var(--ui-z))] overflow-y-auto rounded-t-[28px] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:hidden">
           <SheetTitle className="sr-only">Разделы</SheetTitle>
           <div className="grid gap-1">
             {REST.map((n) => (
@@ -155,13 +164,14 @@ function Shell({ email }: { email: string }) {
         </div>
       </aside>
       <div className={cn("transition-[padding] duration-(--dur-base) ease-(--ease-out)", sb.min ? "sm:pl-16" : "sm:pl-64")}>
-      <div className="px-4 @container/main pt-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-10 xl:px-8">
+      <div data-main="" className="px-4 @container/main pt-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-10 xl:px-8">
         <div className="mb-6 flex min-h-11 items-center gap-2.5">
           <span className="glass flex items-center rounded-full px-4 py-2 sm:hidden"><Brand sub={false} /></span>
           <span className="glass hidden items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] sm:flex"><b>Saif-Optics</b><span className="text-muted-foreground">›</span><span className="text-muted-foreground">{NAV.find((n) => n.id === tab)?.label}</span></span>
           {role && <span className="glass hidden items-center rounded-full px-3 py-2.5 text-[12.5px] text-muted-foreground md:flex">{role}</span>}
           <div className="ml-auto flex items-center gap-2">
             <Clock />
+            <Button variant="secondary" size="icon-lg" className="glass rounded-full" onClick={sz.next} aria-label={"Размер текста: " + SIZE_NAME[sz.size] + ". Нажмите, чтобы сменить"} title={"Размер текста: " + SIZE_NAME[sz.size]}><span className="font-semibold leading-none tracking-tight">А<span className={cn("align-baseline", sz.size === "s" ? "text-[0.7em]" : sz.size === "l" ? "text-[1.2em]" : "text-[0.85em]")}>а</span></span></Button>
             <Button variant="secondary" size="icon-lg" className="glass rounded-full" onClick={toggle} aria-label="Сменить тему">{dark ? <Sun /> : <Moon />}</Button>
             <span className="glass hidden items-center gap-2 rounded-full py-1 pr-1 pl-4 text-[13px] sm:flex"><i className="size-2 rounded-full bg-plus" />{email}
               <Button variant="ghost" size="sm" className="rounded-full" onClick={() => { signOut(); qc.clear(); }}><LogOut />Выйти</Button></span>
@@ -193,7 +203,7 @@ function Gate({ email }: { email: string }) {
   const q = useQuery({ queryKey: ["kassa-access", email], queryFn: () => loadAccess(email), staleTime: Infinity, retry: false });
   if (q.isLoading) return <Loading />;
   if (!q.data) return (
-    <div className="grid min-h-dvh place-items-center p-4">
+    <div className="grid min-h-[calc(100dvh/var(--ui-z))] place-items-center p-4">
       <div className="glass flex max-w-md flex-col items-center gap-4 rounded-[28px] p-8 text-center">
         <Brand />
         <p className="text-[15px]">У {email} нет доступа к кассе. Попросите владельца добавить эту почту.</p>

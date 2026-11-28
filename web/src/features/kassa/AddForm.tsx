@@ -56,9 +56,9 @@ export function AddForm({ templates, editing, reserveBal, onSubmit, onCancel, on
               {!inc && <Select value={f.cat} onValueChange={(v) => set("cat", v)}><SelectTrigger className={cn(sel, "w-full flex-1")} aria-label="Вид расхода"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="op">Операционный</SelectItem><SelectItem value="oth">Прочий</SelectItem></SelectContent></Select>}</div></div>
             <div className="grid gap-1"><Label className={fl}>Точка</Label><Select value={f.branch} onValueChange={(v) => set("branch", v)}><SelectTrigger className={cn(sel, "w-full")}><SelectValue /></SelectTrigger><SelectContent>{["Премиум", "Яшнабад", "Общее"].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select></div>
             <div className="grid gap-1"><Label className={fl}>Дата</Label><Input type="date" value={f.date} onChange={(e) => set("date", e.target.value)} className={cn(H, "text-sm")} /></div>
-            {!inc && <div className="grid gap-1"><Label className={fl}>Откуда деньги · тег</Label><div className="flex gap-2">
+            {!inc && <div className="grid min-w-0 gap-1"><Label className={fl}>Откуда деньги · тег</Label><div className="flex min-w-0 gap-2">
               <Select value={f.fund || "kassa"} onValueChange={(v) => set("fund", v === "kassa" ? "" : v)}><SelectTrigger className={cn(sel, "w-auto min-w-24 shrink-0")} aria-label="Откуда деньги"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="kassa">Касса</SelectItem><SelectItem value="reserve">Резерв · {fmt(reserveBal)}</SelectItem></SelectContent></Select>
-              <Select value={f.tag || "auto"} onValueChange={(v) => set("tag", v === "auto" ? "" : v)}><SelectTrigger className={cn(sel, "w-full flex-1")} aria-label="Тег"><SelectValue /></SelectTrigger>
+              <Select value={f.tag || "auto"} onValueChange={(v) => set("tag", v === "auto" ? "" : v)}><SelectTrigger className={cn(sel, "w-full min-w-0 flex-1")} aria-label="Тег"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="auto">Авто · {tagAuto(f.name)}</SelectItem>{[...TAGS.map((t) => t[0]), "Прочее"].map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></div></div>}
           </div>
           <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2">

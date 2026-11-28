@@ -73,7 +73,7 @@ export function ReportPage({ d }: { d: Data }) {
   };
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="solid flex flex-col gap-3.5">
       <PageHead title={t} sub={p}
         mid={<Segments aria-label="Вид отчёта" items={[{ key: "rs", label: "Расчётный счёт" }, { key: "fm", label: "Фискальные модули" }]} value={view} onChange={(v) => pickView(v as "rs" | "fm")} />}
         actions={view === "rs" ? <>{!phone && months}<Button variant="secondary" size="lg" onClick={xlsx}><FileSpreadsheet />Excel</Button></> : <>

@@ -38,7 +38,7 @@ function Mark({ c }: { c: CalItem }) {
 function Head({ P, small }: { P: CalP; small?: boolean }) {
   const nav = (n: number) => { const ym = addMonths(P.ym, n); P.setYm(ym); };
   const btn = "grid place-items-center rounded-xl bg-muted text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-95";
-  const sz = small ? "size-[30px]" : "size-9";
+  const sz = small ? "size-[30px] max-sm:size-10" : "size-9 max-sm:size-10";
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div className="flex items-center gap-3">
@@ -80,7 +80,7 @@ function Grid({ P }: { P: CalP }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="grid grid-cols-7 gap-2">{WD.map((d, i) => <span key={d} className={cn("text-center text-[12.5px] font-bold text-muted-foreground", i === 6 && "text-minus")}>{d}</span>)}</div>
-      <div ref={ref} className="grid min-h-0 flex-1 grid-cols-7 gap-2" style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
+      <div ref={ref} className="grid min-h-0 flex-1 grid-cols-7 gap-2 [grid-template-rows:repeat(var(--wk),minmax(0,1fr))] @max-[1059px]/main:[grid-template-rows:repeat(var(--wk),minmax(116px,auto))]" style={{ "--wk": weeks.length } as React.CSSProperties}>
         {weeks.flat().map((d, i) => {
           if (!d) return <div key={"x" + i} aria-hidden="true" className="min-h-[84px] rounded-[14px] bg-muted/25" />;
           const items = P.byDay.get(d) || [], isToday = d === P.today, isSel = d === P.sel, over = items.length > max, shown = over ? items.slice(0, keep) : items;

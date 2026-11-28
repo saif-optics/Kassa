@@ -52,7 +52,7 @@ export function DayReport({ d }: { d: Data }) {
                   <div className="flex flex-wrap gap-1.5">{ds.map((x) => (
                     <button key={x} type="button" aria-pressed={picked.has(x)} title={dFull(x)} onClick={() => { const n = new Set(picked); n.has(x) ? n.delete(x) : n.add(x); setSel(n); }}
                       className={cn("flex w-11 flex-col items-center rounded-lg border py-1 transition", picked.has(x) ? "border-primary bg-accent text-accent-foreground" : "border-border opacity-60 hover:opacity-100")}>
-                      <b className="num text-[14px] leading-tight">{+x.slice(8)}</b><small className="text-[10px] text-muted-foreground">{wdOf(x)}</small></button>))}</div>
+                      <b className="num text-[14px] leading-tight">{+x.slice(8)}</b><small className="text-[11px] text-muted-foreground">{wdOf(x)}</small></button>))}</div>
                 </div>); })}
             {!all.length && <p className="text-[13px] text-muted-foreground">Дней с продажами пока нет</p>}
           </div>

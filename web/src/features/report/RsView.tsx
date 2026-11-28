@@ -56,7 +56,7 @@ function Chart({ L }: { L: RsDay[] }) {
           <YAxis yAxisId="m" tickFormatter={(v) => (Math.abs(v) >= 1e6 ? m1(Math.abs(v)) : fmt(Math.abs(v)))} width={phone ? 40 : 44} tickLine={false} axisLine={false} fontSize={11} stroke="var(--muted-foreground)" />
           <YAxis yAxisId="b" orientation="right" hide domain={[0, "dataMax"]} />
           <ReferenceLine yAxisId="m" y={0} stroke="var(--border)" />
-          <Tooltip cursor={{ fill: "var(--muted)", opacity: 0.5 }} wrapperStyle={phone ? { maxWidth: "calc(100vw - 32px)", zIndex: 10 } : undefined} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 12.5 }}
+          <Tooltip cursor={{ fill: "var(--muted)", opacity: 0.5 }} wrapperStyle={phone ? { maxWidth: "calc(100vw / var(--ui-z) - 32px)", zIndex: 10 } : undefined} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 12.5 }}
             labelFormatter={(_, p) => (p?.[0]?.payload?.full as string) || ""} formatter={(v, n) => [fmt(Math.abs(+(v as number) || 0)) + " сум", n === "in" ? "Поступило" : n === "out" ? "Списано" : "Остаток вечером"]} />
           <Bar yAxisId="m" dataKey="in" fill="var(--plus)" radius={[6, 6, 0, 0]} maxBarSize={48} isAnimationActive={!reduce} animationDuration={800} animationEasing="ease-out" />
           <Bar yAxisId="m" dataKey="out" fill="var(--minus)" radius={[0, 0, 6, 6]} maxBarSize={44} isAnimationActive={!reduce} animationDuration={800} animationEasing="ease-out" />
@@ -224,7 +224,7 @@ export function RsView({ d, BM, m, pick }: { d: Data; BM: ReturnType<typeof rsBy
             : <p className="mt-auto flex items-baseline justify-between gap-3 border-t border-foreground/8 pt-2 text-[16px] font-bold">Итого списано<span className="num">{fmt(C.out)}</span></p>}
         </Card></div>
 
-        <div id="rs-days" className={cn("scroll-mt-4", SPAN.days)}><Card i={nx()} title="По дням" action={<span className="block max-w-[calc(100vw-10rem)] sm:max-w-none"><Segments aria-label="Какие дни показывать" size="sm" items={[{ key: "all", label: "Все" }, { key: "in", label: "Поступления" }, { key: "out", label: "Списания" }]} value={df} onChange={(v) => setDf(v as "all" | "in" | "out")} /></span>}>
+        <div id="rs-days" className={cn("scroll-mt-4", SPAN.days)}><Card i={nx()} title="По дням" action={<span className="block max-w-[calc(100vw/var(--ui-z)-10rem)] sm:max-w-none"><Segments aria-label="Какие дни показывать" size="sm" items={[{ key: "all", label: "Все" }, { key: "in", label: "Поступления" }, { key: "out", label: "Списания" }]} value={df} onChange={(v) => setDf(v as "all" | "in" | "out")} /></span>}>
           <div className="@container/rd flex min-h-0 flex-1 flex-col gap-1">
             <div className={cn("hidden px-1 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase @min-[380px]/rd:grid", DGRID)}>
               <span>День</span><span className="hidden text-right @min-[560px]/rd:block">Утром</span><span className="text-right">Поступило</span><span className="text-right">Списано</span><span className="text-right">Вечером</span>

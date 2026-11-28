@@ -19,7 +19,7 @@ export function Tile({ i = 0, hero, heroColor, warn, className, children, to, la
     <OnHero.Provider value={!!hero}><HasIcon.Provider value={!!icon && !hero}>
       <motion.div {...land(i)} {...(to ? { ...goProps(to, label || "раздел"), whileHover: { y: -2 } } : {})}
         style={hero && heroColor ? { background: `linear-gradient(135deg, ${heroColor}, color-mix(in srgb, ${heroColor} 62%, #000))`, boxShadow: `0 14px 36px color-mix(in srgb, ${heroColor} 32%, transparent)` } : undefined}
-        className={cn("isolate flex h-full relative min-h-[118px] min-w-0 flex-col justify-between overflow-hidden rounded-3xl p-4 @min-[640px]/main:rounded-[28px] @min-[640px]/main:px-6 @min-[640px]/main:py-4 @min-[1600px]/main:py-[22px]",
+        className={cn("@container/tile isolate flex h-full relative min-h-[118px] min-w-0 flex-col justify-between overflow-hidden rounded-3xl p-4 @min-[640px]/main:rounded-[28px] @min-[640px]/main:px-6 @min-[640px]/main:py-4 @min-[1600px]/main:py-[22px]",
           hero ? "border border-white/25 bg-[linear-gradient(135deg,var(--brand),#0a4f7a_60%,var(--brand-navy))] text-white shadow-[0_14px_36px_rgb(2_110_166/0.32)]" : "glass",
           to && "cursor-pointer outline-none transition-shadow hover:shadow-lg focus-visible:ring-2 focus-visible:ring-primary/50",
           warn && "ring-1 ring-minus/50", className)}>
@@ -44,15 +44,17 @@ export function TileValue({ children, count, format = "sum", suffix, compact, cl
   const body = count == null ? children : fmtOf(v);
   // длину считаем по конечному значению, чтобы размер не прыгал во время досчёта
   const full = count == null ? children : fmtOf(count);
-  const long = typeof full === "string" && full.length > 13;
-  const size = hero ? "text-[40px] @min-[640px]/main:text-[52px]" : long ? "text-[26px] @min-[640px]/main:text-[30px]" : "text-[30px] @min-[640px]/main:text-[38px]";
-  const cls = cn(size, "num block max-w-full min-w-0 font-extrabold tracking-[-0.02em] whitespace-nowrap leading-none", className);
+  const len = typeof full === "string" ? full.length : 0;
+  // размер как в шаблоне (или задан снаружи), но не шире плитки: сжимаем только когда число не помещается (≈0,62 em на знак)
+  const size = hero ? "text-[40px] @min-[640px]/main:text-[52px]" : "text-[30px] @min-[640px]/main:text-[38px]";
+  const cls = cn(size, "num block max-w-full min-w-0 shrink-0 font-extrabold tracking-[-0.02em] whitespace-nowrap leading-none", className);
+  const fit = (t: React.ReactNode, n = len) => <span style={n > 6 ? { fontSize: `max(14px, min(1em, ${(150 / n).toFixed(1)}cqw))` } : undefined}>{t}</span>;
   // compact: на телефоне короткая запись «52,9 млн», от 640 px полная
   if (compact && count != null) return <>
-    <span className={cn(cls, "@min-[640px]/main:hidden")}>{fmtM(v)}</span>
-    <span className={cn(cls, "hidden @min-[640px]/main:block")}>{body}</span>
+    <span className={cn(cls, "@min-[640px]/main:hidden")}>{fit(fmtM(v), fmtM(count).length)}</span>
+    <span className={cn(cls, "hidden @min-[640px]/main:block")}>{fit(body)}</span>
   </>;
-  return <span className={cls}>{body}</span>;
+  return <span className={cls}>{fit(body)}</span>;
 }
 
 export const TileSub = ({ children, className }: { children: React.ReactNode; className?: string }) => {

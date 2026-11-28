@@ -63,7 +63,7 @@ export function SalesFilterSheet({ d, open, onOpenChange }: { d: Data; open: boo
   const phone = useIsPhone();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side={phone ? "bottom" : "right"} showCloseButton={!phone} className="gap-0 p-5 max-sm:max-h-[85dvh] max-sm:rounded-t-[28px] max-sm:p-4">
+      <SheetContent side={phone ? "bottom" : "right"} showCloseButton={!phone} className="gap-0 p-5 max-sm:max-h-[calc(85dvh/var(--ui-z))] max-sm:rounded-t-[28px] max-sm:p-4">
         <SheetTitle className="mb-1 text-lg font-bold">Фильтры</SheetTitle>
         <SheetDescription className="mb-4 text-[13px]">Период, точка и категория для всего раздела</SheetDescription>
         <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pb-1 [&>*]:w-full"><Fields d={d} /></div>

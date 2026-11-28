@@ -8,7 +8,7 @@ import { useIsPhone } from "@/lib/useMedia";
 export function FilterBar({ summary, children, count }: { summary: ReactNode; children: ReactNode; count?: number }) {
   const phone = useIsPhone();
   const [open, setOpen] = useState(false);
-  if (!phone) return <div className="flex flex-wrap items-end gap-3">{children}</div>;
+  if (!phone) return <div className="flex min-w-0 max-w-full flex-wrap items-end gap-3">{children}</div>;
   return (
     <>
       <div className="flex items-center gap-3">
@@ -19,7 +19,7 @@ export function FilterBar({ summary, children, count }: { summary: ReactNode; ch
         <span className="min-w-0 flex-1 line-clamp-2 text-right text-[12.5px] text-muted-foreground">{summary}</span>
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" showCloseButton={false} className="max-h-[85dvh] gap-0 rounded-t-[28px] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+        <SheetContent side="bottom" showCloseButton={false} className="max-h-[calc(85dvh/var(--ui-z))] gap-0 rounded-t-[28px] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           <SheetTitle className="mb-3 text-[16px] font-semibold">Фильтры</SheetTitle>
           <SheetDescription className="sr-only">Выбор периода, точки и других условий</SheetDescription>
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-1 [&>*]:w-full">{children}</div>

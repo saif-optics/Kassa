@@ -20,7 +20,7 @@ export const kindColor = (k: string, i: number) => (k === "Тип не указ�
 const ISO = "[&>.pz-in]:isolate";
 const PH = "@min-[640px]/main:hidden"; // только телефон
 const PAD = "@min-[1060px]/main:[&>.pz-in]:!py-3"; // ряд пазла невысокий: уже вертикальные поля
-const ROW = "grid min-h-7 grid-cols-[minmax(64px,auto)_minmax(12px,1fr)_auto_auto_auto] items-center gap-x-2 text-[13.5px]";
+const ROW = "grid min-h-7 grid-cols-[minmax(56px,auto)_minmax(12px,1fr)_auto_auto_auto] items-center gap-x-1.5 text-[13.5px]";
 const NP = "@max-[639px]/main:hidden"; // не телефон
 type Pos = Pick<PieceProps, "d" | "join">;
 

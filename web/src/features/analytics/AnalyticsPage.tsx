@@ -1,4 +1,5 @@
 // Раздел «Аналитика»: полоса главных цифр, шесть вкладок-пазлов, фильтр периода; показатели включаются в боковой панели.
+import { uiZ } from "@/lib/useMedia";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { FileSpreadsheet, Info, SlidersHorizontal } from "lucide-react";
@@ -62,7 +63,7 @@ export function AnalyticsPage({ d }: { d: Data }) {
     const calc = () => {
       const el = bodyRef.current; if (!el) return;
       const top = el.getBoundingClientRect().top + window.scrollY;
-      setRh(Math.round(Math.max(150, Math.min(184, (window.innerHeight - top - 40 - 3 * 14) / 4))));
+      setRh(Math.round(Math.max(150, Math.min(184, ((window.innerHeight - top) / uiZ() - 40 - 3 * 14) / 4))));
     };
     calc();
     window.addEventListener("resize", calc);

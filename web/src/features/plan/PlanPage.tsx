@@ -1,4 +1,5 @@
 // Раздел «План»: план месяца, темп по дням, недели, точки и продавцы, настройка плана.
+import { uiZ } from "@/lib/useMedia";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CalendarDays, Clock, FileSpreadsheet, Settings2, TrendingUp, UserCheck, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
@@ -12,7 +13,7 @@ import { PageHead } from "@/components/PageHead";
 import { Segments } from "@/components/Segments";
 import { Glow, IconBox, type Tone } from "@/components/TileDeco";
 import { todayTash } from "../kassa/logic";
-import { Piece, Puzzle, RowHCtx } from "../analytics/Puzzle";
+import { Piece, Puzzle, RowHCtx, useFillRow } from "../analytics/Puzzle";
 import { Ring, Spark } from "./parts";
 import { DaysChart, WeeksTable, mln1 } from "./Charts";
 import { Points } from "./Points";
@@ -41,6 +42,8 @@ function Cap({ sp, sm, sd, tone, glow, icon, label, children }: { sp: number; sm
 }
 
 export function PlanPage({ d }: { d: Data }) {
+  const stripRef = useRef<HTMLDivElement>(null);
+  useFillRow(stripRef, "--sm", "--sms", "--spf");
   const today = todayTash(), env = useMemo(() => planEnv(d, today), [d, today]);
   const ms = useMemo(() => planMonths(env), [env]);
   const [sel, setSel] = useState(""), month = sel && ms.includes(sel) ? sel : today.slice(0, 7);
@@ -57,7 +60,7 @@ export function PlanPage({ d }: { d: Data }) {
   // высота ряда пазла от высоты окна: четыре ряда помещаются на экран (160–184 px)
   const bodyRef = useRef<HTMLDivElement>(null), [rh, setRh] = useState<number | null>(null);
   useEffect(() => {
-    const calc = () => { const el = bodyRef.current; if (el) setRh(Math.round(Math.max(160, Math.min(184, (window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 40 - 3 * 14) / 4)))); };
+    const calc = () => { const el = bodyRef.current; if (el) setRh(Math.round(Math.max(160, Math.min(184, ((window.innerHeight - (el.getBoundingClientRect().top + window.scrollY)) / uiZ() - 40 - 3 * 14) / 4)))); };
     calc();
     window.addEventListener("resize", calc);
     return () => window.removeEventListener("resize", calc);
@@ -92,7 +95,7 @@ export function PlanPage({ d }: { d: Data }) {
         <Card i={0} title="План не задан"><p className="text-[13.5px] text-muted-foreground">План на {monthTitle(month).split(" ")[0]} не задан — откройте «Настроить план» внизу и впишите сумму.</p></Card>
       ) : (
         <RowHCtx.Provider value={rh}>
-          <motion.div {...land(0)} className="pz-strip">
+          <motion.div ref={stripRef} {...land(0)} className="pz-strip">
             <Cap sp={2} sm={6} sd={5} tone={HERO[cls]} label={`Продано за месяц · ${Math.round(S.pct * 100)}% плана`}>
               <div className="flex min-w-0 items-center gap-4" {...hint(`${pctF(S.pct)} плана выполнено`)}>
                 <Ring p={S.pct} size={64} />
@@ -103,7 +106,7 @@ export function PlanPage({ d }: { d: Data }) {
               <div className="flex items-baseline justify-between gap-2" {...hint(`В рабочий день · ${K.done.length} ${plural(K.done.length, "день", "дня", "дней")} прошло`)}><span className="pz-v">{short(S.pace)}</span>{K.done.length > 1 && <Spark data={view.pace} color="var(--chart-2)" />}</div>
             </Cap>
             <Cap sp={1} sm={2} sd={2} glow="info" icon={CalendarDays} label="Прогноз">
-              <div className="flex items-baseline justify-between gap-2" {...hint(`Прогноз на конец месяца: вилка ${fmtM(S.fLo)}–${fmtM(S.fHi)}`)}><span className="pz-v">{short(S.forecast)}</span><span className="pz-s num">{pctF(S.fpct)}</span></div>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1" {...hint(`Прогноз на конец месяца: вилка ${fmtM(S.fLo)}–${fmtM(S.fHi)}`)}><span className="pz-v">{short(S.forecast)}</span><span className="pz-s num">{pctF(S.fpct)}</span></div>
             </Cap>
             <Cap sp={2} sm={6} sd={3} glow={S.gap >= 0 ? "plus" : "minus"} icon={UserCheck} label="Черта сегодня">
               {K.past || K.future ? <div><span className="pz-v">—</span><div className="pz-s mt-1">{K.past ? "месяц закрыт" : "месяц ещё не начался"}</div></div> : (

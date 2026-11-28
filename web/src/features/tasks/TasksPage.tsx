@@ -14,7 +14,7 @@ import { Segments } from "@/components/Segments";
 import { Chip, Tile, TileLabel, TileSub, TileValue } from "@/components/Tile";
 import { DUR, EASE } from "@/lib/motion";
 import { useAccess } from "@/lib/access";
-import { useIsPhone } from "@/lib/useMedia";
+import { useIsPhone, useNarrowMain, uiZ } from "@/lib/useMedia";
 import { RowHCtx } from "@/features/analytics/Puzzle";
 import type { Data } from "@/lib/types";
 import { pl } from "@/features/pay/logic";
@@ -42,7 +42,7 @@ function Flt({ value, onChange, items, label }: { value: string; onChange: (v: s
 }
 
 export function TasksPage(_: { d: Data }) {
-  const a = useAccess(), admin = a.isAdmin, today = todayTash(), phone = useIsPhone();
+  const a = useAccess(), admin = a.isAdmin, today = todayTash(), phone = useIsPhone(), narrow = useNarrowMain();
   const [view, setViewS] = useState<View>(readView), [ym, setYmS] = useState(ymOf(today)), [sel, setSel] = useState(today);
   const [filt, setFilt] = useState({ point: "all", user: "all" });
   const [taskForm, setTaskForm] = useState<string | null>(null), [eventForm, setEventForm] = useState<string | null>(null), [problem, setProblem] = useState(false);
@@ -78,11 +78,11 @@ export function TasksPage(_: { d: Data }) {
   // высота ряда пазла от высоты окна, как в Аналитике: четыре ряда помещаются на экран (150–200 px)
   const bodyRef = useRef<HTMLDivElement>(null), rootRef = useRef<HTMLDivElement>(null), [rh, setRh] = useState<number | null>(null);
   useEffect(() => {
-    const calc = () => { const el = bodyRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; setRh(Math.round(Math.max(150, Math.min(200, (window.innerHeight - top - 40 - 3 * 14) / 4)))); };
+    const calc = () => { const el = bodyRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; setRh(Math.round(Math.max(150, Math.min(200, ((window.innerHeight - top) / uiZ() - 40 - 3 * 14) / 4)))); };
     calc(); window.addEventListener("resize", calc);
     const ro = new ResizeObserver(calc); if (rootRef.current) ro.observe(rootRef.current);
     return () => { window.removeEventListener("resize", calc); ro.disconnect(); };
-  }, [view, phone, q.isLoading]);
+  }, [view, phone, narrow, q.isLoading]);
 
   const P: CalP = { ym, setYm, sel, setSel, today, byDay, dayItems, upcoming: soon, w, eventsOk, onToggle: toggle, onOpen: open, onAdd: (day) => setTaskForm(day), onAllEvents: () => setView("list"), point: filt.point !== "all" ? filt.point : a.point || "" };
   const env = { users, point: P.point };
@@ -116,7 +116,7 @@ export function TasksPage(_: { d: Data }) {
   const body = q.isLoading ? <div className="grid gap-3"><Skeleton className="h-[420px] rounded-3xl" /></div>
     : q.error ? <p role="alert" className="glass rounded-3xl p-6 text-minus">Не удалось загрузить задания: {errMsg(q.error)}<Button variant="secondary" className="mt-3 block rounded-full" onClick={() => q.refetch()}>Повторить</Button></p>
     : view === "list" ? <ListView tasks={tasks} events={events} eventsOk={eventsOk} comments={comments} w={w} today={today} act={act} onOpenEvent={(e) => setOpenEvent(e.id)} />
-    : phone ? <CalendarPhone P={P} />
+    : phone || narrow ? <CalendarPhone P={P} />
     : <div ref={bodyRef}><RowHCtx.Provider value={rh}><CalendarPuzzle P={P} /></RowHCtx.Provider></div>;
 
   return (

@@ -82,7 +82,7 @@ export function SaleForm({ sales, settings, editing, onSave, onCancel, dates, ex
       <form onSubmit={submit} autoComplete="off" className="flex min-h-0 flex-1 flex-col gap-2.5">
         <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 @min-[640px]/main:grid-cols-3">
           <Field label="Дата" className="col-span-2 @min-[640px]/main:col-span-1"><Input type="date" value={f.date} min={dates?.min} max={dates?.max} onChange={(e) => set("date", e.target.value)} aria-label="Дата" className={cn("num", IN)} /></Field>
-          <div className="col-span-2 grid content-start gap-1.5"><span className="text-[13px] text-muted-foreground">Точка</span>
+          <div className="col-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5"><span className="text-[13px] text-muted-foreground">Точка</span>
             {settings.points.length < 2 ? <span className="inline-flex h-10 w-fit items-center gap-2 text-[15px] font-medium"><i className="size-2.5 rounded-full" style={{ background: pointColor(settings.points[0], settings.points) }} />{settings.points[0]}</span>
             : phone
               ? <Segments size="sm" aria-label="Точка" value={f.point} onChange={(v) => set("point", v)} items={settings.points.map((p) => ({ key: p, label: <><i className="size-2.5 rounded-full" style={{ background: pointColor(p, settings.points) }} />{p}</> }))} />

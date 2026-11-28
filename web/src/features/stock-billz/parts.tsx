@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 export function Info({ children, label = "Пояснение" }: { children: React.ReactNode; label?: string }) {
   return (
     <Popover.Root><Popover.Trigger asChild>
-      <button type="button" aria-label={label} className="inline-grid size-6 shrink-0 place-items-center rounded-full bg-transparent text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40"><InfoIcon className="size-4" strokeWidth={1.9} /></button>
-    </Popover.Trigger><Popover.Portal><Popover.Content side="bottom" align="start" sideOffset={6} collisionPadding={12} className="z-50 w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl border bg-popover p-3.5 text-[13px] leading-snug text-popover-foreground shadow-xl outline-none">{children}</Popover.Content></Popover.Portal></Popover.Root>
+      <button type="button" aria-label={label} className="inline-grid size-6 max-sm:-m-2 max-sm:size-10 shrink-0 place-items-center rounded-full bg-transparent text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40"><InfoIcon className="size-4" strokeWidth={1.9} /></button>
+    </Popover.Trigger><Popover.Portal><Popover.Content side="bottom" align="start" sideOffset={6} collisionPadding={12} className="z-50 w-[min(18rem,calc(100vw/var(--ui-z)-1.5rem))] rounded-2xl border bg-popover p-3.5 text-[13px] leading-snug text-popover-foreground shadow-xl outline-none">{children}</Popover.Content></Popover.Portal></Popover.Root>
   );
 }
 
@@ -48,7 +48,7 @@ export function Pop({ label, aria, children }: { label: React.ReactNode; aria: s
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, transition: { duration: DUR.fast } }} transition={{ duration: DUR.base, ease: EASE.out }}
-            className="absolute top-[calc(100%+8px)] left-0 z-40 flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-3 rounded-2xl border bg-popover p-4 shadow-xl sm:right-0 sm:left-auto">{children}</motion.div>
+            className="absolute top-[calc(100%+8px)] left-0 z-40 flex w-[min(20rem,calc(100vw/var(--ui-z)-2rem))] flex-col gap-3 rounded-2xl border bg-popover p-4 shadow-xl sm:right-0 sm:left-auto">{children}</motion.div>
         )}
       </AnimatePresence>
     </div>

@@ -20,13 +20,13 @@ type C = NonNullable<ReturnType<TabIn["card"]>>;
 const wi = (w: W) => (w.kind === "owner" && !w.o ? undefined : w.note || undefined);
 /** тело виджета: график растягивается на весь блок, таблицы и списки прокручиваются */
 function WBody({ T, w, fill, xy }: { T: TabIn; w: W; fill?: boolean; xy?: boolean }) {
-  if (fill) return <div className="flex min-h-[220px] min-w-0 flex-1 flex-col @min-[1060px]/main:min-h-0">{renderW(w, T.c.points, T.setPgCat, true)}</div>;
+  if (fill) return <div className={cn("flex min-w-0 flex-1 flex-col @min-[1060px]/main:min-h-0", w.kind !== "text" && "min-h-[220px]")}>{renderW(w, T.c.points, T.setPgCat, true)}</div>;
   return <Scroll xy={xy}><div className="flex flex-col gap-2">{renderW(w, T.c.points, T.setPgCat)}</div></Scroll>;
 }
 /** карточка показателя в блоке: значение, пояснение, при наличии — кольцо или линия */
 function CardBody({ c, big }: { c: C; big?: boolean }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+    <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 @min-[640px]/main:@max-[1059px]/main:justify-start">
       <div className="flex items-center justify-between gap-3">
         <span className={cn("pz-vx min-w-0", c.warn && "text-warn")}>{c.v}</span>
         {c.spark ? <Spark vals={c.spark.vals} color={c.spark.color} /> : c.ring ? <div className={big ? "[&>svg]:size-24" : undefined}><MiniRing p={c.ring.p} color={c.ring.color} /></div> : null}
@@ -112,7 +112,7 @@ export function TabCash({ T }: { T: TabIn }) {
       {w23 && <Piece d={L.rect("exps")} m={[6, 220]} f={[2, 0]} title={w23.title} hint={w23.title} info={wi(w23)} note={`всего ${fmt(w23.total)}`}>
         <Scroll><div className="grid gap-x-8 @min-[640px]/main:grid-cols-2"><div><Sub>По точкам</Sub><HBars items={w23.byPoint} dot /></div><div><Sub>По статьям</Sub><HBars items={w23.byArt} /></div></div></Scroll>
       </Piece>}
-      {w27 && <Piece d={L.rect("recount")} m={[3, 220]} f={[2, 220]} title={w27.title} hint={w27.title} info={wi(w27)}><WBody T={T} w={w27} fill /></Piece>}
+      {w27 && <Piece d={L.rect("recount")} m={[3, 220]} f={[2, 220]} className={w27.kind === "text" ? "pz-hug" : undefined} title={w27.title} hint={w27.title} info={wi(w27)}><WBody T={T} w={w27} fill /></Piece>}
     </Puzzle>
   );
 }
@@ -192,13 +192,13 @@ function BigDonut({ w }: { w: Extract<W, { kind: "donut" }> }) {
   let off = 0;
   const [num, ...unit] = w.center.split(" ");
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 @min-[640px]/main:flex-row @min-[640px]/main:gap-10">
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 @min-[1060px]/main:flex-row @min-[1060px]/main:gap-10">
       <svg viewBox="0 0 190 190" role="img" aria-label="Доли способов оплаты" className="aspect-square h-[190px] shrink-0 @min-[1060px]/main:h-[min(78%,300px)]">
         {it.map((i, k) => { const L = (i.value / tot) * C, d = Math.max(L - 2, 1.5), o = off; off += L; return <circle key={k} cx="95" cy="95" r="72" fill="none" stroke={i.color} strokeWidth="26" strokeDasharray={`${d.toFixed(1)} ${(C - d).toFixed(1)}`} strokeDashoffset={(-o).toFixed(1)} transform="rotate(-90 95 95)"><title>{i.label}: {fmt(i.value)}</title></circle>; })}
         <text x="95" y="92" textAnchor="middle" fill="var(--foreground)" fontSize="30" fontWeight="800">{num}</text>
         <text x="95" y="114" textAnchor="middle" fill="var(--muted-foreground)" fontSize="13">{unit.join(" ")}{w.sub ? " · " + w.sub : ""}</text>
       </svg>
-      <div className="flex w-full min-w-0 max-w-md flex-col justify-center gap-3.5 @min-[640px]/main:w-auto @min-[640px]/main:flex-1">
+      <div className="flex w-full min-w-0 max-w-md flex-col justify-center gap-3.5 @min-[1060px]/main:w-auto @min-[1060px]/main:flex-1">
         {it.map((i) => (
           <div key={i.label} className="flex items-center justify-between gap-4 text-[15px]">
             <span className="flex min-w-0 items-center gap-2.5"><i className="size-3 shrink-0 rounded-[4px]" style={{ background: i.color }} /><span className="truncate">{i.label}</span></span>

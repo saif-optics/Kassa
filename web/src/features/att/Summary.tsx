@@ -6,7 +6,7 @@ import { Card } from "@/components/Card";
 import { Fold } from "@/components/Fold";
 import { Chip, Tile, TileLabel, TileValue } from "@/components/Tile";
 import { land } from "@/lib/motion";
-import { useMedia } from "@/lib/useMedia";
+import { useMedia, useNarrowMain } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
 import { Avatar, PointChip, usePointCol } from "@/features/users/common";
 import { initials } from "@/features/users/logic";
@@ -18,7 +18,7 @@ type Sum = { id: string; name: string; pts: string[]; days: number; late: number
 const SCOLS = "grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_64px_104px_120px_112px_80px_130px]";
 
 export function Summary({ day, per, pt }: { day: string; per: Per; pt: string }) {
-  const cards = useMedia("(max-width: 1023px)");
+  const cards = [useMedia("(max-width: 1023px)"), useNarrowMain(900)].some(Boolean);
   const { from, to } = periodOf(day, per);
   const refs = useAttRefs(), ev = useAttEvents(from, to, false);
   const points = refs.data?.points || [], emps = refs.data?.emps || [];

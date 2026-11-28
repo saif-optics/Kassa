@@ -13,7 +13,7 @@ import { Card } from "@/components/Card";
 import { Fold } from "@/components/Fold";
 import { Chip } from "@/components/Tile";
 import { DUR, EASE, land } from "@/lib/motion";
-import { useIsPhone, useMedia } from "@/lib/useMedia";
+import { useIsPhone, useMedia, useNarrowMain } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
 import { pl } from "@/features/pay/logic";
 import { Avatar, Dot, DotChip, IconBtn, PointChip, usePointCol } from "@/features/users/common";
@@ -33,7 +33,7 @@ export function FaceChip({ n }: { n: number }) {
 type Face = { emp: AttEmp | null; add?: { name: string; point: string } };
 
 export function Staff({ pt }: { pt: string }) {
-  const phone = useIsPhone(), cards = useMedia("(max-width: 1023px)");
+  const phone = useIsPhone(), cards = [useMedia("(max-width: 1023px)"), useNarrowMain(900)].some(Boolean);
   const qc = useQueryClient();
   const refs = useAttRefs();
   const points = refs.data?.points || [], emps = refs.data?.emps || [];
@@ -117,7 +117,7 @@ function EmpSheet({ open, emp, points, busy, phone, col, onClose, onSave, onFace
   };
   return (
     <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[92dvh] rounded-t-[24px]" : "sm:max-w-md")}>
+      <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[calc(92dvh/var(--ui-z))] rounded-t-[24px]" : "sm:max-w-md")}>
         <SheetHeader className="border-b border-border p-4 pr-12"><SheetTitle>{emp ? "Изменить сотрудника" : "Новый сотрудник"}</SheetTitle>
           <SheetDescription>{emp ? emp.name : "Лицо можно снять позже — пока оно не снято, киоск сотрудника не узнает"}</SheetDescription></SheetHeader>
         <form className="flex flex-col gap-3.5 p-4" noValidate onSubmit={(e) => { e.preventDefault(); const v = check(); if (v) onSave(v); }}>

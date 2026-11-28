@@ -6,7 +6,7 @@ import { Card } from "@/components/Card";
 import { Fold } from "@/components/Fold";
 import { Chip, Tile, TileLabel, TileSub, TileValue } from "@/components/Tile";
 import { DUR, EASE, land } from "@/lib/motion";
-import { useMedia } from "@/lib/useMedia";
+import { useMedia, useNarrowMain } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
 import { HintCtx, Piece } from "@/features/analytics/Puzzle";
 import { Avatar, Dot, DotChip, PointChip, usePointCol } from "@/features/users/common";
@@ -33,7 +33,7 @@ function status(sh: Shift | null): { t: string; c: string } {
 }
 
 export function Journal({ day, pt, live, wide }: { day: string; pt: string; live: boolean; wide: boolean }) {
-  const cards = useMedia("(max-width: 1023px)");
+  const cards = [useMedia("(max-width: 1023px)"), useNarrowMain(900)].some(Boolean);
   const { points, emps, events, start, ev, refs } = useAttDay(day);
   const today = todayStr();
   const week = useAttEvents(addDays(today, -6), today);

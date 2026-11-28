@@ -34,7 +34,7 @@ export function AnHead({ c, F, set, sub, actions }: { c: Ctx; F: Flt; set: (p: P
         <h1 className="text-[30px] leading-[1.1] font-extrabold tracking-[-0.02em]">Аналитика продаж</h1>
         {sub && <p className="mt-1.5 text-sm whitespace-nowrap text-muted-foreground">{sub}</p>}
       </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-1 sm:justify-center">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:order-last sm:basis-full @min-[1800px]/main:order-none @min-[1800px]/main:flex-1 @min-[1800px]/main:basis-0">
         <Segments dense aria-label="Период" items={PRESETS.map(([key, label]) => ({ key, label }))} value={PRESETS.some(([k]) => k === F.preset) ? F.preset : ""} onChange={(p) => set({ ...presetRange(p), preset: p })} />
         <Segments dense aria-label="Точка" value={F.point} onChange={(point) => set({ point })}
           items={[{ key: "all", label: <><i className="size-2 rounded-full" style={{ background: "var(--primary)" }} />Общий</> }, ...c.points.map((p) => ({ key: p, label: <><i className="size-2 rounded-full" style={{ background: pointColor(c.points, p) }} />{p}</> }))]} />

@@ -16,7 +16,7 @@ export function Login() {
   const f = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { email: "", password: "" } });
   const submit = f.handleSubmit(async (v) => { setErr(""); try { await signIn(v.email, v.password); } catch (e) { setErr(/invalid/i.test(String(e)) ? "Неверная почта или пароль" : "Не удалось войти: " + String(e)); } });
   return (
-    <div className="grid min-h-dvh place-items-center p-4">
+    <div className="grid min-h-[calc(100dvh/var(--ui-z))] place-items-center p-4">
       <motion.form onSubmit={submit} initial={{ opacity: 0, y: 14, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} className="glass flex w-full max-w-sm flex-col gap-4 rounded-[28px] p-7">
         <div><h1 className="text-2xl font-bold tracking-tight">Касса Оптики</h1><p className="text-sm text-muted-foreground">Войдите, чтобы открыть кассу</p></div>
         <div className="grid gap-1.5"><Label htmlFor="em">Почта</Label><Input id="em" type="email" autoComplete="username" {...f.register("email")} /><small className="text-xs text-minus">{f.formState.errors.email?.message}</small></div>

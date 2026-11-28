@@ -6,7 +6,7 @@ import { Calculator, Target, TrendingUp, Wallet, type LucideIcon } from "lucide-
 import { Glow, IconBox, TONE_VAR, type Tone } from "@/components/TileDeco";
 import { monthOf } from "./base";
 import { kassaNow } from "./logic";
-import { Bar, Chip, HintCtx } from "./Puzzle";
+import { Bar, Chip, HintCtx, PzStrip } from "./Puzzle";
 import { hintOf } from "./parts";
 import { digits, type TabIn } from "./tabs";
 import { mln } from "./pace";
@@ -65,7 +65,7 @@ export function Strip({ T }: { T: TabIn }) {
     const none = c5.v === "не задан", pf = digits(c5.v), pp = digits(/из ([\d ]+) по плану/.exec(c5.d)?.[1] || ""), pct = pp ? pf / pp : 0;
     tiles.push({ key: "plan", def: 2, icon: Target, accent: pct >= 1 ? "plus" : pct >= 0.85 ? "warn" : "minus", hint: H(c5.label), to: { tab: "plan" }, label: "план", node: () => (
       <><span className="pz-lbl">План</span>
-        {none ? <span className="pz-v" style={{ fontSize: "clamp(16px,1.4cqw,22px)" }}>План не задан</span> : (
+        {none ? <span className="pz-v" style={{ fontSize: "clamp(14px,1.4cqw,22px)" }}>План не задан</span> : (
           <div className="min-w-0" title={c5.d}>
             <div className="flex items-baseline justify-between gap-2"><span className="pz-v">{Math.round(pct * 100)}%</span><span className="pz-s truncate">{pp ? <><span className="@max-[1499px]/main:hidden">{mln(pf).replace(" млн", "")} </span>из {mln(pp)}</> : ""}</span></div>
             <Bar v={pct} color={TONE_VAR[pct >= 1 ? "plus" : pct >= 0.85 ? "warn" : "minus"]} h={7} className="mt-2 max-sm:!h-1.5" />
@@ -90,9 +90,9 @@ export function Strip({ T }: { T: TabIn }) {
   const first = tiles[0].key === "rev", n = tiles.length;
   const wide = (i: number) => (first && i === 0) || (n - (first ? 1 : 0)) % 2 === 1 && i === n - 1;
   return (
-    <div className="pz-strip">
+    <PzStrip>
       {tiles.map((t, i) => <Frame key={t.key} t={t} hint={t.hint} sp={wide(i) ? 2 : 1} sm={wide(i) ? 6 : 3} sd={sd[i]} />)}
-    </div>
+    </PzStrip>
   );
 }
 

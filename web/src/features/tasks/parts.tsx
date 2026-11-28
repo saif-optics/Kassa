@@ -103,7 +103,7 @@ export function FormShell({ open, title, onClose, children }: { open: boolean; t
   const phone = useIsPhone();
   if (phone) return (
     <Sheet open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <SheetContent side="bottom" showCloseButton={false} className="max-h-[90dvh] gap-0 overflow-y-auto rounded-t-[28px] p-4 pb-5">
+      <SheetContent side="bottom" showCloseButton={false} className="max-h-[calc(90dvh/var(--ui-z))] gap-0 overflow-y-auto rounded-t-[28px] p-4 pb-5">
         <SheetTitle className="mb-3 text-[16px] font-semibold">{title}</SheetTitle>
         <SheetDescription className="sr-only">{title}</SheetDescription>
         {children}

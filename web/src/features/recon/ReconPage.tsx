@@ -56,7 +56,7 @@ export function ReconPage({ d }: { d: Data }) {
   };
   const F = view === "fm" ? fm : bz;
   return (
-    <div className="flex flex-col gap-3.5 @min-[640px]/main:gap-4">
+    <div className="solid flex flex-col gap-3.5 @min-[640px]/main:gap-4">
       <PageHead title="Сверка" sub={SUB[view]}
         mid={<Segments aria-label="Сверка" items={[{ key: "bz", label: "Billz ↔ Касса" }, { key: "fm", label: "Фискальные ↔ Касса" }]} value={view} onChange={(v) => pick(v as "bz" | "fm")} />}
         actions={<><Controls F={F} points={view === "fm" ? d.points : POINTS} /><Button variant="secondary" size="lg" onClick={xlsx}><FileSpreadsheet />Excel</Button></>} />
@@ -191,7 +191,7 @@ function DiffBlock({ i, days, reduce }: { i: number; days: DayRow[]; reduce: boo
             <div className="flex min-h-0 w-full items-end" style={{ flexGrow: P || 1, flexBasis: 0 }}>{v >= 0 && (P > 0 ? bar(v, j, true) : <i className="h-0.5 w-full rounded-full" style={{ background: col(v) }} />)}</div>
             {N > 0 && <div className="h-px w-full shrink-0 bg-foreground/25" />}
             {N > 0 && <div className="flex min-h-0 w-full items-start" style={{ flexGrow: N, flexBasis: 0 }}>{v < 0 && bar(v, j, false)}</div>}
-            <span className="num text-[10.5px] text-muted-foreground">{dd.slice(8)}</span>
+            <span className="num text-[11px] text-muted-foreground">{dd.slice(8)}</span>
           </button>))}
         {!L.length && <p className="m-auto text-[13px] text-muted-foreground">Нет данных за период</p>}
       </div>
@@ -216,7 +216,7 @@ function ChecksBlock({ i, ch, wide, reset }: { i: number; ch: BzCheck[]; wide: b
       {!L.length && <p className="text-[13px] text-muted-foreground">Чеков за период нет.</p>}
       <button type="button" onClick={() => setOpen(true)} className="mt-auto flex shrink-0 items-center gap-1 self-start rounded text-[13px] font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/50">все {L.length} · по товарам<ArrowRight className="size-3.5" /></button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-4 sm:max-w-[min(960px,92vw)] sm:p-6">
+        <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-4 sm:max-w-[min(960px,calc(92vw/var(--ui-z)))] sm:p-6">
           <SheetTitle className="mb-1 text-[18px] font-bold">Что продалось по Billz</SheetTitle>
           <SheetDescription className="sr-only">Строки чеков Billz за период, по чекам или по товарам, с поиском</SheetDescription>
           <ItemsBody ch={ch} reset={reset} />

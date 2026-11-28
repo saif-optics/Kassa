@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { DUR, EASE, useReducedMotion } from "@/lib/motion";
+import { uiZ } from "@/lib/useMedia";
 
 const bez = (e: readonly number[]) => `cubic-bezier(${e.join(",")})`;
 
@@ -15,8 +16,9 @@ export function FlowPill({ containerRef, activeKey, axis, className }: { contain
   const measure = () => {
     const c = containerRef.current, el = c?.querySelector<HTMLElement>(`[data-key="${CSS.escape(activeKey)}"]`);
     if (!c || !el) return null;
-    const cr = c.getBoundingClientRect(), r = el.getBoundingClientRect();
-    return axis === "y" ? { a: r.top - cr.top, b: cr.bottom - r.bottom } : { a: r.left - cr.left, b: cr.right - r.right };
+    // экранные пиксели → пиксели увеличенного body (размер текста)
+    const cr = c.getBoundingClientRect(), r = el.getBoundingClientRect(), z = uiZ();
+    return axis === "y" ? { a: (r.top - cr.top) / z, b: (cr.bottom - r.bottom) / z } : { a: (r.left - cr.left) / z, b: (cr.right - r.right) / z };
   };
   useLayoutEffect(() => {
     const p = measure();
@@ -33,10 +35,12 @@ export function FlowPill({ containerRef, activeKey, axis, className }: { contain
     if (!c) return;
     const ro = new ResizeObserver(() => { const p = measure(); if (p) { setAnim(false); prev.current = p.a; setPos(p); } });
     ro.observe(c);
+    const onRes = () => { const p = measure(); if (p) { setAnim(false); prev.current = p.a; setPos(p); } };
+    window.addEventListener("resize", onRes); // смена размера текста шлёт resize
     // число кнопок изменилось — пересчитать положение
     const mo = new MutationObserver(() => { const p = measure(); if (p) { setAnim(false); prev.current = p.a; setPos(p); } });
     mo.observe(c, { childList: true });
-    return () => { ro.disconnect(); mo.disconnect(); };
+    return () => { ro.disconnect(); mo.disconnect(); window.removeEventListener("resize", onRes); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeKey, axis]);
 

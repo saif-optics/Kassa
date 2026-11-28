@@ -144,7 +144,12 @@
     }
 }
 /* фон — фото витрины Saif-Optics, слегка размытое; поверх — стекло */
-body { min-height: 100dvh; background: var(--background); font-feature-settings: "tnum"; }
+/* размер текста: zoom на body, как на рабочем сайте; --ui-z нужен там, где размер задан от окна (vh/dvh, innerHeight) */
+html { --ui-z: 1; }
+html[data-size="s"] { --ui-z: .9; }
+html[data-size="l"] { --ui-z: 1.1; }
+body { zoom: var(--ui-z); }
+body { min-height: calc(100dvh / var(--ui-z)); background: var(--background); font-feature-settings: "tnum"; }
 body::before { content: ""; position: fixed; inset: -14px; z-index: -1; pointer-events: none;
   background: var(--bg-tint), var(--bg-img) center 30% / cover no-repeat; filter: blur(3px) saturate(115%); }
 @layer components {
@@ -176,6 +181,8 @@ body::before { content: ""; position: fixed; inset: -14px; z-index: -1; pointer-
 .pz-v{white-space:nowrap;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
 .pz-vh{white-space:nowrap;font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
 .pz-s{font-size:12px;line-height:1.3;color:var(--muted-foreground)}
+/* самый узкий экран (телефон при крупном тексте): числа чуть меньше, чтобы длинные суммы помещались */
+@container main (max-width:340px){.pz-v{font-size:20px}.pz-vh{font-size:26px}}
 .pz-br{display:none;position:absolute;z-index:1;background:var(--bg);pointer-events:none}
 .pz-br i{position:absolute;width:var(--bf);height:var(--bf)}
 .pz-brv i:nth-child(1){left:calc(var(--bf)*-1);top:2px;background:radial-gradient(circle at 0 100%,transparent calc(var(--bf) - .5px),var(--bg) var(--bf))}
@@ -187,17 +194,19 @@ body::before { content: ""; position: fixed; inset: -14px; z-index: -1; pointer-
 .pz-brh i:nth-child(3){left:2px;bottom:calc(var(--bf)*-1);background:radial-gradient(circle at 100% 100%,transparent calc(var(--bf) - .5px),var(--bg) var(--bf))}
 .pz-brh i:nth-child(4){right:2px;bottom:calc(var(--bf)*-1);background:radial-gradient(circle at 0 100%,transparent calc(var(--bf) - .5px),var(--bg) var(--bf))}
 /* телефон: 2 колонки, ряд 40 */
-.pz:not([data-fp]) > .pz-i{grid-column:var(--px,auto) / span var(--pw,2);grid-row:var(--py,auto) / span var(--ph,4)}
-.pz[data-auto]:not([data-fp]):not([data-pf]) > .pz-i{grid-column:span var(--pw,2);grid-row:span var(--ph,4)}
+.pz:not([data-fp]) > .pz-i{grid-column:var(--px,auto) / span var(--pwf,var(--pw,2));grid-row:var(--py,auto) / span var(--ph,4)}
+.pz[data-auto]:not([data-fp]):not([data-pf]) > .pz-i{grid-column:span var(--pwf,var(--pw,2));grid-row:span var(--ph,4)}
 .pz[data-fp],.pz[data-pf]{grid-auto-rows:auto}
-.pz[data-fp] > .pz-i,.pz[data-pf] > .pz-i{grid-column:span var(--pw,2);grid-row:auto;min-height:var(--pmh,0)}
+.pz[data-fp] > .pz-i,.pz[data-pf] > .pz-i{grid-column:span var(--pwf,var(--pw,2));grid-row:auto;min-height:var(--pmh,0)}
 @container main (max-width:1059px){ .pz[data-fp] .pz-ys,.pz[data-pf] .pz-ys{overflow:visible!important;height:auto} }
 /* планшет: 6 колонок, высота по содержимому */
 @container main (min-width:640px){
   .pz{--pr:26px;--pg:14px;--bt:44px;--bf:7px;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:auto}
-  .pz:not([data-fp]) > .pz-i,.pz[data-auto]:not([data-fp]) > .pz-i{grid-column:span var(--mw,3);grid-row:auto;min-height:var(--mh,150px)}
-  .pz[data-fp] > .pz-i,.pz[data-pf] > .pz-i{grid-column:span var(--mw,3);min-height:var(--mh,150px)}
-  .pz-in{padding:18px 22px}
+  .pz:not([data-fp]) > .pz-i,.pz[data-auto]:not([data-fp]) > .pz-i{grid-column:span var(--mws,var(--mw,3));grid-row:auto;min-height:var(--mh,150px)}
+  .pz[data-fp] > .pz-i,.pz[data-pf] > .pz-i{grid-column:span var(--mws,var(--mw,3));min-height:var(--mh,150px)}
+  .pz-in{padding:18px 22px;min-height:inherit}
+  .pz > .pz-t.pz-i,.pz > .pz-hug.pz-i{min-height:0}
+  .pz > .pz-t > .pz-in{justify-content:flex-start}
   .pz-lbl{font-size:13px}.pz-h{font-size:18px}.pz-s{font-size:13.5px}
   .pz-v{font-size:clamp(22px,2.15cqw,36px)}.pz-vh{font-size:clamp(26px,2.7cqw,46px)}
 }
@@ -266,10 +275,10 @@ body::before { content: ""; position: fixed; inset: -14px; z-index: -1; pointer-
 
 /* полоса главных цифр над вкладками Аналитики */
 .pz-strip{--pr:22px;--pg:10px;display:grid;gap:var(--pg);grid-template-columns:repeat(2,minmax(0,1fr))}
-.pz-strip>.pz-i{grid-column:span var(--sp,1);min-height:92px}
+.pz-strip>.pz-i{grid-column:span var(--spf,var(--sp,1));min-height:92px}
 @container main (min-width:640px){
   .pz-strip{--pr:26px;--pg:14px;grid-template-columns:repeat(6,minmax(0,1fr))}
-  .pz-strip>.pz-i{grid-column:span var(--sm,3);min-height:104px}
+  .pz-strip>.pz-i{grid-column:span var(--sms,var(--sm,3));min-height:104px}
   .pz-strip .pz-v{font-size:clamp(20px,1.9cqw,32px)}
 }
 @container main (min-width:1060px){
@@ -289,7 +298,7 @@ body::before { content: ""; position: fixed; inset: -14px; z-index: -1; pointer-
 /* ===== Экран загрузки «Фокус»: один проход 1,8 с, без повтора; фон тёмный в любой теме ===== */
 .sp-root { background: radial-gradient(60% 55% at 50% 45%, #0e2433 0%, #070b11 70%); color: #e8f6fc; transition: opacity .25s var(--ease-out), transform .25s var(--ease-out); }
 .sp-root.sp-out { opacity: 0; transform: scale(1.04); pointer-events: none; }
-.sp-logo { width: min(340px, 78vw); height: auto; overflow: visible; }
+.sp-logo { width: min(340px, calc(78vw / var(--ui-z))); height: auto; overflow: visible; }
 .sp-wm { font-size: 22px; font-weight: 800; letter-spacing: .32em; padding-left: .32em; margin-top: 4px; animation: sp-fade .5s ease .72s both; }
 .sp-sub { font-size: 12px; letter-spacing: .3em; padding-left: .3em; color: #7fa3b8; margin-top: -14px; animation: sp-fade .5s ease .8s both; }
 .sp-ring { transform-box: fill-box; transform-origin: center; animation: sp-focus .8s cubic-bezier(.22,1,.36,1) both; }
@@ -314,3 +323,12 @@ body::before { content: ""; position: fixed; inset: -14px; z-index: -1; pointer-
 @container main (min-width:640px){ .pzc{--pr:26px;--pg:14px;--bt:44px;--bf:7px} }
 .pzc .pz-br{display:block}
 .pzc .pz-brv{left:var(--bd);top:calc(100% - 2px);height:calc(var(--pg) + 4px);width:var(--bt);margin-left:calc(var(--bt)/-2)}
+
+/* Непрозрачные блоки (как пазл Аналитики и Плана): разделы Склад, Сверка и Отчёт р/с — на корне страницы класс solid */
+.solid .glass { background: var(--piece); border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px rgb(15 30 50 / .06); }
+.dark .solid .glass { box-shadow: none; }
+
+/* Radix/shadcn-всплывашки считают позицию по экранным пикселям, а body увеличен через zoom: без поправки их сдвигало в --ui-z раз.
+   Обёртке возвращаем масштаб 1 (translate попадает куда надо), содержимому — размер текста. */
+[data-radix-popper-content-wrapper], div:has(> [data-slot="select-content"]) { zoom: calc(1 / var(--ui-z)); }
+[data-radix-popper-content-wrapper] > *, div:has(> [data-slot="select-content"]) > [data-slot="select-content"] { zoom: var(--ui-z); }

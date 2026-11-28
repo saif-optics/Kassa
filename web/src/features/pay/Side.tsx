@@ -41,7 +41,7 @@ export type DebtRow = { it: PayItem; total: number; paid: number; left: number |
 export function Debts({ debts, onEdit, onAdd }: { debts: DebtRow[]; onEdit: (id: string) => void; onAdd: () => void }) {
   return (
     <Piece d={[7, 1, 5, 1]} m={[3, 230]} f={[2, 0]} title="Долги"
-      right={<button type="button" onClick={onAdd} className="text-[13px] font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/50">+ долг</button>}>
+      right={<button type="button" onClick={onAdd} className="text-[13px] font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/50 max-sm:-my-3 max-sm:py-3">+ долг</button>}>
       <Scroll>
         <div className="flex flex-col gap-3">
           {debts.map((d) => (

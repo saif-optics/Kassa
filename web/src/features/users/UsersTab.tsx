@@ -13,7 +13,7 @@ import { Segments } from "@/components/Segments";
 import { Chip, Tile, TileLabel, TileSub, TileValue } from "@/components/Tile";
 import { DUR, EASE, land } from "@/lib/motion";
 import { getSession } from "@/lib/source";
-import { useIsPhone } from "@/lib/useMedia";
+import { useIsPhone, useNarrowMain } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
 import { pl } from "@/features/pay/logic";
 import { HintCtx, Piece } from "@/features/analytics/Puzzle";
@@ -38,7 +38,7 @@ type Run = (action: string, body: Record<string, unknown>, ok: string) => Promis
 type Me = { email: string; role: Role };
 
 export function UsersTab({ search, wide, addOpen, setAddOpen, points }: { search: string; wide: boolean; addOpen: boolean; setAddOpen: (v: boolean) => void; points: string[] }) {
-  const phone = useIsPhone();
+  const phone = useIsPhone(), narrow = useNarrowMain(860), cards = phone || narrow;
   const qc = useQueryClient();
   const col = usePointCol(points);
   const q = useQuery({ queryKey: KEY, queryFn: listUsers, staleTime: 30_000 });
@@ -128,9 +128,9 @@ export function UsersTab({ search, wide, addOpen, setAddOpen, points }: { search
         {once && <motion.div key="once" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: DUR.base, ease: EASE.out }} className="overflow-hidden"><PassOnce email={once.email} pw={once.pw} onClose={() => setOnce(null)} /></motion.div>}
       </AnimatePresence>
 
-      <div className={cn("grid items-start gap-3.5", wide && "grid-cols-[minmax(0,1fr)_540px]")}>
-        {phone ? (
-          <div className="flex flex-col gap-3.5">
+      <div className={cn("grid items-start gap-3.5", wide ? "grid-cols-[minmax(0,1fr)_540px]" : "grid-cols-[minmax(0,1fr)]")}>
+        {cards ? (
+          <div className="flex min-w-0 flex-col gap-3.5">
             {q.isLoading && <p className="glass-inner rounded-2xl p-5 text-[13.5px] text-muted-foreground">Загрузка…</p>}
             {q.isError && <p className="glass-inner rounded-2xl p-5 text-[13.5px] text-minus">{q.error instanceof Error ? q.error.message : "Не удалось загрузить список"}</p>}
             {!q.isLoading && !q.isError && <Segments items={ptItems} value={pt} onChange={setPt} aria-label="Точка" />}
@@ -138,7 +138,7 @@ export function UsersTab({ search, wide, addOpen, setAddOpen, points }: { search
             {groups(shown, points).map((g) => (
               <section key={g.key} className="flex flex-col gap-2">
                 <GroupHead title={g.title} n={g.rows.length} color={col(g.key || null)} />
-                <Fold id={`users.${g.key || "all"}`} rows={g.rows} className="flex flex-col gap-2">{(sh) => <div className="flex flex-col gap-2">{sh.map((u, i) => <UserLine key={u.email} u={u} i={i} phone me={me} busy={busy} run={run} onEdit={setEdit} onPass={(pw) => setOnce({ email: u.email, pw })} />)}</div>}</Fold>
+                <Fold id={`users.${g.key || "all"}`} rows={g.rows} className="flex flex-col gap-2">{(sh) => <div className="flex flex-col gap-2">{sh.map((u, i) => <UserLine key={u.email} u={u} i={i} phone={cards} me={me} busy={busy} run={run} onEdit={setEdit} onPass={(pw) => setOnce({ email: u.email, pw })} />)}</div>}</Fold>
               </section>
             ))}
           </div>
@@ -180,14 +180,14 @@ export function UsersTab({ search, wide, addOpen, setAddOpen, points }: { search
       {/* форма добавления листом: на телефоне и там, где справа нет места */}
       {!wide && (
         <Sheet open={addOpen} onOpenChange={setAddOpen}>
-          <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[92dvh] rounded-t-[24px]" : "sm:max-w-md")}>
+          <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[calc(92dvh/var(--ui-z))] rounded-t-[24px]" : "sm:max-w-md")}>
             <SheetHeader className="border-b border-border p-4"><SheetTitle>Добавить пользователя</SheetTitle><SheetDescription>Пароль покажем один раз</SheetDescription></SheetHeader>
             <div className="flex flex-col gap-3 p-4">{form}<Statuses plain /></div>
           </SheetContent>
         </Sheet>
       )}
       <Sheet open={!!edit} onOpenChange={(o) => { if (!o) setEdit(null); }}>
-        <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[92dvh] rounded-t-[24px]" : "sm:max-w-md")}>
+        <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[calc(92dvh/var(--ui-z))] rounded-t-[24px]" : "sm:max-w-md")}>
           <SheetHeader className="border-b border-border p-4"><SheetTitle>{edit?.label || edit?.email || "Пользователь"}</SheetTitle><SheetDescription>{edit?.email}</SheetDescription></SheetHeader>
           {edit && <EditForm key={edit.email} u={edit} me={me} points={points} busy={busy} run={run} onDone={() => setEdit(null)} />}
         </SheetContent>

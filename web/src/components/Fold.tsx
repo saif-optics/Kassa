@@ -41,7 +41,7 @@ export function Fold<T>({ id, rows, limit = 8, children, className, btnClass }: 
       <div ref={wrap}>{children(shown)}</div>
       {folded && (
         <button type="button" onClick={toggle} aria-expanded={open}
-          className={cn("mt-1 flex h-9 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold text-primary outline-none transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary/40", btnClass)}>
+          className={cn("mt-1 flex h-9 max-sm:h-10 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold text-primary outline-none transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary/40", btnClass)}>
           {open ? <>Свернуть<ChevronUp className="size-4" /></> : <>Ещё {extra}<ChevronDown className="size-4" /></>}
         </button>
       )}

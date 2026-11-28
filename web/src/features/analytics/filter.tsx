@@ -26,27 +26,27 @@ export function FilterBar({ c, F, set, kinds, cats, withPoint = true, catLabel =
       </Tabs>
       <Lbl t="Месяц">
         <Select value={cm || "custom"} onValueChange={(m) => { if (m !== "custom") set({ ...monthRange(m), preset: "custom" }); }}>
-          <SelectTrigger className="w-[170px] max-sm:w-[calc(50vw-2.5rem)]" aria-label="Месяц"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[170px] max-sm:w-[calc(50vw/var(--ui-z)-2.5rem)]" aria-label="Месяц"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="custom">Свой период</SelectItem>{months.map((m) => <SelectItem key={m} value={m}>{MONTHS_FULL[+m.slice(5, 7) - 1]} {m.slice(0, 4)}</SelectItem>)}</SelectContent>
         </Select>
       </Lbl>
-      <Lbl t="С"><Input type="date" value={F.from} onChange={(e) => set({ from: e.target.value, preset: "custom" })} className="w-[150px] max-sm:w-[calc(50vw-2.5rem)]" aria-label="С даты" /></Lbl>
-      <Lbl t="По"><Input type="date" value={F.to} onChange={(e) => set({ to: e.target.value, preset: "custom" })} className="w-[150px] max-sm:w-[calc(50vw-2.5rem)]" aria-label="По дату" /></Lbl>
+      <Lbl t="С"><Input type="date" value={F.from} onChange={(e) => set({ from: e.target.value, preset: "custom" })} className="w-[150px] max-sm:w-[calc(50vw/var(--ui-z)-2.5rem)]" aria-label="С даты" /></Lbl>
+      <Lbl t="По"><Input type="date" value={F.to} onChange={(e) => set({ to: e.target.value, preset: "custom" })} className="w-[150px] max-sm:w-[calc(50vw/var(--ui-z)-2.5rem)]" aria-label="По дату" /></Lbl>
       {withPoint && <Lbl t="Точка">
         <Select value={F.point} onValueChange={(point) => set({ point })}>
-          <SelectTrigger className="w-[150px] max-sm:w-[calc(50vw-2.5rem)]" aria-label="Точка"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[150px] max-sm:w-[calc(50vw/var(--ui-z)-2.5rem)]" aria-label="Точка"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">Все точки</SelectItem>{c.points.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
         </Select>
       </Lbl>}
       {cats && <Lbl t={catLabel}>
         <Select value={F.cat} onValueChange={(cat) => set({ cat })}>
-          <SelectTrigger className="w-[190px] max-sm:w-[calc(50vw-2.5rem)]" aria-label={catLabel}><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[190px] max-sm:w-[calc(50vw/var(--ui-z)-2.5rem)]" aria-label={catLabel}><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">Все категории</SelectItem>{c.cats.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
         </Select>
       </Lbl>}
       {kinds && <Lbl t="Вид линзы">
         <Select value={F.lk} onValueChange={(lk) => set({ lk })}>
-          <SelectTrigger className="w-[190px] max-sm:w-[calc(50vw-2.5rem)]" aria-label="Вид линзы"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[190px] max-sm:w-[calc(50vw/var(--ui-z)-2.5rem)]" aria-label="Вид линзы"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">Все виды линз</SelectItem>{kinds.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
         </Select>
       </Lbl>}

@@ -9,7 +9,7 @@ import { Segments } from "@/components/Segments";
 import { Bento, Item } from "@/components/Grid";
 import { Chip, Tile, TileBody, TileLabel, TileSub, TileValue } from "@/components/Tile";
 import { TONE_VAR, type Tone } from "@/components/TileDeco";
-import { ArrowDownToLine, ArrowUpFromLine, Check, CircleAlert, CircleCheck, Clock, Package, RefreshCw, Search, ShoppingBag, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Check, CircleAlert, CircleCheck, Clock, Package, RefreshCw, Search, ShoppingBag, TrendingUp, Truck, Wallet, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { DUR, EASE, useReducedMotion } from "@/lib/motion";
@@ -47,7 +47,7 @@ const note = (t: React.ReactNode, bad?: boolean, act?: React.ReactNode) => <div 
 
 // раскладка по ширине контента: от 1400 — шаблон 3–4 (12 колонок, слева «Товары» на 4 ряда, справа «По местам», категории, «Движение», «Billz»);
 // 1024–1399 — «Товары» на всю ширину, четыре малых блока рядом под ними (в узких столбиках таблица не помещалась); уже 1024 — столбиком
-const SP = {
+export const SP = {
   tb: "@min-[1024px]/main:col-span-12 @min-[1024px]/main:col-start-1 @min-[1024px]/main:row-start-1 @min-[1024px]/main:row-span-4 @min-[1400px]/main:col-span-8 @min-[1400px]/main:row-span-5",
   pl: "@min-[1024px]/main:col-span-4 @min-[1024px]/main:col-start-1 @min-[1024px]/main:row-start-5 @min-[1024px]/main:row-span-2 @min-[1400px]/main:col-span-4 @min-[1400px]/main:col-start-9 @min-[1400px]/main:row-start-1 @min-[1400px]/main:row-span-2",
   ct: "@min-[1024px]/main:col-span-3 @min-[1024px]/main:col-start-8 @min-[1024px]/main:row-start-5 @min-[1024px]/main:row-span-2 @min-[1400px]/main:col-span-2 @min-[1400px]/main:col-start-9 @min-[1400px]/main:row-start-3 @min-[1400px]/main:row-span-3",
@@ -55,8 +55,8 @@ const SP = {
   bz: "@min-[1024px]/main:col-span-2 @min-[1024px]/main:col-start-11 @min-[1024px]/main:row-start-5 @min-[1024px]/main:row-span-2 @min-[1400px]/main:col-span-2 @min-[1400px]/main:col-start-11 @min-[1400px]/main:row-start-5 @min-[1400px]/main:row-span-1",
 } as const;
 const AT = "@min-[1024px]/main:";
-const CELL = "min-h-0 min-w-0 [&>*]:h-full @min-[1024px]/main:overflow-hidden @min-[1024px]/main:rounded-[28px]";
-const SCROLL = "@min-[1024px]/main:min-h-0 @min-[1024px]/main:flex-1 @min-[1024px]/main:overflow-y-auto @min-[1024px]/main:[scrollbar-width:thin]";
+export const CELL = "min-h-0 min-w-0 [&>*]:h-full @min-[1024px]/main:overflow-hidden @min-[1024px]/main:rounded-[28px]";
+export const SCROLL = "@min-[1024px]/main:min-h-0 @min-[1024px]/main:flex-1 @min-[1024px]/main:overflow-y-auto @min-[1024px]/main:[scrollbar-width:thin]";
 const CATC = ["var(--chart-1)", "var(--chart-2)", "var(--chart-4)", "var(--chart-3)", "var(--chart-5)"];
 
 /** состояние выгрузки Billz для значка в блоке «Billz» */
@@ -206,7 +206,7 @@ export function BzStock({ reg, head, ctl }: { reg: Reg; head: (extra: React.Reac
   );
 }
 
-export function BzTransfers({ reg }: { reg: Reg }) {
+export function BzTransfers({ reg, head, ctl }: { reg: Reg; head: (extra: React.ReactNode) => React.ReactNode; ctl: ReturnType<typeof useBzRefresh> }) {
   const phone = useIsPhone();
   const [per, setPerS] = useState(() => ls.get("tper", "month")), [cf, setCf] = useState(""), [ct, setCt] = useState(""), [pt, setPt] = useState("all");
   const [f, t] = per === "all" ? ["2000-01-01", "2999-12-31"] : periodOf(per, cf, ct);
@@ -216,8 +216,13 @@ export function BzTransfers({ reg }: { reg: Reg }) {
   useEffect(() => { reg.current = async () => { const rows: Record<string, unknown>[] = []; L.forEach((x) => (x.items || []).forEach((i) => rows.push({ "Дата": dtm(x.accepted || x.created), "№": x.num, "Откуда": x.from_point, "Куда": x.to_point, "Статус": x.status, "Товар": i.n, "Артикул": i.sku, "Отправлено": i.sent, "Принято": i.arr, "Цена": i.price }))); if (!rows.length) throw new Error("нечего выгружать"); await saveBook("Перемещения Billz", [["Лист1", rows]]); }; return () => { reg.current = null; }; });
   let k = 0; const nx = () => Math.min(k++, 8);
   const sent = L.reduce((a, x) => a + (+(x.sent || 0)), 0), arr = L.reduce((a, x) => a + (+(x.arrived || 0)), 0), way = L.filter((x) => x.status === "в пути"), bad = L.filter((x) => x.status === "принят" && +(x.sent || 0) !== +(x.arrived || 0));
+  const done = L.filter((x) => x.status === "принят").length, draft = L.length - done - way.length;
   const periods = [...PER.filter((p) => p[0] !== "today" && p[0] !== "yday"), ["all", "Все"]] as [string, string][];
   const diff = (x: Transfer) => x.status === "принят" && +(x.sent || 0) !== +(x.arrived || 0);
+  // направления и исполнители за период — для узких блоков справа
+  const grp = (key: (x: Transfer) => string) => { const m = new Map<string, { n: number; s: number; a: number }>(); L.forEach((x) => { const o = m.get(key(x)) || { n: 0, s: 0, a: 0 }; o.n++; o.s += +(x.sent || 0); o.a += +(x.arrived || 0); m.set(key(x), o); }); return [...m].map(([name, o]) => ({ name, ...o })).sort((a, b) => b.n - a.n); };
+  const routes = grp((x) => `${x.from_point} → ${x.to_point}`), who = grp((x) => x.by_name || "—");
+  const setPer = (v: string) => { if (v === "custom") { setCf(f); setCt(t); } setPerS(v); ls.set("tper", v); };
   const cols: RowColumn<Transfer>[] = [
     { key: "r", title: "Откуда → куда", main: true, cell: (x) => <>{x.from_point} → {x.to_point}</> },
     { key: "d", title: "Дата", sub: true, cell: (x) => dtm(x.accepted || x.created) },
@@ -237,28 +242,72 @@ export function BzTransfers({ reg }: { reg: Reg }) {
           <span className={"num shrink-0 text-right " + (x.status === "принят" && +(i.sent || 0) !== +(i.arr || 0) ? "text-minus" : "")}>{fq(i.sent)} → {fq(i.arr)}{i.price ? <span className="block text-[12px] text-muted-foreground">{fmt(i.price)}</span> : null}</span>
         </li>))}
     </ul>) : <p className="text-muted-foreground">Товаров нет</p>;
+  const placeSeg = <Segments aria-label="Место" items={[{ key: "all", label: "Все места" }, ...PLACES.map((p) => ({ key: p, label: p }))]} value={pt} onChange={setPt} />;
+  const perSeg = <Segments aria-label="Период" items={periods.map(([key, label]) => ({ key, label }))} value={per} onChange={setPer} />;
+  const dates = per === "custom" ? (
+    <Pop aria="Свои даты" label={<span className="num">{dS(f)} — {dS(t)}</span>}>
+      <Field label="С"><input type="date" className={FIELD} value={f} max={t} onChange={(e) => setCf(e.target.value)} /></Field>
+      <Field label="По"><input type="date" className={FIELD} value={t} min={f} onChange={(e) => setCt(e.target.value)} /></Field>
+    </Pop>) : null;
+  const H = head(<>{perSeg}{dates}{placeSeg}</>);
+  if (q.isLoading) return <>{H}{note("Загружаю перемещения…")}</>;
+  if (q.error) return <>{H}{note("Не удалось загрузить перемещения: " + String((q.error as Error).message || q.error), true)}</>;
+  const stRows: [string, React.ReactNode, LucideIcon, Tone][] = [
+    ["Принято", fmt(done), CircleCheck, "plus"], ["В пути", fmt(way.length), Truck, way.length ? "warn" : "muted"],
+    ["Черновики", fmt(draft), Clock, "muted"], ["С расхождением", fmt(bad.length), CircleAlert, bad.length ? "minus" : "muted"],
+  ];
+  const cc = collectChip(ctl.cs);
+  const list = (rows: { name: string; n: number; s: number; a: number }[], empty: string) => rows.length ? rows.map((o) => (
+    <div key={o.name} className="flex min-h-9 items-center justify-between gap-2.5 border-t border-foreground/8 py-1 text-[13.5px] first:border-t-0">
+      <span className="min-w-0 flex-1 truncate font-semibold">{o.name}</span>
+      <span className="num shrink-0 text-muted-foreground">{fmt(o.n)} {pl(o.n, "раз", "раза", "раз")} · {fmt(o.s)} шт</span>
+    </div>)) : <p className="text-[13px] text-muted-foreground">{empty}</p>;
 
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <Segments aria-label="Период" items={periods.map(([key, label]) => ({ key, label }))} value={per} onChange={(v) => { if (v === "custom") { setCf(f); setCt(t); } setPerS(v); ls.set("tper", v); }} />
-        <FilterBar summary={`${dS(f)} — ${dS(t)}${pt !== "all" ? " · " + pt : ""}`} count={pt !== "all" ? 1 : 0}>
-          {per === "custom" && <><Field label="С"><input type="date" className={FIELD} value={f} max={t} onChange={(e) => setCf(e.target.value)} /></Field><Field label="По"><input type="date" className={FIELD} value={t} min={f} onChange={(e) => setCt(e.target.value)} /></Field></>}
-          <Field label="Место"><select className={FIELD} value={pt} onChange={(e) => setPt(e.target.value)}><option value="all">Все места</option>{PLACES.map((p) => <option key={p}>{p}</option>)}</select></Field>
-        </FilterBar>
+      {H}
+      <Bento>
+        <Item c="col-span-2 @min-[640px]/main:col-span-3"><Tile i={nx()} hero icon={ArrowLeftRight}><TileLabel>Перемещений</TileLabel>
+          <TileBody><TileValue count={L.length} className={VAL_HERO} /><TileSub>{`${dS(f)} — ${dS(t)}`}</TileSub></TileBody></Tile></Item>
+        <Item c="col-span-2 @min-[640px]/main:col-span-3"><Tile i={nx()} icon={ArrowUpFromLine} tone="info" glow="info"><TileLabel>Отправлено</TileLabel>
+          <TileBody><TileValue count={sent} suffix=" шт" className={VAL} /><TileSub>{`принято ${fmt(arr)} шт`}</TileSub></TileBody></Tile></Item>
+        <Item c="col-span-1 @min-[640px]/main:col-span-3"><Tile i={nx()} icon={Truck} tone={way.length ? "warn" : "muted"} glow={way.length ? "warn" : undefined}><TileLabel>В пути</TileLabel>
+          <TileBody><TileValue count={way.length} className={VAL} /><TileSub>{way.length ? "ещё не приняты" : "всё принято"}</TileSub></TileBody></Tile></Item>
+        <Item c="col-span-1 @min-[640px]/main:col-span-3"><Tile i={nx()} icon={bad.length ? CircleAlert : CircleCheck} tone={bad.length ? "minus" : "plus"} glow={bad.length ? "minus" : "plus"}><TileLabel>С расхождением</TileLabel>
+          <TileBody><TileValue count={bad.length} className={VAL} /><TileSub>{bad.length ? "принято не столько, сколько отправлено" : "отправлено = принято"}</TileSub></TileBody></Tile></Item>
+      </Bento>
+
+      <div className={SECTION}>
+        <div className={cn(CELL, SP.pl)}><Box i={nx()} title="По направлениям" sub="откуда → куда, за период" info="Сколько перемещений и штук ушло по каждому направлению за выбранный период.">
+          <div className={cn("flex min-h-0 flex-1 flex-col", SCROLL)}>{list(routes, "Перемещений за период нет")}</div>
+        </Box></div>
+
+        <div className={cn(CELL, SP.tb)}><Box i={nx()} title={`Перемещения · ${fmt(L.length)} ${pl(L.length, "строка", "строки", "строк")}`} sub="Из Billz, обновляются каждый день. Нажмите строку — товары." info="Из Billz, обновляются каждый день. Нажмите строку, чтобы увидеть товары: отправлено → принято.">
+          <div className={SCROLL}>
+            <RowCards columns={phoneFirst(cols, "sent", phone)} rows={L.slice(pg.from, pg.to)} rowKey={(x) => x.id} expand={open} empty="Перемещений за период нет" dense />
+          </div>
+          <div className="mt-auto">{pg.bar}</div>
+        </Box></div>
+
+        <div className={cn(CELL, SP.ct)}><Box i={nx()} title="Кто оформил" sub="за период" info="Кто создал перемещения в Billz и сколько штук отправил.">
+          <div className={cn("flex min-h-0 flex-1 flex-col", SCROLL)}>{list(who, "Нет данных")}</div>
+        </Box></div>
+
+        <div className={cn(CELL, SP.mv)}><Box i={nx()} title="Статусы" sub="перемещений за период" info="Принято — приняты на точке; в пути — ещё не приняты; с расхождением — принято не столько, сколько отправлено.">
+          <div className="flex min-h-0 flex-1 flex-col justify-between gap-1">
+            {stRows.map(([tt, v, Ic, tn]) => (
+              <div key={tt} className="flex min-h-9 items-center gap-2.5 border-t border-foreground/8 pt-1.5 first:border-t-0 first:pt-0">
+                <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-lg" style={{ background: `color-mix(in srgb, ${TONE_VAR[tn]} 16%, transparent)`, color: TONE_VAR[tn] }}><Ic className="size-4" /></span>
+                <span className="min-w-0 flex-1 text-[13px] leading-tight">{tt}</span><b className="num shrink-0 text-[14px]">{v}</b>
+              </div>))}
+          </div>
+        </Box></div>
+
+        <div className={cn(CELL, SP.bz)}><Box i={nx()} title="Billz" action={<Chip tone={cc.tone} className="max-w-[9rem] truncate">{cc.text}</Chip>} info={cc.title + ". Раздел в доработке: считаются Склад, Сергели и C1."}>
+          <p className={cn("text-[12px] leading-snug", ctl.cs.cls === "err" ? "text-minus" : "text-muted-foreground")}>{ctl.cs.cls === "ok" ? "Собрано: " + ctl.cs.t.replace("Billz выгружен ", "") : ctl.cs.t}{ctl.cs.cls === "err" && ctl.cs.last ? ". " + ctl.cs.last : ""}</p>
+          <Button variant="secondary" size="sm" className="mt-auto h-9 w-full shrink-0 rounded-full" disabled={ctl.busy} onClick={ctl.refresh}><RefreshCw className={cn(ctl.busy && "animate-spin")} />{ctl.busy ? "Загружаю…" : "Обновить из Billz"}</Button>
+        </Box></div>
       </div>
-      {q.isLoading ? note("Загружаю перемещения…") : q.error ? note("Не удалось загрузить перемещения: " + String((q.error as Error).message || q.error), true) : <>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-3.5">
-          <Tile i={nx()} hero><TileLabel>Перемещений</TileLabel><TileValue count={L.length} /><TileSub>{`${dS(f)} — ${dS(t)}`}</TileSub></Tile>
-          <Tile i={nx()}><TileLabel>Отправлено</TileLabel><TileValue count={sent} suffix=" шт" /><TileSub>{`принято ${fmt(arr)} шт`}</TileSub></Tile>
-          <Tile i={nx()}><TileLabel>В пути</TileLabel><TileValue count={way.length} /><TileSub>{way.length ? "ещё не приняты на точке" : "всё принято"}</TileSub></Tile>
-          <Tile i={nx()}><TileLabel>С расхождением</TileLabel><TileValue count={bad.length} className={bad.length ? undefined : "text-plus"} /><TileSub>{bad.length ? "принято не столько, сколько отправлено" : "отправлено = принято ✓"}</TileSub></Tile>
-        </div>
-        <Card i={nx()} title="Перемещения между точками" note="нажмите строку">
-          <p className="text-[12.5px] text-muted-foreground">Из Billz, обновляются каждый день. Нажмите строку, чтобы увидеть товары.</p>
-          <RowCards columns={phoneFirst(cols, "sent", phone)} rows={L.slice(pg.from, pg.to)} rowKey={(x) => x.id} expand={open} empty="Перемещений за период нет" />
-          {pg.bar}
-        </Card></>}
     </>
   );
 }

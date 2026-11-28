@@ -20,7 +20,7 @@ export function DaySheet({ open, onClose, name, color, point, shift, start }: Pr
   const ph = useQuery({ queryKey: ["att-photo", ids.join(",")], queryFn: () => loadPhotos(ids), enabled: open && ids.length > 0, staleTime: 5 * 60_000 });
   return (
     <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[92dvh] rounded-t-[24px]" : "sm:max-w-md")}>
+      <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[calc(92dvh/var(--ui-z))] rounded-t-[24px]" : "sm:max-w-md")}>
         <SheetHeader className="flex-row items-center gap-3 border-b border-border p-4 pr-12">
           <Avatar text={initials(name)} color={color} size={44} />
           <div className="min-w-0"><SheetTitle className="truncate">{name}</SheetTitle><SheetDescription>{shift ? dayLabel(shift.day) : ""} · {point} · начало в {start}{shift && shift.late > 0 ? ` · опоздание ${fmtMin(shift.late)}` : ""}</SheetDescription></div>

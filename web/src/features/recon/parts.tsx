@@ -1,4 +1,5 @@
 // Общие мелочи раздела «Сверка»: прочерк, подсветка строки с расхождением, порядок колонок на телефоне.
+import { uiZ } from "@/lib/useMedia";
 import { useEffect, useState } from "react";
 import { Info, X } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -31,7 +32,7 @@ export const AT = {
   full: "@min-[1024px]/main:col-span-12 @min-[1024px]/main:row-span-4",
 } as const;
 
-const rowH = () => { const w = window.innerWidth >= 1600 ? 142 : 132; return Math.max(w, Math.min(210, Math.floor((window.innerHeight - 390) / 4))); };
+const rowH = () => { const w = window.innerWidth / uiZ() >= 1600 ? 142 : 132; return Math.max(w, Math.min(210, Math.floor((window.innerHeight / uiZ() - 390) / 4))); };
 /** высота ряда блоков, px: от 132 (142 от 1600) и до 210 — по высоте окна */
 export function useRowH() {
   const [h, setH] = useState(rowH);
@@ -53,7 +54,7 @@ export function useWide() {
 /** значок «i» с пояснением: на компьютере ещё и подсказка при наведении, на телефоне — по нажатию */
 export function useHint(text: string) {
   const [open, setOpen] = useState(false);
-  const btn = <button type="button" aria-label="Что это?" aria-expanded={open} title={text} onClick={() => setOpen((x) => !x)} className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50">{open ? <X className="size-4" /> : <Info className="size-4" />}</button>;
+  const btn = <button type="button" aria-label="Что это?" aria-expanded={open} title={text} onClick={() => setOpen((x) => !x)} className="grid size-6 max-sm:-m-2 max-sm:size-10 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50">{open ? <X className="size-4" /> : <Info className="size-4" />}</button>;
   const body = open ? <p className="rounded-2xl bg-muted/60 px-3 py-2 text-[12.5px] leading-snug text-muted-foreground">{text}</p> : null;
   return { btn, body };
 }

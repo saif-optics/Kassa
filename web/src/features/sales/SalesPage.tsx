@@ -67,7 +67,7 @@ function Panel({ open, onClose, title, desc, wide, children }: { open: boolean; 
   const phone = useIsPhone();
   return (
     <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <SheetContent side={phone ? "bottom" : "right"} className={cn("gap-3 p-5", phone ? "max-h-[88dvh] rounded-t-[28px] p-4" : wide ? "data-[side=right]:sm:max-w-3xl" : "data-[side=right]:sm:max-w-xl")}>
+      <SheetContent side={phone ? "bottom" : "right"} className={cn("gap-3 p-5", phone ? "max-h-[calc(88dvh/var(--ui-z))] rounded-t-[28px] p-4" : wide ? "data-[side=right]:sm:max-w-3xl" : "data-[side=right]:sm:max-w-xl")}>
         <SheetTitle className="pr-10 text-lg font-bold">{title}</SheetTitle>
         <SheetDescription className="text-[13px] leading-snug">{desc}</SheetDescription>
         <div className="min-h-0 flex-1 overflow-y-auto pb-1">{open && children}</div>
@@ -159,12 +159,12 @@ export function SalesPage({ d }: { d: Data }) {
     }, 100);
   };
 
-  const expProps = { exp: ex, settings: formSettings, mode: expMode || "view", onAdd: addExp, onAddSimple: addExpSimple, onDelete: (id: string) => mu.delEntry(id), canDelete: canDeleteExp,
+  const expProps = { exp: ex, settings: formSettings, mode: expMode || "view", onAdd: addExp, onAddSimple: addExpSimple, tpl: d.rows.settings?.sellerTpl as Record<string, string[]> | undefined, onDelete: (id: string) => mu.delEntry(id), canDelete: canDeleteExp,
     dates: lim ? { min: expMode === "simple" ? addD(today, -2) : yest, max: today } : undefined } as const;
   // ссылка в Аналитику: вкладка и тот же период и точка (у Аналитики свой фильтр, он берёт их из адреса)
   const toAn = (t: string) => ({ tab: "analytics", params: { tab: t, from: F.from || r.from, to: F.to || r.to, point: F.point !== "all" ? F.point : undefined } });
   const openPt = blocks.find((b) => b.pt === pt);
-  const sub = <>{dShort(F.from || r.from)} — {dShort(F.to || r.to)} · {F.point === "all" ? "все точки" : F.point} · {F.cat === "all" ? "все категории" : F.cat} · <button type="button" onClick={() => setFOpen(true)} className="font-semibold text-primary hover:underline">фильтры</button></>;
+  const sub = <>{dShort(F.from || r.from)} — {dShort(F.to || r.to)} · {F.point === "all" ? "все точки" : F.point} · {F.cat === "all" ? "все категории" : F.cat} · <button type="button" onClick={() => setFOpen(true)} className="font-semibold text-primary hover:underline max-sm:-my-3 max-sm:inline-block max-sm:py-3">фильтры</button></>;
   const periods = <Segments aria-label="Период" items={PRESETS.map(([key, label]) => ({ key, label }))} value={F.preset === "custom" ? "" : F.preset} onChange={setPreset} />;
 
   // сквозной номер посадки сверху вниз
@@ -172,7 +172,7 @@ export function SalesPage({ d }: { d: Data }) {
   return (
     <div className="flex flex-col gap-4">
       <PageHead title="Продажи" sub={sub}
-        actions={phone ? undefined : <>{periods}{showForm && <Button size="lg" className="h-10 rounded-full px-5 text-[15px]" onClick={focusSale}><Plus />Продажа</Button>}</>} />
+        actions={phone ? undefined : <>{periods}{showForm && <Button size="lg" className="h-10 rounded-full px-5 text-[15px]" onClick={focusSale}><Plus />Продажа</Button>}{!showForm && expMode && <Button size="lg" className="h-10 rounded-full px-5 text-[15px]" onClick={() => setEOpen(true)}>{expMode === "view" ? "Расходы дня" : "Расход дня"}</Button>}</>} />
       {phone && <Segments aria-label="Раздел продаж" items={TABS} value={tab} onChange={setTab} className="w-full [&>div]:w-full [&_button]:flex-1" />}
       {phone && tab === "overview" && <div className="flex items-center gap-2"><Segments aria-label="Период" className="min-w-0 flex-1 [&>div]:w-full" items={PRESETS.map(([key, label]) => ({ key, label }))} value={F.preset === "custom" ? "" : F.preset} onChange={setPreset} />
         <Button type="button" variant="secondary" className="h-10 shrink-0 gap-1.5 rounded-full px-3.5" onClick={() => setFOpen(true)}><SlidersHorizontal className="size-4" />Фильтры</Button></div>}

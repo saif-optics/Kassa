@@ -66,13 +66,13 @@ export function MonthList({ foldKey, d, M, T, rows, open, setOpen, onPlan, onPai
           <button type="button" onClick={() => setOpen(sel ? null : it.id)} aria-expanded={sel} aria-label={`${it.name}: подробности`}
             className={cn("flex size-10 flex-col items-center justify-center rounded-xl border border-transparent bg-foreground/6 leading-none outline-none focus-visible:ring-3 focus-visible:ring-primary/30",
               r.due === T && "ring-2 ring-primary", r.st === "late" && "border-minus/50")}>
-            <b className="num text-[15px]">{+r.due.slice(8)}</b><small className="mt-0.5 text-[10px] text-muted-foreground">{wd(r.due)}</small>
+            <b className="num text-[15px]">{+r.due.slice(8)}</b><small className="mt-0.5 text-[11px] text-muted-foreground">{wd(r.due)}</small>
           </button>
           <button type="button" onClick={() => setOpen(sel ? null : it.id)} aria-expanded={sel} className="flex min-w-0 flex-col text-left leading-snug outline-none">
             <b className="truncate font-semibold">{it.name}</b>
             <small className="truncate text-xs text-muted-foreground">{sub(r)}</small>
           </button>
-          <InlineNumber value={r.am.a} label="Сумма за месяц" onSave={(v) => onPlan(it.id, v)} className="w-28 text-[13.5px]" />
+          <InlineNumber value={r.am.a} label="Сумма за месяц" onSave={(v) => onPlan(it.id, v)} className="w-28 min-w-0 px-1 text-[13px]" />
           <span className="min-w-0"><StatusChip r={r} T={T} dense onClick={() => onToggle(r)} /></span>
         </div>
         <AnimatePresence initial={false}>{sel && panel(r)}</AnimatePresence>
@@ -88,7 +88,7 @@ export function MonthList({ foldKey, d, M, T, rows, open, setOpen, onPlan, onPai
           <button type="button" onClick={() => setOpen(sel ? null : it.id)} aria-expanded={sel}
             className={cn("row-span-3 flex size-[46px] flex-col items-center justify-center self-start rounded-2xl border border-border bg-background/50 leading-tight outline-none focus-visible:ring-3 focus-visible:ring-primary/30",
               r.due === T && "ring-2 ring-primary", r.st === "late" && "border-minus/50")}>
-            <b className="num text-[17px]">{+r.due.slice(8)}</b><small className="text-[10.5px] text-muted-foreground">{wd(r.due)}</small>
+            <b className="num text-[17px]">{+r.due.slice(8)}</b><small className="text-[11px] text-muted-foreground">{wd(r.due)}</small>
           </button>
           <button type="button" onClick={() => setOpen(sel ? null : it.id)} aria-expanded={sel} className="col-span-2 flex min-w-0 items-center gap-2.5 text-left outline-none">
             <CatIcon cat={it.cat} size="sm" />
@@ -96,10 +96,10 @@ export function MonthList({ foldKey, d, M, T, rows, open, setOpen, onPlan, onPai
               <small className="line-clamp-2 text-xs text-muted-foreground">{dLong(r.due)} · {sub(r)}</small></span>
           </button>
           <span className="col-start-2 row-start-2 flex flex-col items-start gap-0.5">
-            <InlineNumber value={r.am.a} label="Сумма за месяц" onSave={(v) => onPlan(it.id, v)} className="-ml-2 text-left" />
+            <InlineNumber value={r.am.a} label="Сумма за месяц" onSave={(v) => onPlan(it.id, v)} className="-ml-2 px-1 text-left text-[14px] @min-[640px]/main:px-2 @min-[640px]/main:text-[15px]" />
           </span>
           <span className="col-start-3 row-start-2 flex flex-col items-end gap-0.5">
-            <InlineNumber value={r.paid || null} placeholder="—" label="По выписке" onSave={(v) => onPaid(r, v)} className={cn(r.st === "ok" && "text-plus")} />
+            <InlineNumber value={r.paid || null} placeholder="—" label="По выписке" onSave={(v) => onPaid(r, v)} className={cn("px-1 text-[14px] @min-[640px]/main:px-2 @min-[640px]/main:text-[15px]", r.st === "ok" && "text-plus")} />
             {r.auto > 0 && <small className="text-[11px] text-muted-foreground">по выписке {fmt(r.auto)}</small>}
           </span>
           <span className="col-span-2 col-start-2 row-start-3"><StatusChip r={r} T={T} onClick={() => onToggle(r)} /></span>

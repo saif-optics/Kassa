@@ -1,10 +1,9 @@
 // «Склад»: остатки Billz и перемещения (stock-billz) + склад из файла (stock-margin).
 import { useMemo, useRef, useState } from "react";
-import { Clock, FileSpreadsheet, RefreshCw, Upload } from "lucide-react";
+import { FileSpreadsheet, RefreshCw, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { PageHead } from "@/components/PageHead";
 import { Segments } from "@/components/Segments";
-import { Chip } from "@/components/Tile";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Data } from "@/lib/types";
@@ -24,7 +23,7 @@ export function StockPage({ d }: { d: Data }) {
   const [view, setViewS] = useState<View>(() => { try { return localStorage.getItem(LS) === "file" ? "file" : bzView.get(); } catch { return "st"; } });
   const setView = (v: string) => { setViewS(v as View); try { localStorage.setItem(LS, v); } catch { /* нет хранилища */ } if (v !== "file") bzView.set(v); };
   const reg = useRef<Exp>(null), pick = useRef<(() => void) | null>(null); // выгрузка открытого вида Billz и выбор файла склада
-  const ctl = useBzRefresh(d), { busy, cs, refresh } = ctl;
+  const ctl = useBzRefresh(d), { busy, refresh } = ctl;
   const xlsx = async () => {
     try {
       const sh = stockSheets(c); if (!sh) { toast.error("Склад ещё не загружен."); return; }
@@ -44,14 +43,8 @@ export function StockPage({ d }: { d: Data }) {
         {excel}</>} />
   );
   return (
-    <div className="flex flex-col gap-3.5 @min-[640px]/main:gap-4">
-      {st ? <BzStock reg={reg} head={head} ctl={ctl} /> : <>
-        {head()}
-        {view === "tr" && <>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[12.5px] text-muted-foreground"><Chip tone={cs.cls === "err" ? "minus" : cs.cls === "ok" ? "plus" : cs.cls === "wait" ? "muted" : "warn"}>{cs.t}</Chip>{cs.last}
-            <span className="inline-flex items-center gap-1.5"><Clock className="size-3.5 text-warn" />раздел в доработке: считаются Склад, Сергели и C1</span></div>
-          <BzTransfers reg={reg} /></>}
-        {file && <StockFile c={c} pick={pick} />}</>}
+    <div className="solid flex flex-col gap-3.5 @min-[640px]/main:gap-4">
+      {st ? <BzStock reg={reg} head={head} ctl={ctl} /> : view === "tr" ? <BzTransfers reg={reg} head={head} ctl={ctl} /> : <StockFile c={c} pick={pick} head={head} />}
     </div>
   );
 }

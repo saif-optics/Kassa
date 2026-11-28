@@ -18,7 +18,21 @@ let limited = false;
 export const setLimited = (v: boolean) => { limited = v; };
 
 let sb: SupabaseClient | null = null;
-export const client = () => (sb ??= createClient(URL, KEY, { auth: { persistSession: true, storageKey: "kassa-web-auth" } }));
+const AUTH_KEY = "kassa-web-auth";
+/** переход с прежнего сайта (тот же адрес): вход сотрудника переезжает под новый ключ, пароль заново вводить не нужно.
+ *  Именно переезд, а не копия: иначе после «Выйти» прежняя запись вернула бы вход при следующем открытии.
+ *  Если есть обе записи — остаётся более свежая (по сроку токена); битая прежняя запись просто убирается. */
+function carrySession() {
+  try {
+    if (isDemo) return;
+    const old = `sb-${URL.replace(/^https?:\/\//, "").split(".")[0]}-auth-token`, v = localStorage.getItem(old);
+    if (!v) return;
+    const exp = (s: string | null) => { try { return Number(JSON.parse(s || "null")?.expires_at) || 0; } catch { return 0; } };
+    if (exp(v) > exp(localStorage.getItem(AUTH_KEY))) localStorage.setItem(AUTH_KEY, v);
+    localStorage.removeItem(old);
+  } catch { /* нет хранилища */ }
+}
+export const client = () => (sb ??= (carrySession(), createClient(URL, KEY, { auth: { persistSession: true, storageKey: AUTH_KEY } })));
 
 
 async function loadRows(): Promise<Row[]> {
@@ -38,7 +52,7 @@ function limitRows(rows: Row[], point: string | null): Row[] {
   return rows.filter((r) => {
     if (r.col === "sales") return !point || r.data.point === point;
     if (r.col === "entries") return r.data.source === "day" && (!point || r.data.branch === point);
-    return r.col === "settings" && r.id === "sales";
+    return r.col === "settings" && (r.id === "sales" || r.id === "sellerTpl");
   });
 }
 

@@ -31,7 +31,7 @@ export function Segments({ items, value, onChange, size = "md", dense, className
     requestAnimationFrame(() => ref.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(n.key)}"]`)?.focus({ preventScroll: true }));
   };
   return (
-    <div className={cn("relative inline-flex w-fit max-w-full rounded-full", className)}>
+    <div className={cn("relative inline-flex w-fit max-w-full min-w-[min(100%,12rem)] rounded-full", className)}>
     <div ref={ref} role="tablist" aria-label={aria} onKeyDown={onKey}
       className="relative inline-flex w-fit max-w-full min-w-0 gap-1 overflow-x-auto rounded-full border border-border bg-muted/60 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <FlowPill containerRef={ref} activeKey={value} axis="x" className="bg-popover shadow-sm ring-1 ring-border dark:bg-white/12 dark:ring-primary/30" />
@@ -39,7 +39,7 @@ export function Segments({ items, value, onChange, size = "md", dense, className
         const on = it.key === value;
         return (
           <button key={it.key} type="button" role="tab" data-key={it.key} aria-selected={on} aria-current={on ? "true" : undefined} tabIndex={on ? 0 : -1} onClick={() => onChange(it.key)}
-            className={cn("relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-transparent text-[13.5px] font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 aria-[current]:text-foreground", dense ? "px-2.5" : "px-3.5", size === "sm" ? "h-8" : "h-9")}>
+            className={cn("relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-transparent text-[13.5px] font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 aria-[current]:text-foreground", dense ? "px-2.5" : "px-3.5", size === "sm" ? "h-8 max-sm:h-10" : "h-9 max-sm:h-10")}>
             {it.label}
             {it.badge != null && it.badge > 0 && <span className="num rounded-full bg-primary/15 px-1.5 text-[11px] leading-[18px] font-semibold text-primary">{it.badge}</span>}
           </button>

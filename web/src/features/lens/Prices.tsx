@@ -32,7 +32,7 @@ export function PricesSheet({ c, cost, open, onOpenChange }: { c: ReturnType<typ
   ];
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-4 max-sm:w-full! max-sm:max-w-none! sm:w-[min(640px,94vw)]! sm:max-w-none!">
+      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-4 max-sm:w-full! max-sm:max-w-none! sm:w-[min(640px,calc(94vw/var(--ui-z)))]! sm:max-w-none!">
         <SheetTitle className="mb-1 text-[18px] font-bold">Цены пары по видам</SheetTitle>
         <SheetDescription className="mb-3 text-[13px]">Можно поправить: от этих цен считается себестоимость и маржа.</SheetDescription>
         <RowCards columns={rcols} rows={cost.rules.map((r, i) => Object.assign({ i }, r))} rowKey={(r) => r.k + r.i} dense />
