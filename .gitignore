@@ -2,3 +2,4 @@ graphify-out/cache/
 
 supabase/.temp/
 graphify-out/20*/
+graphify-out/.rebuild.lock

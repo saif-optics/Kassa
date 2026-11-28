@@ -1,15 +1,10 @@
-// Сверка Кассы: новый расчёт (src/features/kassa/logic.ts) против старого (рабочий сайт, window.__K).
-// 1) npx tsx scripts/kassa-parity.ts rows   — пишет scripts/.out/rows.json и new.json
-// 2) python scripts/kassa_old.py            — открывает собранный index.html на этих данных, пишет old.json
-// 3) npx tsx scripts/kassa-parity.ts cmp    — сравнивает: «совпало N из N»
-import fs from "node:fs";
-import path from "node:path";
+// Сверка Кассы: новый расчёт (src/features/kassa/logic.ts) против эталона (результаты старого сайта, window.__K, снятые 29.11.2026).
+// Запуск: npx tsx scripts/kassa-parity.ts — «совпало N из N» или список расхождений; --update перезаписывает эталон (только по решению владельца).
+import "./freeze";
 import { demoRows } from "../src/lib/demo";
 import { toData, type Row } from "../src/lib/source";
 import * as K from "../src/features/kassa/logic";
-
-const OUT = path.resolve(import.meta.dirname, ".out"); fs.mkdirSync(OUT, { recursive: true });
-const mode = process.argv[2];
+import { finish, needRef, readRef, walkKeys, viaJson, wantUpdate, writeRef } from "./ref";
 
 function rows(): Row[] {
   const r = demoRows(), now = Date.now(), T = K.todayTash(), M0 = T.slice(0, 7);
@@ -38,17 +33,17 @@ function rows(): Row[] {
 }
 const pick = (c: K.Kassa) => ({ expected: c.expected, bcT: c.bcT, bcP: c.bcP, bcY: c.bcY, bcC: c.bcC, sInc: c.sInc, sOp: c.sOp, sOth: c.sOth, sRsvMove: c.sRsvMove, sRsvExp: c.sRsvExp, saved: c.saved, days: c.days.length });
 
-if (mode === "rows") {
-  const R = rows(); fs.writeFileSync(path.join(OUT, "rows.json"), JSON.stringify(R));
-  const data = toData(R), res: Record<string, unknown> = {};
-  for (const M of K.kMonths(data)) { const c = K.compute(data, M), rec = K.recFor(data, M); res[M] = { ...pick(c), actual: rec ? K.cashState(data, rec, M).actual : null }; }
-  res.reserve = K.reserve(data).bal; res.months = K.kMonths(data);
-  fs.writeFileSync(path.join(OUT, "new.json"), JSON.stringify(res, null, 1)); console.log("месяцев", (res.months as string[]).length);
-} else {
-  const a = JSON.parse(fs.readFileSync(path.join(OUT, "old.json"), "utf8")), b = JSON.parse(fs.readFileSync(path.join(OUT, "new.json"), "utf8"));
-  let ok = 0, n = 0; const bad: string[] = [];
-  const cmp = (k: string, x: unknown, y: unknown) => { n++; if (JSON.stringify(x) === JSON.stringify(y)) ok++; else bad.push(`${k}: было ${JSON.stringify(x)} · стало ${JSON.stringify(y)}`); };
-  cmp("месяцы", a.months, b.months); cmp("резерв", a.reserve, b.reserve);
-  for (const M of b.months as string[]) for (const k of Object.keys(b[M])) cmp(`${M} ${k}`, a[M]?.[k], b[M][k]);
-  console.log(`совпало ${ok} из ${n}`); bad.forEach((x) => console.log(" ✗ " + x)); process.exit(bad.length ? 1 : 0);
-}
+const R = rows(), data = toData(R), res: Record<string, any> = {};
+for (const M of K.kMonths(data)) { const c = K.compute(data, M), rec = K.recFor(data, M); res[M] = { ...pick(c), actual: rec ? K.cashState(data, rec, M).actual : null }; }
+res.reserve = K.reserve(data).bal; res.months = K.kMonths(data);
+if (wantUpdate) { writeRef("kassa", viaJson(res)); console.log("эталон «Касса» обновлён"); process.exit(0); }
+const a = readRef("kassa"), b = viaJson(res);
+needRef(a, "kassa");
+let ok = 0, n = 0; const bad: string[] = [];
+const cmp = (k: string, x: unknown, y: unknown) => { n++; if (JSON.stringify(x) === JSON.stringify(y)) ok++; else bad.push(`${k}: было ${JSON.stringify(x)} · стало ${JSON.stringify(y)}`); };
+const fail = (m: string) => { n++; bad.push(m); };
+walkKeys("", a, b, fail, (M) => {
+  if (M === "months" || M === "reserve") cmp(M === "months" ? "месяцы" : "резерв", a[M], b[M]);
+  else walkKeys(M, a[M], b[M], fail, (k) => cmp(`${M} ${k}`, a[M][k], b[M][k]));
+});
+finish(ok, n, bad, 1000);

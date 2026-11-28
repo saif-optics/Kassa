@@ -214,8 +214,15 @@ const face = async () => F ??= await import("./face.js");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {}); // кэш весов
 // демо-режим (?demo=1): выдуманные данные, база не используется и ничего не пишется
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
+// вход общий с сайтом (ключ kassa-web-auth, как в web/src/lib/source.ts); запись прежнего сайта переезжает под него
+const AUTH_KEY = "kassa-web-auth";
+if (!DEMO) try {
+  const old = "sb-qvblxhyftwivkzxucfak-auth-token", v = localStorage.getItem(old);
+  const exp = s => { try { return Number(JSON.parse(s || "null")?.expires_at) || 0; } catch { return 0; } };
+  if (v) { if (exp(v) > exp(localStorage.getItem(AUTH_KEY))) localStorage.setItem(AUTH_KEY, v); localStorage.removeItem(old); }
+} catch { /* нет хранилища */ }
 const sb = DEMO ? null : (await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm")).createClient("https://qvblxhyftwivkzxucfak.supabase.co", "sb_publishable_-ceoJkpmAZ7Y8osbPHaOlg_3nqUsdB7",
-  { auth: { persistSession: true, autoRefreshToken: true } });
+  { auth: { persistSession: true, autoRefreshToken: true, storageKey: AUTH_KEY } });
 const TZ = "Asia/Tashkent";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

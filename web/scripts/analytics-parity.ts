@@ -1,9 +1,6 @@
-// Сверка Аналитики, Линз и Склада: новые расчёты (features/analytics, lens, stock-margin) против старого сайта (собранный index.html, window.__S).
-// 1) npx tsx scripts/analytics-parity.ts rows   — пишет scripts/.out/an-rows.json, an-scen.json и an-new.json
-// 2) uv run --no-project -q --with playwright python -X utf8 scripts/analytics_old.py   — открывает старый сайт на этих данных, пишет an-old.json
-// 3) npx tsx scripts/analytics-parity.ts cmp    — сравнивает: «совпало N из N»
-import fs from "node:fs";
-import path from "node:path";
+// Сверка Аналитики, Линз и Склада: новые расчёты (features/analytics, lens, stock-margin) против эталона (результаты старого сайта, снятые 29.11.2026).
+// Запуск: npx tsx scripts/analytics-parity.ts — «совпало N из N» или список расхождений; --update перезаписывает эталон (только по решению владельца).
+import "./freeze";
 import { demoRows } from "../src/lib/demo";
 import { demoExtra } from "../src/features/analytics/demo";
 import { toData } from "../src/lib/source";
@@ -14,9 +11,7 @@ import { ownerProfit } from "../src/features/analytics/logic";
 import { lensCostView, lensData, lensView } from "../src/features/lens/logic";
 import { marginData, stockView } from "../src/features/stock-margin/logic";
 import { addD, fmt, pctF, today } from "../src/features/analytics/util";
-
-const OUT = path.resolve(import.meta.dirname, ".out"); fs.mkdirSync(OUT, { recursive: true });
-const mode = process.argv[2];
+import { finish, needRef, readRef, walkKeys, viaJson, wantUpdate, writeRef } from "./ref";
 
 const T = today(), M0 = T.slice(0, 7), prevM = addD(M0 + "-01", -1), start3 = addD(M0 + "-01", -1).slice(0, 7) === "" ? "" : (() => { const d = new Date(Date.UTC(+M0.slice(0, 4), +M0.slice(5, 7) - 3, 1)); return d.toISOString().slice(0, 10); })();
 const F = (o: Partial<Flt>): Flt => ({ ...defaultFlt(), ...o });
@@ -44,9 +39,8 @@ function rows() {
 }
 const grpPick = (o: { k: string; rev: number; revC: number; cogs: number; gp: number; mg: number | null; cov: number; n: number; u: number }) => ({ k: o.k == null || o.k === "all" ? "" : o.k, rev: R(o.rev), revC: R(o.revC), cogs: R(o.cogs), gp: R(o.gp), mg: R(o.mg), cov: R(o.cov), n: o.n || 0, u: o.u || 0 });
 
-if (mode === "rows") {
-  const R0 = rows(); fs.writeFileSync(path.join(OUT, "an-rows.json"), JSON.stringify(R0));
-  fs.writeFileSync(path.join(OUT, "an-scen.json"), JSON.stringify(SCEN));
+{
+  const R0 = rows();
   const d = toData(R0), c = makeCtx(d), res: Record<string, unknown> = {};
   for (const [name, f] of Object.entries(SCEN)) {
     const an = buildAnalytics(c, f, () => true, "Оправы");
@@ -63,16 +57,20 @@ if (mode === "rows") {
   }
   const sv = stockView(c, "all");
   res.__stock = { cards: sv.cards.map((x) => [norm(x.label), norm(x.v), norm(x.d)]), pr: sv.pr.map((p) => [p.p, p.pos, p.n, Math.round(p.c), Math.round(p.v), p.s]) };
-  fs.writeFileSync(path.join(OUT, "an-new.json"), JSON.stringify(res, null, 1)); console.log("сценариев", Object.keys(SCEN).length);
-} else {
-  const a = JSON.parse(fs.readFileSync(path.join(OUT, "an-old.json"), "utf8")), b = JSON.parse(fs.readFileSync(path.join(OUT, "an-new.json"), "utf8"));
+  if (wantUpdate) { writeRef("analytics", viaJson(res)); console.log("эталон «Аналитика» обновлён: сценариев", Object.keys(SCEN).length); process.exit(0); }
+  const a = readRef("analytics"), b = viaJson(res);
+  needRef(a, "analytics");
   let ok = 0, n = 0; const bad: string[] = [];
   const cmp = (k: string, x: unknown, y: unknown) => { n++; if (JSON.stringify(x) === JSON.stringify(y)) ok++; else bad.push(`${k}: было ${JSON.stringify(x)?.slice(0, 300)} · стало ${JSON.stringify(y)?.slice(0, 300)}`); };
+  const fail = (m: string) => { n++; bad.push(m); };
+  const isObj = (z: unknown) => !!z && typeof z === "object" && !Array.isArray(z);
+  const isRows = (z: unknown) => Array.isArray(z) && z.length > 0 && z.every((q) => Array.isArray(q) || (q && typeof q === "object"));
+  // обход по объединению ключей; массивы строк — по длине и каждой строке с обеих сторон
   const walk = (k: string, x: unknown, y: unknown) => {
-    if (y && typeof y === "object" && !Array.isArray(y)) { for (const kk of Object.keys(y as object)) walk(k + " / " + kk, (x as Record<string, unknown> | undefined)?.[kk], (y as Record<string, unknown>)[kk]); }
-    else if (Array.isArray(y) && y.length && y.every((z) => Array.isArray(z) || (z && typeof z === "object"))) { cmp(k + " (число строк)", (x as unknown[] | undefined)?.length, y.length); y.forEach((z, i) => cmp(`${k} [${i}]`, (x as unknown[] | undefined)?.[i], z)); }
+    if (isObj(x) && isObj(y)) walkKeys(k + " /", x, y, fail, (kk) => walk(k + " / " + kk, (x as Record<string, unknown>)[kk], (y as Record<string, unknown>)[kk]));
+    else if (isRows(x) || isRows(y)) { const X = Array.isArray(x) ? x : [], Y = Array.isArray(y) ? y : []; cmp(k + " (число строк)", x == null ? undefined : X.length, y == null ? undefined : Y.length); for (let i = 0; i < Math.max(X.length, Y.length); i++) cmp(`${k} [${i}]`, X[i], Y[i]); }
     else cmp(k, x, y);
   };
-  for (const name of Object.keys(b)) walk(name, a[name], b[name]);
-  console.log(`совпало ${ok} из ${n}`); bad.slice(0, 60).forEach((x) => console.log(" ✗ " + x)); if (bad.length > 60) console.log(` … ещё ${bad.length - 60}`); process.exit(bad.length ? 1 : 0);
+  walkKeys("", a, b, fail, (name) => walk(name, a[name], b[name]));
+  finish(ok, n, bad, 60);
 }

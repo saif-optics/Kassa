@@ -1,18 +1,15 @@
-// Сверка «Отчёта р/с», «Сверки» и фискальных модулей: новые расчёты против старых (рабочий сайт, window.__S / __RS / __BZ / __FM).
-// 1) npx tsx scripts/report-parity.ts rows   — пишет scripts/.out/rp_rows.json, rp_bz.json и rp_new.json
-// 2) uv run --no-project --with playwright python -X utf8 scripts/report_old.py   — старый сайт на этих данных, пишет rp_old.json
-// 3) npx tsx scripts/report-parity.ts cmp    — сравнение: «совпало N из N»
-import fs from "node:fs";
-import path from "node:path";
+// Сверка «Отчёта р/с», «Сверки» и фискальных модулей: новые расчёты против эталона (результаты старого сайта, снятые 29.11.2026).
+// Запуск: npx tsx scripts/report-parity.ts — «совпало N из N» или список расхождений; --update перезаписывает эталон (только по решению владельца).
+import "./freeze";
 import { demoRows } from "../src/lib/demo";
 import { toData, type Row } from "../src/lib/source";
 import { demoExtra as repDemo } from "../src/features/report/demo";
 import { demoExtra as bzDemo, bzChecks } from "../src/features/recon/demo";
 import * as L from "../src/features/report/logic";
 import * as Z from "../src/features/recon/logic";
+import { finish, needRef, readRef, walkKeys, viaJson, wantUpdate, writeRef } from "./ref";
 
-const OUT = path.resolve(import.meta.dirname, ".out"); fs.mkdirSync(OUT, { recursive: true });
-const mode = process.argv[2], T = L.todayTash();
+const T = L.todayTash();
 const addD = (s: string, n: number) => new Date(Date.parse(s + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 
 function rows(): Row[] {
@@ -38,8 +35,8 @@ const bzAll = () => [
 ];
 const r2 = (x: number | null | undefined) => (x == null ? null : Math.round(x * 100) / 100);
 
-if (mode === "rows") {
-  const R = rows(); fs.writeFileSync(path.join(OUT, "rp_rows.json"), JSON.stringify(R)); fs.writeFileSync(path.join(OUT, "rp_bz.json"), JSON.stringify(bzAll()));
+{
+  const R = rows();
   const d = toData(R), res: Record<string, unknown> = {}, ms = L.rpMonths(d, T), allDays = L.rpAllDays(d, T);
   res.months = ms; res.days = allDays; res.T = T;
   ms.forEach((m) => {
@@ -57,18 +54,23 @@ if (mode === "rows") {
   const fmr: Record<string, unknown> = {};
   for (const day of allDays.slice(-30)) for (const p of d.points) { const k = L.fmKassa(d, day, p), x = L.fmDay(d, day, p); fmr[day + "|" + p] = { c: k.c, n: k.n, e: k.e, k: k.k, x, on: L.fmIsOn(d, p), g: L.fmGross(d, p, day) }; }
   res.fm = fmr;
-  fs.writeFileSync(path.join(OUT, "rp_new.json"), JSON.stringify(res, null, 1)); console.log("месяцев", ms.length, "дней", allDays.length);
-} else {
-  const a = JSON.parse(fs.readFileSync(path.join(OUT, "rp_old.json"), "utf8")), b = JSON.parse(fs.readFileSync(path.join(OUT, "rp_new.json"), "utf8"));
+  if (wantUpdate) { writeRef("report", viaJson(res)); console.log("эталон «Отчёт» обновлён"); process.exit(0); }
+  const a = readRef("report"), b = viaJson(res);
+  needRef(a, "report");
   let ok = 0, n = 0; const bad: string[] = [];
   const cmp = (k: string, x: unknown, y: unknown) => { n++; if (JSON.stringify(x) === JSON.stringify(y)) ok++; else bad.push(`${k}: было ${JSON.stringify(x)?.slice(0, 160)} · стало ${JSON.stringify(y)?.slice(0, 160)}`); };
   cmp("месяцы", a.months, b.months); cmp("дни", a.days, b.days); cmp("месяцы р/с", a.rsMonths, b.rsMonths);
-  for (const m of b.months) { const A = a["rp " + m], B = b["rp " + m]; cmp(`отчёт оптика ${m}: дни`, A?.days, B.days); cmp(`отчёт оптика ${m}: точки`, A?.pts, B.pts);
-    B.rows.forEach((x: { d: string }, i: number) => cmp(`отчёт оптика ${x.d}`, A?.rows?.[i], x)); }
-  for (const d of b.days) { cmp(`гросс безнал ${d}`, a.gn[d], b.gn[d]); cmp(`статус дня ${d}`, a.stat[d], b.stat[d]); }
-  for (const m of [...b.rsMonths, "all"]) cmp(`р/с ${m}`, a["rs " + m], b["rs " + m]);
+  const fail = (m: string) => { n++; bad.push(m); };
+  // набор верхних ключей (месяцы «rp …», «rs …» и общие) должен совпадать
+  { const { T: _t, ...bTop } = b; walkKeys("", a, bTop, fail, () => {}); } // T (сегодня) в эталон не снимался и не сверялся
+  for (const m of new Set<string>([...a.months, ...b.months])) { const A = a["rp " + m], B = b["rp " + m]; if (!A || !B) continue; cmp(`отчёт оптика ${m}: дни`, A.days, B.days); cmp(`отчёт оптика ${m}: точки`, A.pts, B.pts);
+    cmp(`отчёт оптика ${m}: число строк`, A.rows.length, B.rows.length);
+    for (let i = 0; i < Math.max(A.rows.length, B.rows.length); i++) cmp(`отчёт оптика ${(B.rows[i] ?? A.rows[i]).d}`, A.rows[i], B.rows[i]); }
+  walkKeys("гросс безнал", a.gn, b.gn, fail, (d) => cmp(`гросс безнал ${d}`, a.gn[d], b.gn[d]));
+  walkKeys("статус дня", a.stat, b.stat, fail, (d) => cmp(`статус дня ${d}`, a.stat[d], b.stat[d]));
+  for (const m of new Set<string>([...a.rsMonths, ...b.rsMonths, "all"])) if (("rs " + m) in a && ("rs " + m) in b) cmp(`р/с ${m}`, a["rs " + m], b["rs " + m]);
   cmp("сверка Billz: число строк", a.recon.length, b.recon.length);
-  b.recon.forEach((x: { d: string; p: string }, i: number) => cmp(`сверка Billz ${x.d} ${x.p}`, a.recon[i], x));
-  for (const k of Object.keys(b.fm)) cmp(`фискальные модули ${k}`, a.fm[k], b.fm[k]);
-  console.log(`совпало ${ok} из ${n}`); bad.slice(0, 25).forEach((x) => console.log(" ✗ " + x)); process.exit(bad.length ? 1 : 0);
+  for (let i = 0; i < Math.max(a.recon.length, b.recon.length); i++) { const x = b.recon[i] ?? a.recon[i]; cmp(`сверка Billz ${x.d} ${x.p}`, a.recon[i], b.recon[i]); }
+  walkKeys("фискальные модули", a.fm, b.fm, fail, (k) => cmp(`фискальные модули ${k}`, a.fm[k], b.fm[k]));
+  finish(ok, n, bad);
 }

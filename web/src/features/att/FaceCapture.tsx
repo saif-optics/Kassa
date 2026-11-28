@@ -13,10 +13,10 @@ import { cn } from "@/lib/utils";
 type Kit = Record<string, any>;
 
 let kitP: Promise<Kit> | null = null;
-/** модуль лежит рядом с web: сайт/smena/face.js (в dev его отдаёт vite по /smena/) */
+/** модуль лежит в папке сайта: сайт/smena/face.js (в dev его отдаёт vite по /smena/) */
 function loadKit(): Promise<Kit> {
   return (kitP ??= (async () => {
-    for (const rel of ["../smena/", "./smena/"]) {
+    for (const rel of ["./smena/", "../smena/"]) {
       const url = new URL(rel + "face.js", document.baseURI).href;
       try {
         const r = await fetch(url, { method: "HEAD" });

@@ -1,9 +1,7 @@
-// Сверка «Плана» и «Главной»: новый расчёт (features/plan/logic.ts, features/home/logic.ts) против старого сайта.
-// 1) npx tsx scripts/plan-parity.ts rows [a|b]  — пишет scripts/.out/plan-rows.json и plan-new.json (вариант a — выходной только воскресенье, b — вс и сб, будущий месяц)
-// 2) python scripts/plan_old.py                 — открывает собранный ../index.html на этих данных, пишет plan-old.json
-// 3) npx tsx scripts/plan-parity.ts cmp         — сравнивает: «совпало N из N»
-import fs from "node:fs";
-import path from "node:path";
+// Сверка «Плана» и «Главной»: новый расчёт (features/plan/logic.ts, features/home/logic.ts) против эталона (результаты старого сайта, снятые 29.11.2026).
+// Запуск: npx tsx scripts/plan-parity.ts [a|b] — «совпало N из N» или список расхождений; --update перезаписывает эталон (только по решению владельца).
+// Вариант a — выходной только воскресенье; b — вс и сб, будущий месяц. Без аргумента — оба подряд.
+import "./freeze";
 import { demoRows } from "../src/lib/demo";
 import { demoExtra as planDemo } from "../src/features/plan/demo";
 import { demoExtra as homeDemo } from "../src/features/home/demo";
@@ -11,11 +9,11 @@ import { toData, type Row } from "../src/lib/source";
 import { todayTash } from "../src/features/kassa/logic";
 import * as P from "../src/features/plan/logic";
 import { homeData, dateTitle, partsText } from "../src/features/home/logic";
+import { finish, needRef, readRef, walkKeys, viaJson, wantUpdate, writeRef } from "./ref";
 
-const OUT = path.resolve(import.meta.dirname, ".out"); fs.mkdirSync(OUT, { recursive: true });
-const mode = process.argv[2], variant = process.argv[3] || "a";
+const arg = process.argv.slice(2).filter((x) => !x.startsWith("--"))[0];
 
-function rows(): Row[] {
+function rows(variant: string): Row[] {
   let r = [...demoRows(), ...homeDemo(), ...planDemo()];
   if (variant === "b") {
     const T = todayTash(), key = (k: number) => new Date(Date.UTC(+T.slice(0, 4), +T.slice(5, 7) - 1 + k, 1)).toISOString().slice(0, 7);
@@ -64,14 +62,14 @@ function homeView(d: ReturnType<typeof toData>, today: string) {
   };
 }
 
-if (mode === "rows") {
-  const R = rows(); fs.writeFileSync(path.join(OUT, "plan-rows.json"), JSON.stringify(R));
-  const d = toData(R), today = todayTash(), env = P.planEnv(d, today), ms = P.planMonths(env), res: Record<string, unknown> = { months: ms, today };
+/** сверка одного варианта данных; возвращает число совпадений и расхождения */
+function run(variant: string) {
+  const R = rows(variant), d = toData(R), today = todayTash(), env = P.planEnv(d, today), ms = P.planMonths(env), res: Record<string, unknown> = { months: ms, today };
   for (const m of ms) res["plan " + m] = planView(env, m);
   res.home = homeView(d, today);
-  fs.writeFileSync(path.join(OUT, "plan-new.json"), JSON.stringify(res, null, 1)); console.log("вариант", variant, "· месяцев", ms.length, "· строк", R.length);
-} else {
-  const a = JSON.parse(fs.readFileSync(path.join(OUT, "plan-old.json"), "utf8")), b = JSON.parse(fs.readFileSync(path.join(OUT, "plan-new.json"), "utf8"));
+  if (wantUpdate) { writeRef("plan-" + variant, viaJson(res)); console.log(`эталон «План, вариант ${variant}» обновлён: месяцев ${ms.length}`); return null; }
+  const a = readRef("plan-" + variant), b = viaJson(res);
+  needRef(a, "plan-" + variant);
   let ok = 0, n = 0; const bad: string[] = [];
   const same = (x: unknown, y: unknown): boolean => {
     if (typeof x === "number" && typeof y === "number") return Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(x));
@@ -81,20 +79,28 @@ if (mode === "rows") {
   };
   const cmp = (k: string, x: unknown, y: unknown) => { n++; if (same(x, y)) ok++; else bad.push(`${k}: было ${JSON.stringify(x)} · стало ${JSON.stringify(y)}`); };
   const flat = (pre: string, x: Record<string, unknown>, y: Record<string, unknown>) => { for (const k of new Set([...Object.keys(x || {}), ...Object.keys(y || {})])) cmp(`${pre} ${k}`, (x || {})[k], (y || {})[k]); };
+  const fail = (m: string) => { n++; bad.push(m); };
   cmp("месяцы", a.months, b.months);
-  for (const m of b.months as string[]) {
+  { const { today: _t, ...bTop } = b; walkKeys("", a, bTop, fail, () => {}); } // набор верхних ключей («plan …», главная); today в эталоне нет и не сверялся
+  for (const m of new Set<string>([...a.months, ...b.months])) {
     const x = a["plan " + m], y = b["plan " + m];
-    for (const k of Object.keys(y)) {
-      if (k === "points" && x[k] && y[k]) { cmp(`${m} точек`, x[k].length, y[k].length); y[k].forEach((p: Record<string, unknown>, i: number) => flat(`${m} точка ${p.sl}`, x[k][i], p)); }
+    if (!x || !y) continue;
+    walkKeys(m, x, y, fail, (k) => {
+      if (k === "points" && x[k] && y[k]) { cmp(`${m} точек`, x[k].length, y[k].length); for (let i = 0; i < Math.max(x[k].length, y[k].length); i++) flat(`${m} точка ${(y[k][i] ?? x[k][i]).sl}`, x[k][i], y[k][i]); }
       else if (k === "hero" && x[k] && y[k]) flat(`${m} hero`, x[k], y[k]);
       else if (k === "pointStats" || k === "S" || k === "shares") flat(`${m} ${k}`, x[k], y[k]);
       else cmp(`${m} ${k}`, x[k], y[k]);
-    }
+    });
   }
   const hx = a.home, hy = b.home;
-  for (const k of Object.keys(hy)) {
-    if (Array.isArray(hy[k]) && Array.isArray(hx[k])) { cmp(`главная ${k}: число`, hx[k].length, hy[k].length); hy[k].forEach((v: unknown, i: number) => cmp(`главная ${k}[${i}]`, hx[k][i], v)); }
+  walkKeys("главная", hx, hy, fail, (k) => {
+    if (Array.isArray(hy[k]) && Array.isArray(hx[k])) { cmp(`главная ${k}: число`, hx[k].length, hy[k].length); for (let i = 0; i < Math.max(hx[k].length, hy[k].length); i++) cmp(`главная ${k}[${i}]`, hx[k][i], hy[k][i]); }
     else cmp(`главная ${k}`, hx[k], hy[k]);
-  }
-  console.log(`совпало ${ok} из ${n}`); bad.forEach((x) => console.log(" ✗ " + x)); process.exit(bad.length ? 1 : 0);
+  });
+  return { ok, n, bad };
 }
+
+let ok = 0, n = 0; const bad: string[] = [];
+for (const v of arg ? [arg] : ["a", "b"]) { const r = run(v); if (!r) continue; console.log(`вариант ${v}: совпало ${r.ok} из ${r.n}`); ok += r.ok; n += r.n; bad.push(...r.bad.map((x) => v + ": " + x)); }
+if (wantUpdate) process.exit(0);
+finish(ok, n, bad, 1000);

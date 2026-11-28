@@ -6,7 +6,7 @@ Graphify при каждом `graphify update .` заново делит гра�
 преобладающие файлы и самый связанный узел (хаб), пишем graphify-out/.graphify_labels.json и
 просим graphify перерисовать отчёт и картинку: `graphify cluster-only . --no-label`.
 
-Запуск из корня репо: python dev/graph_labels.py  (делают build.sh / build.ps1 и kassa-build).
+Запуск из корня репо: python dev/graph_labels.py  (делает и kassa-build).
 """
 import json, os, re, subprocess, sys
 from collections import Counter, defaultdict

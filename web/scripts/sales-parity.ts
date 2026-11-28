@@ -1,16 +1,12 @@
-// Сверка «Продаж»: новый расчёт (src/features/sales/logic.ts) против старого (рабочий сайт, DOM собранного index.html).
-// 1) npx tsx scripts/sales-parity.ts rows   — пишет scripts/.out/sales-rows.json, sales-scn.json и sales-new.json
-// 2) python scripts/sales_old.py            — открывает собранный index.html на этих данных, пишет sales-old.json
-// 3) npx tsx scripts/sales-parity.ts cmp    — сравнивает: «совпало N из N»
-import fs from "node:fs";
-import path from "node:path";
+// Сверка «Продаж» (в т.ч. CSV и листы Excel): новый расчёт (src/features/sales/logic.ts) против эталона (результаты старого сайта, снятые 29.11.2026).
+// Запуск: npx tsx scripts/sales-parity.ts — «совпало N из N» или список расхождений; --update перезаписывает эталон (только по решению владельца).
+import "./freeze";
 import { demoRows } from "../src/lib/demo";
 import { toData, type Row } from "../src/lib/source";
 import { demoExtra } from "../src/features/sales/demo";
 import * as L from "../src/features/sales/logic";
+import { finish, needRef, readRef, walkKeys, viaJson, wantUpdate, writeRef } from "./ref";
 
-const OUT = path.resolve(import.meta.dirname, ".out"); fs.mkdirSync(OUT, { recursive: true });
-const mode = process.argv[2];
 const T = L.todayTash();
 
 /** выдуманные данные: общие продажи, продажи с товарами, план, особые случаи (названия оплат, долг, ноль, скидка, факт расхода) */
@@ -87,27 +83,35 @@ function compute(c: L.Ctx, s: Scn) {
   return { kpi, cmp, dc, period, cal, journal, csv: L.csvOf(c, F).text, sheets: L.sheetsOf(c, F).map((sh) => ({ name: sh.name, rows: [sh.head, ...sh.rows, ...(sh.total ? [sh.total] : [])] })) };
 }
 
-if (mode === "rows") {
-  const R = rows(); fs.writeFileSync(path.join(OUT, "sales-rows.json"), JSON.stringify(R));
-  const sc = scenarios(); fs.writeFileSync(path.join(OUT, "sales-scn.json"), JSON.stringify(sc));
-  const c = L.ctxOf(toData([...R].sort((a, b) => (a.col < b.col ? -1 : a.col > b.col ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0)))); // порядок как в базе: col, id
-  fs.writeFileSync(path.join(OUT, "sales-new.json"), JSON.stringify(sc.map((s) => compute(c, s)), null, 1));
-  console.log("строк", R.length, "· продаж", c.sales.length, "· сценариев", sc.length);
-} else {
-  const sc: Scn[] = JSON.parse(fs.readFileSync(path.join(OUT, "sales-scn.json"), "utf8"));
-  const a = JSON.parse(fs.readFileSync(path.join(OUT, "sales-old.json"), "utf8")), b = JSON.parse(fs.readFileSync(path.join(OUT, "sales-new.json"), "utf8"));
-  let ok = 0, n = 0; const bad: string[] = [];
-  const cmp = (k: string, x: unknown, y: unknown) => { n++; if (JSON.stringify(x) === JSON.stringify(y)) ok++; else bad.push(`${k}: было ${JSON.stringify(x)} · стало ${JSON.stringify(y)}`.slice(0, 600)); };
-  sc.forEach((s, i) => {
-    const o = a[i], w = b[i], p = s.name + " · ";
-    cmp(p + "плитки", o.kpi, w.kpi); cmp(p + "сравнение с прошлым периодом", o.cmp, w.cmp);
-    cmp(p + "точки в кассе дня", Object.keys(o.dc), Object.keys(w.dc));
-    for (const pt of Object.keys(w.dc)) cmp(`${p}касса дня ${pt}`, o.dc[pt], w.dc[pt]);
-    cmp(p + "таблица статистики", o.period, w.period);
-    w.cal.forEach((cw: unknown, k: number) => cmp(`${p}календарь ${k ? "прошлый" : "этот"} месяц`, o.cal[k], cw));
-    cmp(p + "журнал дня", o.journal, w.journal);
-    if (o.csv != null) cmp(p + "выгрузка CSV", o.csv, w.csv);
-    if (o.sheets) for (const sh of w.sheets) cmp(`${p}Excel, лист «${sh.name}»`, o.sheets[sh.name], sh.rows);
-  });
-  console.log(`совпало ${ok} из ${n}`); bad.forEach((x) => console.log(" ✗ " + x)); process.exit(bad.length ? 1 : 0);
-}
+const R = rows(), sc = scenarios();
+const c = L.ctxOf(toData([...R].sort((a, b) => (a.col < b.col ? -1 : a.col > b.col ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0)))); // порядок как в базе: col, id
+const res = sc.map((s) => compute(c, s));
+if (wantUpdate) { writeRef("sales", viaJson(res)); console.log("эталон «Продажи» обновлён: сценариев", sc.length); process.exit(0); }
+const a = readRef("sales"), b = viaJson(res);
+needRef(a, "sales");
+let ok = 0, n = 0, noCsv = 0, noXls = 0; const bad: string[] = [];
+const cmp = (k: string, x: unknown, y: unknown) => { n++; if (JSON.stringify(x) === JSON.stringify(y)) ok++; else bad.push(`${k}: было ${JSON.stringify(x)} · стало ${JSON.stringify(y)}`.slice(0, 600)); };
+const fail = (m: string) => { n++; bad.push(m); };
+cmp("число сценариев", a.length, b.length);
+sc.forEach((s, i) => {
+  const o = a[i], w = b[i], p = s.name + " · ";
+  if (!o || !w) { fail(p + (o ? "нет в новом расчёте" : "нет в эталоне")); return; }
+  { const { csv: _c1, sheets: _s1, ...oo } = o, { csv: _c2, sheets: _s2, ...ww } = w; void _c1; void _s1; void _c2; void _s2; walkKeys(p + "поле", oo, ww, fail, () => {}); } // выгрузки — отдельно ниже
+  cmp(p + "плитки", o.kpi, w.kpi); cmp(p + "сравнение с прошлым периодом", o.cmp, w.cmp);
+  cmp(p + "точки в кассе дня", Object.keys(o.dc), Object.keys(w.dc));
+  walkKeys(p + "касса дня", o.dc, w.dc, fail, (pt) => cmp(`${p}касса дня ${pt}`, o.dc[pt], w.dc[pt]));
+  cmp(p + "таблица статистики", o.period, w.period);
+  cmp(p + "календарь: число месяцев", o.cal.length, w.cal.length);
+  for (let k = 0; k < Math.max(o.cal.length, w.cal.length); k++) cmp(`${p}календарь ${k ? "прошлый" : "этот"} месяц`, o.cal[k], w.cal[k]);
+  cmp(p + "журнал дня", o.journal, w.journal);
+  // CSV и листы Excel. Эталон снимался со старого сайта не для всех сценариев: Excel — только для трёх (выгрузка долгая),
+  // CSV — где старый сайт его отдал. Где в эталоне выгрузки нет, сравнивать не с чем — такие места считаются и печатаются в конце.
+  // Где эталон есть: пропавшая в новом расчёте выгрузка, лист или строка — расхождение (в эталоне листы — объект «имя → строки»).
+  if (o.csv == null) noCsv++; else cmp(p + "выгрузка CSV", o.csv, w.csv ?? null);
+  const wsh = Object.fromEntries((w.sheets ?? []).map((sh: { name: string; rows: unknown }) => [sh.name, sh.rows]));
+  if (!Object.keys(o.sheets ?? {}).length) noXls++;
+  else walkKeys(p + "Excel, лист", o.sheets, wsh, fail, (nm) => cmp(`${p}Excel, лист «${nm}»`, o.sheets[nm], wsh[nm]));
+});
+console.log(`сценариев ${sc.length}: Excel сверен в ${sc.length - noXls}, CSV — в ${sc.length - noCsv} (в остальных эталона выгрузки нет)`);
+if (sc.length - noXls < 3 || sc.length - noCsv < 10) { console.log("в эталоне меньше выгрузок, чем должно быть (Excel 3, CSV 10+)"); process.exit(1); }
+finish(ok, n, bad, 1000);
