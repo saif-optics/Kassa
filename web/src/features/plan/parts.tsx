@@ -42,6 +42,18 @@ export function MiniRing({ p, color }: { p: number; color: string }) {
   );
 }
 
+/** кольцо выполнения без подписи: цвет — --foreground блока, дорожка — --muted блока */
+export function Ring({ p, size = 72 }: { p: number; size?: number }) {
+  const R = 40, L = 2 * Math.PI * R, v = Math.max(0, Math.min(1, p));
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} className="shrink-0" aria-hidden>
+      <circle cx="50" cy="50" r={R} fill="none" strokeWidth="12" className="stroke-muted" />
+      <motion.circle cx="50" cy="50" r={R} fill="none" strokeWidth="12" strokeLinecap="round" stroke="var(--foreground)" transform="rotate(-90 50 50)"
+        initial={{ strokeDasharray: `0 ${L}` }} animate={{ strokeDasharray: `${L * v} ${L}` }} transition={{ duration: DUR.slow, ease: EASE.out }} />
+    </svg>
+  );
+}
+
 /** линия-мини график без осей */
 export function Spark({ data, color, w = 64, h = 24 }: { data: number[]; color: string; w?: number; h?: number }) {
   if (data.length < 2) return null;

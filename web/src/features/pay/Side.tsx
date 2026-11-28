@@ -1,103 +1,104 @@
-// Боковые карточки: ближайшие 7 дней, долги, суммы по статьям. compact — вариант 128 px для ряда плиток на 16 колонках.
-import { motion } from "motion/react";
-import { Card } from "@/components/Card";
-import { Row, RowCell, RowName, Rows } from "@/components/Rows";
-import { cn } from "@/lib/utils";
+// Блоки правой колонки «пазла»: ближайшие 7 дней, долги, суммы по статьям, откуда платим.
+import { Check } from "lucide-react";
+import { Bar, Chip, Piece, Scroll } from "../analytics/Puzzle";
+import { Glow, TONE_VAR } from "@/components/TileDeco";
 import type { PayItem } from "@/lib/types";
 import { CATS, dDiff, dLong, fmt, type MonthRow } from "./logic";
 import { fmtM } from "../plan/logic";
-import { DUR, EASE } from "@/lib/motion";
 
-const dotCls = (r: MonthRow) => (r.st === "late" ? "bg-minus" : r.st === "today" || r.st === "part" ? "bg-warn" : "bg-muted-foreground");
-const short = (iso: string) => dLong(iso).replace(/(\d+ \S{3})\S*/, "$1");
+const dotCol = (r: MonthRow) => (r.st === "late" ? "var(--minus)" : r.st === "today" || r.st === "part" ? "var(--warn)" : "var(--muted-foreground)");
+const empty = (t: string) => <p className="text-[13px] text-muted-foreground">{t}</p>;
+// чтобы свечение (-z-10) рисовалось поверх фона блока, а не под ним
+const ISO = "[&>.pz-in]:isolate";
 
-export function Soon({ rows, T, onOpen, i, compact }: { rows: MonthRow[]; T: string; onOpen: (id: string) => void; i: number; compact?: boolean }) {
-  const L = rows.filter((r) => r.st !== "ok" && (r.due < T || dDiff(T, r.due) <= 7));
-  const need = L.reduce((s, r) => s + r.left, 0), note = L.length ? `нужно ${fmtM(need)}` : undefined;
-  if (compact) {
-    return (
-      <Card i={i} title="Ближайшие 7 дней" note={note} className="h-32 gap-1 overflow-hidden py-3.5">
-        {L.length ? <Rows cols="1fr 120px">{L.slice(0, 2).map((r) => (
-          <Row key={r.it.id} className="h-[30px]">
-            <button type="button" onClick={() => onOpen(r.it.id)} className="flex min-w-0 items-center gap-2 text-left outline-none hover:underline">
-              <i className={cn("size-2 shrink-0 rounded-full", dotCls(r))} />
-              <span className="truncate">{r.it.name}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">{short(r.due)}{r.st === "late" ? " · просрочено" : ""}</span>
-            </button>
-            <RowCell right>{fmt(r.left)}</RowCell>
-          </Row>))}</Rows>
-          : <p className="text-[13px] text-muted-foreground">На неделю вперёд всё оплачено.</p>}
-      </Card>
-    );
-  }
+type SoonP = { rows: MonthRow[]; T: string; cur: boolean; onOpen: (id: string) => void; onToggle: (r: MonthRow) => void };
+export function Soon({ rows, T, cur, onOpen, onToggle }: SoonP) {
+  const L = cur ? rows.filter((r) => r.st !== "ok" && (r.due < T || dDiff(T, r.due) <= 7)) : [];
+  const need = L.reduce((s, r) => s + r.left, 0);
   return (
-    <Card i={i} title="Ближайшие 7 дней" note={note}>
-      {L.length ? <Rows cols="1fr 120px">{L.map((r) => (
-        <Row key={r.it.id}>
-          <button type="button" onClick={() => onOpen(r.it.id)} className="min-w-0 text-left outline-none hover:underline">
-            <RowName dot={r.st === "late" ? "var(--minus)" : r.st === "today" || r.st === "part" ? "var(--warn)" : "var(--muted-foreground)"} title={r.it.name} sub={dLong(r.due) + (r.st === "late" ? " · просрочено" : "")} />
-          </button>
-          <RowCell right>{fmt(r.left)}</RowCell>
-        </Row>))}</Rows>
-        : <p className="text-[13px] text-muted-foreground">На неделю вперёд всё оплачено.</p>}
-    </Card>
+    <Piece d={[7, 0, 5, 1]} m={[3, 230]} f={[2, 0]} title="Ближайшие 7 дней" className={ISO}
+      right={L.length ? <Chip tone="bad">нужно {fmtM(need)}</Chip> : undefined}>
+      <Glow tone="minus" />
+      <Scroll>
+        {L.length ? L.map((r) => (
+          <div key={r.it.id} className="flex min-h-[35px] items-center gap-2.5 border-t border-foreground/8 first:border-t-0">
+            <i className="h-7 w-[3px] shrink-0 rounded-full" style={{ background: dotCol(r) }} />
+            <button type="button" onClick={() => onOpen(r.it.id)} className="flex min-w-0 flex-1 flex-col text-left leading-tight outline-none hover:underline">
+              <b className="truncate text-[14px] font-semibold">{r.it.name}</b>
+              <small className="truncate text-xs text-muted-foreground">{dLong(r.due)}{r.st === "late" ? " · просрочено" : r.st === "part" ? " · частично" : ""}</small>
+            </button>
+            <b className="num shrink-0 text-[15px]">{fmt(r.left)}</b>
+            <button type="button" onClick={() => onToggle(r)} title="Отметить оплаченным" aria-label={`${r.it.name}: отметить оплаченным`}
+              className="grid size-7 shrink-0 place-items-center rounded-lg bg-plus-soft text-plus outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-primary/50"><Check className="size-4" /></button>
+          </div>
+        )) : empty(cur ? "На неделю вперёд всё оплачено." : "Показывается для текущего месяца.")}
+      </Scroll>
+    </Piece>
   );
 }
 
 export type DebtRow = { it: PayItem; total: number; paid: number; left: number | null; pct: number | null };
-const Bar = ({ p }: { p: number }) => (
-  <span className="block h-1.5 overflow-hidden rounded-full bg-muted"><motion.i initial={{ width: 0 }} animate={{ width: `${p * 100}%` }} transition={{ duration: DUR.slow, ease: EASE.out }} className="block h-full rounded-full bg-primary" /></span>
-);
-
-export function Debts({ debts, onEdit, onAdd, i, compact }: { debts: DebtRow[]; onEdit: (id: string) => void; onAdd: () => void; i: number; compact?: boolean }) {
-  const act = { label: "+ Долг", onClick: onAdd };
-  if (compact) {
-    return (
-      <Card i={i} title="Долги" action={act} className="h-32 gap-1.5 overflow-hidden py-3.5">
-        {debts.slice(0, 2).map((d) => (
-          <button key={d.it.id} type="button" onClick={() => onEdit(d.it.id)} className="flex flex-col gap-1 text-left outline-none hover:brightness-110">
-            <span className="flex justify-between gap-2 text-[13px]"><span className="truncate">{d.it.name}</span>
-              <span className="num shrink-0 font-semibold">{d.left == null ? "без суммы" : fmt(d.left)}{d.total > 0 && <small className="font-normal text-muted-foreground"> · {Math.round((d.pct || 0) * 100)}%</small>}</span></span>
-            <Bar p={d.total > 0 ? d.pct || 0 : 0} />
-          </button>
-        ))}
-        {!debts.length && <p className="text-[13px] text-muted-foreground">Долгов нет.</p>}
-      </Card>
-    );
-  }
+export function Debts({ debts, onEdit, onAdd }: { debts: DebtRow[]; onEdit: (id: string) => void; onAdd: () => void }) {
   return (
-    <Card i={i} title="Долги" action={act}>
-      <div className="flex flex-col gap-2.5">
-        {debts.map((d) => (
-          <button key={d.it.id} type="button" onClick={() => onEdit(d.it.id)} className="flex flex-col gap-1.5 text-left outline-none hover:brightness-110">
-            <span className="flex justify-between gap-2 text-[13.5px]"><span className="truncate">{d.it.name}</span><span className="num font-semibold whitespace-nowrap">{d.left == null ? "сумма не указана" : fmt(d.left)}</span></span>
-            {d.total > 0 && <Bar p={d.pct || 0} />}
-            <small className="text-xs text-muted-foreground">погашено {fmt(d.paid)}{d.total ? ` из ${fmt(d.total)} · ${Math.round((d.pct || 0) * 100)}%` : ""}</small>
-          </button>
-        ))}
-        {!debts.length && <p className="text-[13px] text-muted-foreground">Долгов нет.</p>}
-      </div>
-    </Card>
+    <Piece d={[7, 1, 5, 1]} m={[3, 230]} f={[2, 0]} title="Долги"
+      right={<button type="button" onClick={onAdd} className="text-[13px] font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/50">+ долг</button>}>
+      <Scroll>
+        <div className="flex flex-col gap-3">
+          {debts.map((d) => (
+            <button key={d.it.id} type="button" onClick={() => onEdit(d.it.id)} className="flex flex-col gap-1 text-left outline-none hover:brightness-110">
+              <span className="flex items-baseline justify-between gap-3"><b className="truncate text-[14px] font-semibold">{d.it.name}</b><b className="num shrink-0 text-[15px]">{d.left == null ? "сумма не указана" : fmt(d.left)}</b></span>
+              <span className="flex items-center gap-3">{d.total > 0 ? <Bar v={d.pct || 0} color={TONE_VAR.brand} h={6} className="flex-1" /> : <span className="flex-1" />}
+                <small className="shrink-0 text-xs text-muted-foreground" title={`погашено ${fmt(d.paid)}`}>{fmtM(d.paid)}{d.total ? ` из ${fmtM(d.total)} · ${Math.round((d.pct || 0) * 100)}%` : " погашено"}</small></span>
+            </button>
+          ))}
+          {!debts.length && empty("Долгов нет.")}
+        </div>
+      </Scroll>
+    </Piece>
   );
 }
 
-/** по статьям; onSettings — внизу блок-ссылка «Настройка платежей» (на 16 колонках) */
-export function ByCat({ rows, i, onSettings, settingsNote }: { rows: MonthRow[]; i: number; onSettings?: () => void; settingsNote?: string }) {
+export function ByCat({ rows }: { rows: MonthRow[] }) {
   const by: Record<string, number> = {}; rows.forEach((r) => (by[r.it.cat || "other"] = (by[r.it.cat || "other"] || 0) + r.am.a));
   const E = Object.entries(by).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...E.map((e) => e[1]));
-  if (!E.length) return null;
   return (
-    <Card i={i} title="По статьям">
-      <Rows cols="84px 1fr 120px">{E.map(([k, v]) => (
-        <Row key={k} className="h-[34px] max-sm:grid-cols-[84px_minmax(0,1fr)_auto]">
-          <span className="truncate text-foreground/80">{CATS[k] || CATS.other}</span>
-          <span className="block h-1.5 overflow-hidden rounded-full bg-muted"><motion.i initial={{ width: 0 }} animate={{ width: `${(v / mx) * 100}%` }} transition={{ duration: DUR.slow, ease: EASE.out }} className="block h-full rounded-full bg-primary" /></span>
-          <RowCell right>{fmt(v)}</RowCell>
-        </Row>))}</Rows>
-      {onSettings && <button type="button" onClick={onSettings} className="mt-1 border-t border-foreground/15 pt-2.5 text-left outline-none hover:brightness-110">
-        <span className="block text-base font-semibold">Настройка платежей</span>
-        {settingsNote && <span className="mt-1 block text-xs text-muted-foreground">{settingsNote}</span>}
-      </button>}
-    </Card>
+    <Piece d={[7, 2, 5, 1]} m={[3, 230]} f={[2, 0]} title="По статьям" note="млн">
+      <Scroll>
+        {E.length ? (
+          <div className="grid grid-flow-col grid-cols-1 gap-x-6 @min-[640px]/main:grid-cols-2" style={{ gridTemplateRows: `repeat(${Math.ceil(E.length / 2)}, 28px)` }}>
+            {E.map(([k, v], i) => (
+              <div key={k} className="grid min-w-0 grid-cols-[76px_minmax(0,1fr)_auto] items-center gap-2.5 text-[13.5px]">
+                <span className="truncate text-foreground/85">{CATS[k] || CATS.other}</span>
+                <Bar v={v / mx} color={`var(--chart-${(i % 5) + 1})`} h={6} />
+                <b className="num min-w-[36px] text-right">{(v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(".", ",")}</b>
+              </div>
+            ))}
+          </div>
+        ) : empty("Платежей нет.")}
+      </Scroll>
+    </Piece>
+  );
+}
+
+const SRC_ROWS: [PayItem["src"], string, string, string][] = [
+  ["bank", "Р/с", "банк, перечисления", TONE_VAR.brand], ["cash", "Касса", "наличными с точек", TONE_VAR.warn], ["founder", "Учредитель", "из своих средств", TONE_VAR.info],
+];
+export function Source({ rows, mi }: { rows: MonthRow[]; mi: string }) {
+  const sums = SRC_ROWS.map(([k, name, cap, col]) => ({ k, name, cap, col, v: rows.filter((r) => r.it.src === k).reduce((s, r) => s + r.am.a, 0) }));
+  const tot = sums.reduce((s, x) => s + x.v, 0), shown = sums.filter((x) => x.v > 0 || x.k !== "founder");
+  return (
+    <Piece d={[7, 3, 5, 1]} m={[3, 230]} f={[2, 0]} title="Откуда платим" note={mi}>
+      <Scroll>
+        <div className="flex flex-col gap-3">
+          {shown.map((x) => (
+            <div key={x.k} className="flex flex-col gap-1">
+              <span className="flex items-baseline justify-between gap-3"><b className="text-[15px] font-semibold">{x.name}</b><b className="num text-[17px]">{fmt(x.v)}</b></span>
+              <span className="flex items-center gap-3"><Bar v={tot ? x.v / tot : 0} color={x.col} h={6} className="flex-1" />
+                <small className="shrink-0 text-xs text-muted-foreground">{x.cap} · {tot ? Math.round((x.v / tot) * 100) : 0}%</small></span>
+            </div>
+          ))}
+        </div>
+      </Scroll>
+    </Piece>
   );
 }

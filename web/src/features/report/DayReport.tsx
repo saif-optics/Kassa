@@ -1,7 +1,8 @@
-// «Отчёт оптика»: выгрузка Excel — отдельный лист на каждый день, всех дней или выбранных.
+// «Отчёт оптика»: выгрузка Excel — отдельный лист на каждый день, всех дней или выбранных. Выбор дней — в боковом листе.
 import { useMemo, useState } from "react";
-import { CalendarCheck, Download, X } from "lucide-react";
+import { CalendarCheck, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { Data } from "@/lib/types";
 import { saveBlob } from "./ui";
@@ -25,26 +26,22 @@ export function DayReport({ d }: { d: Data }) {
     finally { setBusy(false); }
   };
   const picked = sel ?? new Set(all.filter((x) => x.startsWith(month)));
+  const mshort = (m: string) => RP_MF[+m.slice(5, 7) - 1].toLowerCase().slice(0, 3);
+  const range = all.length ? `${ms2.length > 1 ? mshort(ms2[0]) + "–" + mshort(ms2[ms2.length - 1]) : monthLabel(ms2[0])} · ${all.length} ${pl(all.length, "лист", "листа", "листов")}` : "";
 
   return (
-    <div className="flex flex-col gap-4" id="rs-day-report">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="min-w-0 flex-1 text-[13.5px] text-muted-foreground sm:min-w-[15rem]">Файл «Отчёт оптика»: отдельный лист на каждый день, новые дни сверху, формулы «с начала месяца» и «за месяц» как в вашем файле.</p>
-        <div className="flex w-full flex-col gap-1 sm:w-auto sm:items-end">
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-            <Button variant="secondary" onClick={() => setPickOpen((v) => !v)} aria-expanded={pickOpen}><CalendarCheck />Выбрать дни</Button>
-            <Button disabled={!all.length || busy} onClick={() => exportList(all, true)}><Download />Скачать все дни</Button>
-          </div>
-          <span className="text-[12px] text-muted-foreground">{all.length ? `${ms2.length > 1 ? RP_MF[+ms2[0].slice(5, 7) - 1].toLowerCase() + " – " + RP_MF[+ms2[ms2.length - 1].slice(5, 7) - 1].toLowerCase() + " " + ms2[ms2.length - 1].slice(0, 4) : monthLabel(ms2[0])} · ${all.length} ${pl(all.length, "лист", "листа", "листов")}` : ""}</span>
-          <span role="status" className={cn("min-h-4 text-[12.5px]", msg?.bad ? "text-minus" : "text-plus")}>{msg?.t || ""}</span>
-        </div>
+    <div className="flex min-w-0 flex-col gap-2" id="rs-day-report">
+      <p className="truncate text-[13.5px] text-muted-foreground">лист на каждый день{range ? ", " + range : ""}</p>
+      {msg && <span role="status" className={cn("text-[12.5px]", msg.bad ? "text-minus" : "text-plus")}>{msg.t}</span>}
+      <div className="flex gap-2 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:whitespace-nowrap [&>button>svg]:@max-[1599px]/main:hidden">
+        <Button disabled={!all.length || busy} onClick={() => exportList(all, true)}><Download /><span className="@min-[1600px]/main:hidden">Все дни</span><span className="hidden @min-[1600px]/main:inline">Скачать все дни</span></Button>
+        <Button variant="secondary" onClick={() => setPickOpen(true)} aria-expanded={pickOpen}><CalendarCheck />Выбрать дни</Button>
       </div>
 
-      {pickOpen && (
-        <div className="glass-inner flex flex-col gap-3 rounded-2xl p-3.5">
-          <div className="flex items-center justify-between gap-3"><h3 className="text-[14.5px] font-semibold">Какие дни выгрузить</h3>
-            <Button variant="ghost" size="icon" aria-label="Закрыть" onClick={() => setPickOpen(false)}><X /></Button></div>
-          <p className="text-[12.5px] text-muted-foreground">Нажимайте на дни, чтобы включить или убрать их из файла. «С начала месяца» и «за месяц» в файле всё равно считаются по всем дням месяца.</p>
+      <Sheet open={pickOpen} onOpenChange={setPickOpen}>
+        <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-5 sm:max-w-lg">
+          <SheetTitle className="text-lg font-bold">Какие дни выгрузить</SheetTitle>
+          <SheetDescription className="mt-1 mb-3">Нажимайте на дни, чтобы включить или убрать их из файла. «С начала месяца» и «за месяц» в файле всё равно считаются по всем дням месяца.</SheetDescription>
           <div className="flex flex-col gap-3">
             {[...new Set(all.map((x) => x.slice(0, 7)))].reverse().map((m) => { const ds = all.filter((x) => x.startsWith(m)), on = ds.filter((x) => picked.has(x)).length;
               const setMany = (v: boolean) => { const n = new Set(picked); ds.forEach((x) => (v ? n.add(x) : n.delete(x))); setSel(n); };
@@ -59,13 +56,14 @@ export function DayReport({ d }: { d: Data }) {
                 </div>); })}
             {!all.length && <p className="text-[13px] text-muted-foreground">Дней с продажами пока нет</p>}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-4 flex flex-col gap-3">
             <span className="text-[13px]">{picked.size ? <>Выбрано: <b>{picked.size} {pl(picked.size, "день", "дня", "дней")}</b> · в файле будет {picked.size} {pl(picked.size, "лист", "листа", "листов")}</> : "Ничего не выбрано"}</span>
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap"><Button variant="secondary" onClick={() => setSel(new Set())}>Снять все</Button><Button variant="secondary" onClick={() => setSel(new Set(all))}>Выбрать все</Button>
+            <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setSel(new Set())}>Снять все</Button><Button variant="secondary" onClick={() => setSel(new Set(all))}>Выбрать все</Button>
               <Button disabled={!picked.size || busy} onClick={() => exportList([...picked], false)}><Download />Скачать выбранные</Button></div>
+            {msg && <span role="status" className={cn("text-[12.5px]", msg.bad ? "text-minus" : "text-plus")}>{msg.t}</span>}
           </div>
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

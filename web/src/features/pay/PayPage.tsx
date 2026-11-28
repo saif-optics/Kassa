@@ -1,48 +1,62 @@
-// Раздел «Платежи»: месяц, плитки, список по неделям, боковые карточки, настройка и панель редактирования.
-import { useMemo, useState } from "react";
-import { FileSpreadsheet, Plus } from "lucide-react";
+// Раздел «Платежи»: пазл — полоса итогов, список по неделям с рукавом, правая колонка блоков; настройка и редактор — в боковых листах.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { FileSpreadsheet, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/Card";
 import { PageHead } from "@/components/PageHead";
 import { Segments } from "@/components/Segments";
-import { Chip, Tile, TileBody, TileLabel, TileSub, TileTop, TileValue } from "@/components/Tile";
-import { Cell, Grid } from "@/components/Grid";
-import { useWidth } from "../sales/useWidth";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Chip, Piece, Puzzle, RowHCtx, Scroll } from "../analytics/Puzzle";
+import { DUR, EASE, fade } from "@/lib/motion";
 import { useIsPhone } from "@/lib/useMedia";
 import type { Data, PayItem } from "@/lib/types";
 import { useMutations } from "@/lib/useData";
-import { MN, MNg, addM, baseAmount, dDiff, dLong, debtOf, dim, fmt, isOn, list, mName, monthRows, pl, todayTash, totals, type MonthRow } from "./logic";
+import { MN, addM, baseAmount, dDiff, dLong, debtOf, dim, fmt, isOn, list, mName, monthRows, pl, todayTash, totals, type MonthRow } from "./logic";
 import { MonthList } from "./MonthList";
-import { Ring } from "./parts";
-import { ByCat, Debts, Soon } from "./Side";
+import { PayStrip } from "./Strip";
+import { ByCat, Debts, Soon, Source } from "./Side";
 import { Settings } from "./Settings";
 import { Editor } from "./Editor";
 
 const ls = { get: (k: string, d: string) => { try { return localStorage.getItem("kassa-web.pay." + k) ?? d; } catch { return d; } }, set: (k: string, v: string) => { try { localStorage.setItem("kassa-web.pay." + k, v); } catch { /* нет хранилища */ } } };
 
 export function PayPage({ d }: { d: Data }) {
-  const T = todayTash(), [ref, w] = useWidth<HTMLDivElement>(), wide = w >= 1700, phone = useIsPhone();
+  const T = todayTash(), phone = useIsPhone();
   const [M, setM] = useState(() => ls.get("m", "") || T.slice(0, 7));
   const [view, setView] = useState<"all" | "late" | "ok">("all");
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null), [setsOpen, setSetsOpen] = useState(false), [foldKey, setFoldKey] = useState(0);
   const [edit, setEdit] = useState<string | null>(null), [newKind, setNewKind] = useState<PayItem["kind"]>("fixed");
   const [tab, setTab] = useState<PayItem["kind"]>(() => (ls.get("tab", "fixed") as PayItem["kind"]));
+  // высота ряда пазла от высоты окна: четыре ряда помещаются на экран (192–204 px)
+  const bodyRef = useRef<HTMLDivElement>(null), rootRef = useRef<HTMLDivElement>(null), [rh, setRh] = useState<number | null>(null);
+  useEffect(() => {
+    const calc = () => { const el = bodyRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; setRh(Math.round(Math.max(192, Math.min(204, (window.innerHeight - top - 40 - 3 * 14) / 4)))); };
+    calc(); window.addEventListener("resize", calc);
+    const ro = new ResizeObserver(calc); if (rootRef.current) ro.observe(rootRef.current);
+    return () => { window.removeEventListener("resize", calc); ro.disconnect(); };
+  }, []);
   const mu = useMutations();
   const rows = useMemo(() => monthRows(d, M, T), [d, M, T]);
   const t = totals(rows), next = rows.find((r) => r.st !== "ok" && r.due >= T);
   const debts = useMemo(() => list(d).filter((it) => it.kind === "debt" && isOn(it)).map((it) => ({ it, ...debtOf(d, it, T) })), [d, T]);
-  const dLeft = debts.reduce((s, x) => s + (x.left || 0), 0);
   const go = (m: string) => { setM(m); ls.set("m", m === T.slice(0, 7) ? "" : m); setOpen(null); };
   const err = (e: unknown): void => { toast.error("Не удалось сохранить: " + (e instanceof Error ? e.message : String(e))); };
   const run = (p: Promise<void>, ok?: string): Promise<void> => p.then(() => { if (ok) toast.success(ok); }).catch(err);
 
+  // раскрыть строку: если она за границей свёртки списка — раскрыть Fold, затем плавно прокрутить к ней
+  const reveal = (id: string, all?: boolean) => {
+    const L = all ? rows : shown;
+    if (L.findIndex((r) => r.it.id === id) >= 8) { try { localStorage.setItem("kassa-web.fold.pay.list", "1"); } catch { /* нет хранилища */ } setFoldKey((k) => k + 1); }
+    setOpen(id);
+    setTimeout(() => document.getElementById("pay-row-" + id)?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 120);
+  };
   const onPlan = (id: string, v: number | null) => { const it = d.items[id]; const base = baseAmount(d, it, M).a;
     run(mu.putMark(id, M, { plan: v == null || Math.round(v) === base ? null : Math.round(v) }), v == null ? "Сумма месяца сброшена" : `Сумма на ${MN[+M.slice(5, 7) - 1].toLowerCase()} сохранена`); };
   const onPaid = (r: MonthRow, v: number | null) => { const man = v == null ? null : Math.max(0, Math.round(v) - r.auto);
     run(mu.putMark(r.it.id, M, { amount: man || null, date: M === T.slice(0, 7) ? T : r.due }), "Оплата сохранена"); };
   const onToggle = (r: MonthRow) => {
-    if (r.st === "ok" && r.auto && !r.man) { setOpen(r.it.id); return; }
+    if (r.st === "ok" && r.auto && !r.man) { reveal(r.it.id); return; }
     const un = r.st === "ok" && r.man > 0;
     run(mu.putMark(r.it.id, M, un ? { amount: null } : { amount: Math.max(0, r.am.a - r.auto) || r.am.a, date: M === T.slice(0, 7) ? T : r.due }), un ? "Отметка снята" : "Оплата отмечена");
   };
@@ -66,34 +80,23 @@ export function PayPage({ d }: { d: Data }) {
   // месяцы для переключателя: пять назад и два вперёд от сегодняшнего, плюс выбранный (ряд прокручивается)
   const lo = M < addM(T.slice(0, 7), -5) ? M : addM(T.slice(0, 7), -5), hi = M > addM(T.slice(0, 7), 2) ? M : addM(T.slice(0, 7), 2);
   const months: string[] = []; for (let x = lo; x <= hi; x = addM(x, 1)) months.push(x);
-  const toSettings = () => document.getElementById("pay-settings")?.scrollIntoView({ behavior: "smooth" });
 
   const cur = M === T.slice(0, 7);
   const lateDays = Math.max(0, ...rows.filter((r) => r.st === "late").map((r) => dDiff(r.due, T)));
   const toEnd = dDiff(T, M + "-" + String(dim(M)));
-  const onOpen = (id: string) => { setView("all"); setOpen(id); document.getElementById("pay-main")?.scrollIntoView({ behavior: "smooth" }); };
-  const soon = <Soon i={4} rows={rows} T={T} onOpen={onOpen} compact={wide} />;
-  const debtsCard = <Debts i={5} debts={debts} onEdit={setEdit} onAdd={() => addNew("debt")} compact={wide} />;
-  const sumIn = (a: number, b: number) => shown.filter((r) => { const x = +r.due.slice(8); return x >= a && x <= b; }).reduce((s, r) => s + r.am.a, 0);
-  const listCard = (n: number, range: [number, number], title: string, head: React.ReactNode, total: boolean) => (
-    <Card i={n} title={title} action={phone ? undefined : head}>
-      {phone && <div className="min-w-0">{head}</div>}
-      <MonthList d={d} M={M} T={T} rows={shown} filtered={view !== "all"} range={range} total={total} open={open} setOpen={setOpen} onPlan={onPlan} onPaid={onPaid} onToggle={onToggle}
-        onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} onEdit={setEdit} />
-    </Card>
-  );
+  const onOpen = (id: string) => { setView("all"); reveal(id, true); };
   const filter = (
     <Segments size="sm" aria-label="Вид списка" value={view} onChange={(k) => setView(k as typeof view)}
       items={[{ key: "all", label: "Все" }, { key: "late", label: "Просроченные", badge: t.late }, { key: "ok", label: "Оплаченные", badge: t.okN }]} />
   );
-  const empty = rows.length ? <p className="glass-inner rounded-2xl p-5 text-[13.5px] text-muted-foreground">В этом виде платежей нет.</p>
-    : <p className="glass-inner rounded-2xl p-5 text-[13.5px] text-muted-foreground">В {MNg[+M.slice(5, 7) - 1].replace(/я$/, "е").replace(/а$/, "е")} платежей нет. Добавьте кредит, аренду, налоги и зарплаты — они будут появляться каждый месяц сами.</p>;
+  const empty = <p className="rounded-2xl bg-muted/50 p-4 text-[13.5px] text-muted-foreground">{rows.length ? "В этом виде платежей нет." : "В этом месяце платежей нет. Добавьте кредит, аренду, налоги и зарплаты — они будут появляться каждый месяц сами."}</p>;
   const kindN = (k: string) => list(d).filter((it) => it.kind === k).length;
-  const setNote = `${kindN("fixed")} постоянных · ${kindN("plan")} разовых · правка прямо в строке`;
-  const mid = Math.min(14, dim(M));
+  // трёхцветная полоса «итого»: оплачено / осталось / просрочено
+  const rest = Math.max(0, t.left - lateSum), seg = [[t.paid, "var(--plus)"], [rest, "var(--warn)"], [lateSum, "var(--minus)"]] as const, segT = seg.reduce((s, x) => s + x[0], 0) || 1;
+  const pct = t.tot ? Math.round((t.paid / t.tot) * 100) : 0;
 
   return (
-    <div ref={ref} className="flex flex-col gap-4">
+    <div ref={rootRef} className="flex flex-col gap-3.5">
       <PageHead eyebrow="Обязательные платежи" title="Платежи" sub="Кредит, аренда, налоги, зарплаты и долги"
         actions={<>
           <Segments aria-label="Месяц" items={months.map((x) => ({ key: x, label: mName(x) }))} value={M} onChange={go} />
@@ -101,44 +104,51 @@ export function PayPage({ d }: { d: Data }) {
           <Button size="lg" onClick={() => addNew(tab)}><Plus />Платёж</Button>
         </>} />
 
-      <Grid>
-        <Cell s={3} span={3} wide={2}><Tile i={0} hero>
-          <TileTop><TileLabel>Платежи за {mi}</TileLabel></TileTop>
-          <TileBody><TileValue count={t.tot} /><TileSub>{rows.length} {pl(rows.length, "платёж", "платежа", "платежей")}</TileSub></TileBody>
-        </Tile></Cell>
-        <Cell s={3} span={3} wide={2}><Tile i={1}>
-          <TileTop><TileLabel>Оплачено</TileLabel><Ring p={t.tot ? t.paid / t.tot : 0} className="-mt-1 -mr-1 size-10" /></TileTop>
-          <TileBody><TileValue count={t.paid} className="text-plus" /><TileSub>{t.okN} из {rows.length}</TileSub></TileBody>
-        </Tile></Cell>
-        <Cell s={3} span={3} wide={2}><Tile i={2}>
-          <TileTop><TileLabel>Осталось оплатить</TileLabel></TileTop>
-          <TileBody><TileValue count={t.left} /><TileSub>{!t.left ? "всё оплачено" : cur && toEnd >= 0 ? `до конца месяца ${toEnd} ${pl(toEnd, "день", "дня", "дней")}` : next ? `ближайший — ${dLong(next.due)}` : "срок прошёл"}</TileSub></TileBody>
-        </Tile></Cell>
-        <Cell s={3} span={3} wide={2}><Tile i={3} warn={t.late > 0}>
-          <TileTop><TileLabel>Просрочено</TileLabel></TileTop>
-          <TileBody>{t.late ? <TileValue count={lateSum} className="text-minus" /> : <TileValue>—</TileValue>}
-            <TileSub>{t.late ? <Chip tone="minus">{t.late} {pl(t.late, "платёж", "платежа", "платежей")} · {lateDays} {pl(lateDays, "день", "дня", "дней")}</Chip> : "просрочек нет"}</TileSub></TileBody>
-        </Tile></Cell>
-        {wide && cur && <Cell span={4} wide={4}>{soon}</Cell>}
-        {wide && <Cell span={4} wide={cur ? 4 : 8}>{debtsCard}</Cell>}
+      <PayStrip total={t.tot} paid={t.paid} left={t.left} late={t.late} lateSum={lateSum}
+        allChip={`${rows.length} ${pl(rows.length, "платёж", "платежа", "платежей")}`}
+        okChip={<Chip tone="up">{t.okN} из {rows.length}</Chip>}
+        sub={!t.left ? "всё оплачено" : cur && toEnd >= 0 ? `${toEnd} ${pl(toEnd, "день", "дня", "дней")} до конца` : next ? `ближайший — ${dLong(next.due)}` : "срок прошёл"}
+        lateChip={t.late ? <Chip tone="bad">{t.late} · до {lateDays} дн.</Chip> : "просрочек нет"} />
 
-        {wide ? <>
-          <Cell wide={6}><div id="pay-main" className="scroll-mt-4">{listCard(6, [1, mid], `Платежи · 1–${mid} ${MNg[+M.slice(5, 7) - 1]}`, <span className="flex items-center gap-3">{filter}<span className="num text-xs text-muted-foreground">{fmt(sumIn(1, mid))}</span></span>, false)}</div></Cell>
-          <Cell wide={6}>{listCard(7, [mid + 1, 31], `Платежи · ${mid + 1}–${dim(M)} ${MNg[+M.slice(5, 7) - 1]}`, <span className="num text-xs text-muted-foreground">{fmt(sumIn(mid + 1, 31))}</span>, true)}</Cell>
-          <Cell wide={4}><ByCat i={8} rows={rows} onSettings={toSettings} settingsNote={setNote} /></Cell>
-        </> : <>
-          <Cell s={6} span={8}><div id="pay-main" className="scroll-mt-4">
-            {shown.length ? listCard(6, [1, 31], `Платежи · ${mi}`, filter, true) : <Card i={6} title={`Платежи · ${mi}`} action={phone ? undefined : filter}>{phone && filter}{empty}</Card>}
-          </div></Cell>
-          <Cell s={6} span={4}><div className="flex min-w-0 flex-col gap-4">
-            {cur && soon}
-            {debtsCard}
-            <ByCat i={8} rows={rows} />
-          </div></Cell>
-        </>}
-      </Grid>
+      <RowHCtx.Provider value={rh}>
+        <motion.div ref={bodyRef} {...fade}>
+          <Puzzle pf jd jp={false}>
+            <Piece d={[0, 0, 7, 3]} m={[6, 520]} f={[2, 0]} join="a-top" title={`Платежи · ${mi}`} right={phone ? undefined : filter}>
+              {phone && <div className="min-w-0">{filter}</div>}
+              <Scroll>
+                {shown.length
+                  ? <MonthList foldKey={foldKey} d={d} M={M} T={T} rows={shown} open={open} setOpen={setOpen} onPlan={onPlan} onPaid={onPaid} onToggle={onToggle}
+                    onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} onEdit={setEdit} />
+                  : empty}
+              </Scroll>
+            </Piece>
+            <Piece d={[0, 3, 4, 1]} m={[3, 150]} f={[2, 150]} join="a-sleeve" title="Итого за месяц" note={`оплачено ${pct}%`} spread>
+              <div className="flex items-end justify-between gap-3"><span className="pz-vh @max-[639px]/main:!text-[28px]">{fmt(t.tot)}</span>
+                <span className="pz-s pb-1">{t.left ? <>осталось <b className="num text-warn">{fmt(t.left)}</b></> : "всё оплачено"}</span></div>
+              <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Оплачено ${fmt(t.paid)}, осталось ${fmt(rest)}, просрочено ${fmt(lateSum)}`}>
+                {seg.map(([v, c], i) => v > 0 && <motion.i key={i} className="block h-full" style={{ background: c }} initial={{ width: 0 }} animate={{ width: `${(v / segT) * 100}%` }} transition={{ duration: DUR.slow, ease: EASE.out }} />)}
+              </div>
+            </Piece>
+            <Piece d={[4, 3, 3, 1]} m={[3, 150]} f={[2, 130]} title="Настройка" spread
+              right={<button type="button" onClick={() => setSetsOpen(true)} aria-label="Открыть настройку платежей" title="Настройка платежей" className="grid size-9 place-items-center rounded-xl bg-muted text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50"><Pencil className="size-4" /></button>}>
+              <div className="flex gap-5">
+                {([["fixed", "постоянных"], ["plan", "разовых"], ["debt", "долга"]] as const).map(([k, l]) => <div key={k} className="flex flex-col"><b className="num text-[28px] leading-none font-extrabold">{kindN(k)}</b><small className="mt-1 text-xs text-muted-foreground">{l}</small></div>)}
+              </div>
+            </Piece>
+            <Soon rows={rows} T={T} cur={cur} onOpen={onOpen} onToggle={onToggle} />
+            <Debts debts={debts} onEdit={setEdit} onAdd={() => addNew("debt")} />
+            <ByCat rows={rows} />
+            <Source rows={rows} mi={mi} />
+          </Puzzle>
+        </motion.div>
+      </RowHCtx.Provider>
 
-      <div id="pay-settings" className="scroll-mt-4"><Settings i={9} d={d} tab={tab} setTab={(k) => { setTab(k); ls.set("tab", k); }} onChange={onChange} onEdit={setEdit} onAdd={addNew} /></div>
+      <Sheet open={setsOpen} onOpenChange={setSetsOpen}>
+        <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-4 max-sm:w-full! max-sm:max-w-none! sm:w-[min(920px,94vw)]! sm:max-w-none!">
+          <SheetTitle className="sr-only">Настройка платежей</SheetTitle><SheetDescription className="sr-only">Суммы, дни и источник каждого платежа</SheetDescription>
+          <Settings i={0} d={d} tab={tab} setTab={(k) => { setTab(k); ls.set("tab", k); }} onChange={onChange} onEdit={setEdit} onAdd={addNew} />
+        </SheetContent>
+      </Sheet>
       <Editor d={d} M={M} open={edit} newKind={newKind} onClose={() => setEdit(null)}
         onSave={(id, it) => mu.putItem(id, it).then(() => { toast.success("Сохранено"); }).catch((e) => { err(e); throw e; })}
         onDelete={(id) => mu.delItem(id).then(() => { toast.success("Платёж удалён"); }).catch(err)} />
