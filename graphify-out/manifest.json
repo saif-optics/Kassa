@@ -24,8 +24,8 @@
     "semantic_hash": ""
   },
   "dev/graph-src/base.html.js": {
-    "mtime": 1795823605.139289,
-    "seen": 1795823624.1750908,
+    "mtime": 1795887534.7899468,
+    "seen": 1795887558.0277126,
     "ast_hash": "e67f64e25a2057a501b25eb1a40332da",
     "semantic_hash": ""
   },
@@ -384,9 +384,9 @@
     "semantic_hash": ""
   },
   "web/src/App.tsx": {
-    "mtime": 1795814629.788935,
-    "seen": 1795814893.3832428,
-    "ast_hash": "85fb78294857a9825d5fbcf35450eb20",
+    "mtime": 1795887452.4738784,
+    "seen": 1795887558.0362284,
+    "ast_hash": "97e2d8ebb6dc0c43d8acd7a2d3c08d80",
     "semantic_hash": ""
   },
   "web/src/components/Card.tsx": {
@@ -684,15 +684,15 @@
     "semantic_hash": ""
   },
   "web/src/features/lens/LensFilter.tsx": {
-    "mtime": 1795537730.313959,
-    "seen": 1795591505.8980424,
-    "ast_hash": "a94d7fb2ccd6d2fc8e58654ccbefb620",
+    "mtime": 1795886556.939491,
+    "seen": 1795887558.0497851,
+    "ast_hash": "56748a6733532e805dcd1f4600313fae",
     "semantic_hash": ""
   },
   "web/src/features/lens/LensPage.tsx": {
-    "mtime": 1795718065.4903758,
-    "seen": 1795718462.1401973,
-    "ast_hash": "5cf630ad52de6f0c876482f77e340847",
+    "mtime": 1795887734.3979113,
+    "seen": 1795888002.1631649,
+    "ast_hash": "e1c91e49c7d726e7e9dbfb8da60210b1",
     "semantic_hash": ""
   },
   "web/src/features/lens/logic.ts": {
@@ -798,21 +798,21 @@
     "semantic_hash": ""
   },
   "web/src/features/recon/Controls.tsx": {
-    "mtime": 1795538009.934867,
-    "seen": 1795591505.8980424,
-    "ast_hash": "4e626a0c6e38d3bf2ad0a5ec8986b6fe",
+    "mtime": 1795886583.6349256,
+    "seen": 1795887558.05278,
+    "ast_hash": "1ca85fba9a76f9b060dd9be2655c7a19",
     "semantic_hash": ""
   },
   "web/src/features/recon/FmRecon.tsx": {
-    "mtime": 1795718065.5310886,
-    "seen": 1795718462.1401973,
-    "ast_hash": "e4e687a37577e93276e2aa800c240ac9",
+    "mtime": 1795887715.2658772,
+    "seen": 1795888002.1666758,
+    "ast_hash": "159d6bafdca35984e00ec2898dd56acd",
     "semantic_hash": ""
   },
   "web/src/features/recon/ReconPage.tsx": {
-    "mtime": 1795814018.2370281,
-    "seen": 1795814395.2946491,
-    "ast_hash": "f9d6b64451bf22989342840112e52eff",
+    "mtime": 1795887707.429354,
+    "seen": 1795888002.1666758,
+    "ast_hash": "773b859804f65c71910ddc03473cccb6",
     "semantic_hash": ""
   },
   "web/src/features/recon/demo.ts": {
@@ -828,9 +828,9 @@
     "semantic_hash": ""
   },
   "web/src/features/recon/parts.tsx": {
-    "mtime": 1795537751.3121858,
-    "seen": 1795591505.8980424,
-    "ast_hash": "3458f4ed95577ba068b908b92bcef970",
+    "mtime": 1795887707.429354,
+    "seen": 1795888002.1666758,
+    "ast_hash": "9f1ea2a0b00be30009247eb380e218b5",
     "semantic_hash": ""
   },
   "web/src/features/report/DayReport.tsx": {
@@ -984,9 +984,9 @@
     "semantic_hash": ""
   },
   "web/src/features/stock-billz/BzStockView.tsx": {
-    "mtime": 1795718065.5922034,
-    "seen": 1795718462.146241,
-    "ast_hash": "03e9a7d98f2c8a9bd7d458ea9c95a74c",
+    "mtime": 1795887720.439344,
+    "seen": 1795888002.171194,
+    "ast_hash": "76b00f78fb749f2469ca5cd0c584b3ba",
     "semantic_hash": ""
   },
   "web/src/features/stock-billz/demo.ts": {
@@ -1014,9 +1014,9 @@
     "semantic_hash": ""
   },
   "web/src/features/stock/StockPage.tsx": {
-    "mtime": 1795538278.815404,
-    "seen": 1795591505.8980424,
-    "ast_hash": "a536d7c725b83d497ec66368c573a549",
+    "mtime": 1795887720.439344,
+    "seen": 1795888002.171194,
+    "ast_hash": "9c9b4b64b0aa35ee6cf29c399c54537c",
     "semantic_hash": ""
   },
   "web/src/features/stock/cols.ts": {
@@ -1356,9 +1356,9 @@
     "semantic_hash": ""
   },
   "web/src/lib/go.ts": {
-    "mtime": 1795813969.6744435,
-    "seen": 1795814395.3026552,
-    "ast_hash": "367c13b175fbeae82995ee3ac8302091",
+    "mtime": 1795886895.1733563,
+    "seen": 1795887558.0607908,
+    "ast_hash": "29cb5d65c0b1fde888a75fca8da2726b",
     "semantic_hash": ""
   },
   "smena/sw.js": {
@@ -1509,6 +1509,36 @@
     "mtime": 1795823763.823407,
     "seen": 1795824055.6063573,
     "ast_hash": "2320913dbab0eb5f73d75ec18fb8cd73",
+    "semantic_hash": ""
+  },
+  "web/src/features/lens/Blocks.tsx": {
+    "mtime": 1795887734.394826,
+    "seen": 1795888002.1631649,
+    "ast_hash": "f9be162029b6a33dd4c70ea6c1b38ea3",
+    "semantic_hash": ""
+  },
+  "web/src/features/lens/Days.tsx": {
+    "mtime": 1795887751.6630337,
+    "seen": 1795888002.1631649,
+    "ast_hash": "943dfd0e6813270555900a14807dc13f",
+    "semantic_hash": ""
+  },
+  "web/src/features/lens/Prices.tsx": {
+    "mtime": 1795886669.952541,
+    "seen": 1795887558.0497851,
+    "ast_hash": "47d039e18ed9306d8d8eb7203ac5e431",
+    "semantic_hash": ""
+  },
+  "web/src/features/lens/Strip.tsx": {
+    "mtime": 1795887734.3969018,
+    "seen": 1795888002.1631649,
+    "ast_hash": "0d8a7091374ab4bc5279252e6e82915d",
+    "semantic_hash": ""
+  },
+  "web/src/features/stock-billz/parts.tsx": {
+    "mtime": 1795887720.4220467,
+    "seen": 1795888002.171194,
+    "ast_hash": "4a906873eff94e972e861798d821d6a6",
     "semantic_hash": ""
   }
 }

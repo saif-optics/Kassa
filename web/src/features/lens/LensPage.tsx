@@ -1,27 +1,26 @@
-// Раздел «Линзы»: проданные очковые линзы по видам и точкам; маржа по видам и правка цен пары.
-import { useMemo, useState } from "react";
+// Раздел «Линзы»: пазл — полоса итогов, уголок «Виды линз» с рукавом «По точкам», график по дням, бренды, плитки и маржа; цены пары — в листе.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FileSpreadsheet } from "lucide-react";
+import { motion } from "motion/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { PageHead } from "@/components/PageHead";
-import { Card } from "@/components/Card";
-import { RowCards, type RowColumn } from "@/components/RowCards";
+import { land } from "@/lib/motion";
 import type { Data } from "@/lib/types";
-import { useMutations } from "@/lib/useData";
 import { pointColor } from "../analytics/base";
 import { makeCtx } from "../analytics/cost";
-import { lensKinds, lensCostView, lensView } from "./logic";
+import { lensKinds, lensCostView, lensView, type LG } from "./logic";
 import { lensSheets, fname } from "../analytics/exports";
 import { saveXlsx } from "../analytics/xl";
 import { useFlt } from "../analytics/filter";
-import { LensFilter } from "./LensFilter";
-import { BarsC, HBars } from "../analytics/charts";
-import { Dim, Empty, Sw } from "../analytics/parts";
-import { MetricTile, MiniTile, Panel } from "../analytics/AnParts";
-import { fmt, fmtM, pctF, pl } from "../analytics/util";
-
-type G = { k: string; u: number; r: number };
+import { layout } from "../analytics/layout";
+import { Piece, Puzzle, RowHCtx, type Join } from "../analytics/Puzzle";
+import { Empty } from "../analytics/parts";
+import { dShort } from "../analytics/util";
+import { LensHead } from "./LensFilter";
+import { LensStrip } from "./Strip";
+import { Brands, Disc, Kinds, Margin, MarginPct, Points, Profit, Prog } from "./Blocks";
+import { DaysChart, type DayP } from "./Days";
+import { PricesSheet } from "./Prices";
 
 export function LensPage({ d }: { d: Data }) {
   const c = useMemo(() => makeCtx(d), [d]);
@@ -29,97 +28,75 @@ export function LensPage({ d }: { d: Data }) {
   const v = useMemo(() => lensView(c, F), [c, F]);
   const kinds = useMemo(() => lensKinds(c, F), [c, F]);
   const cost = useMemo(() => lensCostView(c, v.rows), [c, v.rows]);
+  const [prices, setPrices] = useState(false);
   const xlsx = async () => {
     const sh = lensSheets(c, F); if (!sh) { toast.error("Нет продаж линз за период."); return; }
     try { await saveXlsx(sh, fname(c, F, "linzy", "xlsx")); toast.success("Файл скачан"); } catch (e) { toast.error("Не удалось выгрузить: " + String(e)); }
   };
-  let k = 0; const nx = () => Math.min(k++, 8); // сквозной номер посадки сверху вниз (после 8-го — без задержки)
-  const U = v.rows.reduce((q, x) => q + (+(x.s.qty || 0)), 0), R = v.rows.reduce((q, x) => q + (+x.s.sum || 0), 0);
-  const cols = (title: string, dot?: (k: string) => string): RowColumn<G>[] => [
-    { key: "k", title, main: true, cell: (o) => <>{dot && <Sw color={dot(o.k)} />}{o.k}</> },
-    { key: "r", title: "Выручка", align: "right", cell: (o) => fmt(o.r) },
-    { key: "u", title: "Штук", sub: true, cell: (o) => fmt(o.u) + " шт" },
-    { key: "sh", title: "Доля", sub: true, cell: (o) => pctF(U ? o.u / U : 0) },
-  ];
-  const foot = <span className="text-muted-foreground">Всего: <b className="num text-foreground">{fmt(U)} шт · {fmt(R)} сум</b></span>;
-  const big = v.cards.slice(0, 4), rest = v.cards.slice(4);
-  const bm: Record<string, G> = {};
-  v.rows.forEach((x) => { if (!x.brand) return; const o = bm[x.brand] || (bm[x.brand] = { k: x.brand, u: 0, r: 0 }); o.u += +(x.s.qty || 0); o.r += +x.s.sum || 0; });
+  // высота ряда пазла от высоты окна: четыре ряда помещаются на экран (160–184 px)
+  const bodyRef = useRef<HTMLDivElement>(null), rootRef = useRef<HTMLDivElement>(null), [rh, setRh] = useState<number | null>(null);
+  useEffect(() => {
+    const calc = () => { const el = bodyRef.current; if (el) setRh(Math.round(Math.max(168, Math.min(184, (window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 40 - 3 * 14) / 4)))); };
+    calc();
+    window.addEventListener("resize", calc);
+    const ro = new ResizeObserver(calc); if (rootRef.current) ro.observe(rootRef.current);
+    return () => { window.removeEventListener("resize", calc); ro.disconnect(); };
+  }, [v.empty]);
+
+  const la = v.la, U = la.units;
+  const pts: LG[] = v.ptEntries.map(([p, o]) => ({ k: p, u: o.u, r: o.r, n: 0 }));
+  const bm: Record<string, LG> = {};
+  v.rows.forEach((x) => { if (!x.brand) return; const o = bm[x.brand] || (bm[x.brand] = { k: x.brand, u: 0, r: 0, n: 0 }); o.u += +(x.s.qty || 0); o.r += +x.s.sum || 0; });
   const brands = Object.values(bm).sort((p, q) => q.u - p.u || q.r - p.r); // бренды — как byBrand в logic.ts
-  const pts: G[] = v.ptEntries.map(([p, o]) => ({ k: p, u: o.u, r: o.r }));
+  const prog = v.byType.find((o) => o.k === "Прогрессивные");
+  // по дням: штуки, средняя цена, воскресенье — выходной
+  const days: DayP[] = useMemo(() => {
+    const sum: Record<string, number> = {};
+    v.rows.forEach((x) => { sum[x.s.date] = (sum[x.s.date] || 0) + (+x.s.sum || 0); });
+    return v.byDay.days.map((dd, i) => ({ d: dd, u: v.byDay.vals[i], avg: v.byDay.vals[i] ? sum[dd] / v.byDay.vals[i] : null, off: new Date(dd + "T00:00:00").getDay() === 0 }));
+  }, [v]);
+
+  const L = layout([
+    { id: "kinds", r: [0, 0, 7, 2], on: v.byKind.length > 0 }, { id: "points", r: [0, 2, 4, 1], on: pts.length > 0 }, { id: "brands", r: [4, 2, 3, 1], on: brands.length > 0 },
+    { id: "days", r: [7, 0, 5, 2], on: days.length > 0 }, { id: "prog", r: [7, 2, 2, 1], on: true }, { id: "disc", r: [9, 2, 3, 1], on: true },
+    { id: "margin", r: [0, 3, 7, 1], on: !!cost }, { id: "profit", r: [7, 3, 2, 1], on: !!cost }, { id: "mpct", r: [9, 3, 3, 1], on: !!cost },
+  ]);
+  const J = (a: string, b: string, j: Join) => (L.keep(a, b) ? j : undefined);
+  const pos = (id: string, join?: Join) => ({ d: L.rect(id), join });
+  const sub = `${dShort(v.r.from)}–${dShort(v.r.to)} · проданные линзы и их виды`;
+  const actions = <Button variant="secondary" size="lg" onClick={xlsx} aria-label="Выгрузить Excel"><FileSpreadsheet />Excel</Button>;
+
   return (
-    <div className="flex flex-col gap-3.5">
-      <PageHead eyebrow="Saif-Optics · проданные очковые линзы и их виды" title="Очковые линзы" sub={v.period}
-        actions={<Button variant="secondary" size="lg" onClick={xlsx}><FileSpreadsheet />Выгрузить Excel</Button>} />
-      <LensFilter c={c} F={F} set={setF} kinds={kinds} all={v.all} i={nx()} />
+    <div ref={rootRef} className="flex flex-col gap-3.5">
+      <LensHead c={c} F={F} set={setF} kinds={kinds} all={v.all} sub={sub} actions={actions} />
 
       {v.empty ? <Empty>За выбранный период продаж очковых линз нет. Сюда попадают только продажи категории «Очковые линзы». Контактные линзы, растворы и капли сюда не входят.</Empty> : (
         <>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-3.5">{big.map((cd) => <MetricTile key={cd.label} c={cd} i={nx()} hintsOn={false} />)}</div>
-          {rest.length > 0 && (
-            <Card title="Ещё показатели" note={`${rest.length} ${pl(rest.length, "показатель", "показателя", "показателей")}`} i={nx()}>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2.5">{rest.map((cd) => <MiniTile key={cd.label} c={cd} hintsOn={false} />)}</div>
-            </Card>
-          )}
-          <div className="grid items-start gap-3.5 md:grid-cols-2">
-            <Panel title="Наши линзы по видам" note="ET, Блок, 4в1, Star, Essilor, Seiko и другие — по количеству" i={nx()} hintsOn={false} className="md:col-span-2"><HBars items={v.kindBars} /></Panel>
-            <Panel title="Линзы по дням" note="Сколько штук продано каждый день" i={nx()} hintsOn={false} className="md:col-span-2">
-              <BarsC labels={v.byDay.days.map((x) => x.slice(8, 10) + "." + x.slice(5, 7))} vals={v.byDay.vals} color="var(--chart-3)" fmtV={(x) => x + " шт"} lblV={String} h={260} />
-            </Panel>
-            <Card title="Виды линз" note="по количеству" i={nx()}><RowCards columns={cols("Вид")} rows={v.byKind} rowKey={(o) => o.k} dense footer={foot} /></Card>
-            <Card title="Линзы по точкам" i={nx()}><RowCards columns={cols("Точка", (p) => pointColor(c.points, p))} rows={pts} rowKey={(o) => o.k} dense footer={foot} /></Card>
-            {brands.length > 0 && <Card title="Бренды" note="по количеству" i={nx()} className="md:col-span-2"><RowCards columns={cols("Бренд")} rows={brands} rowKey={(o) => o.k} dense footer={foot} /></Card>}
-          </div>
-          {cost && <CostPanel c={c} cost={cost} nx={nx} />}
+          <motion.div {...land(0)}>
+            <LensStrip s={{ units: U, n: la.n, checks: la.checks, rev: la.rev, share: v.a.rev ? la.rev / v.a.rev : 0, unitPrice: la.unitPrice, spark: v.cards[2].spark?.vals, both: v.both, fr: v.fr }} />
+          </motion.div>
+          <RowHCtx.Provider value={rh}>
+            <motion.div {...land(1)} ref={bodyRef}>
+              <Puzzle auto={!L.ok} pf jd jp={false}>
+                {L.on("kinds") && <Kinds items={v.byKind} names={v.byKind.map((o) => o.k)} pos={pos("kinds", J("kinds", "points", "a-top"))} />}
+                {L.on("points") && <Points items={pts} color={(p) => pointColor(c.points, p)} pos={pos("points", J("kinds", "points", "a-sleeve"))} />}
+                {L.on("days") && (
+                  <Piece {...pos("days")} m={[6, 340]} f={[2, 340]} title="Линзы по дням" hint="Линзы по дням" note="штук в день · линия — средняя цена" nh>
+                    <DaysChart data={days} />
+                  </Piece>
+                )}
+                {L.on("brands") && <Brands items={brands} rest={brands.reduce((s, o) => s + o.u, 0) < U} pos={pos("brands")} />}
+                {L.on("prog") && <Prog prog={prog} total={U} pos={pos("prog")} />}
+                {L.on("disc") && <Disc sum={la.disc} n={la.discN} pos={pos("disc")} />}
+                {cost && L.on("margin") && <Margin list={cost.list} pos={pos("margin")} />}
+                {cost && L.on("profit") && <Profit gp={cost.gp} revC={cost.revC} cogs={cost.cogs} pos={pos("profit")} />}
+                {cost && L.on("mpct") && <MarginPct margin={cost.margin} p={cost.revC ? cost.gp / cost.revC : 0} cover={cost.cover} pos={pos("mpct")} onPrices={() => setPrices(true)} />}
+              </Puzzle>
+            </motion.div>
+          </RowHCtx.Provider>
+          {cost && <PricesSheet c={c} cost={cost} open={prices} onOpenChange={setPrices} />}
         </>
       )}
     </div>
-  );
-}
-
-type Cost = NonNullable<ReturnType<typeof lensCostView>>;
-type Rule = Cost["rules"][number];
-
-function CostPanel({ c, cost, nx }: { c: ReturnType<typeof makeCtx>; cost: Cost; nx: () => number }) {
-  const mu = useMutations();
-  const [edit, setEdit] = useState<Record<number, string>>({});
-  const [busy, setBusy] = useState(false);
-  const val = (i: number, pair: number | null | undefined) => (i in edit ? edit[i] : pair && pair > 0 ? fmt(pair) : "");
-  const save = async () => {
-    const nr = cost.rules.map((r, i) => { const t = (i in edit ? edit[i] : "").replace(/\D/g, ""); return Object.assign({}, r, { pair: i in edit ? (t ? +t : null) : r.pair == null ? null : r.pair }); });
-    setBusy(true);
-    try { await mu.putDoc("settings", "lensCost", Object.assign({}, c.lensCfg, { rules: nr, updatedAt: Date.now() })); setEdit({}); toast.success("Цены пары сохранены"); }
-    catch { toast.error("Не удалось сохранить"); } finally { setBusy(false); }
-  };
-  type L = (typeof cost.list)[number];
-  const cols: RowColumn<L>[] = [
-    { key: "k", title: "Вид", main: true, cell: (o) => o.k },
-    { key: "gp", title: "Прибыль", align: "right", cell: (o) => (o.has ? fmt(o.kr - o.c) : <Dim>нет цены</Dim>) },
-    { key: "u", title: "Пар", sub: true, cell: (o) => fmt(o.u) + " пар" },
-    { key: "r", title: "Выручка", sub: true, cell: (o) => "выручка " + fmt(o.r) },
-    { key: "c", title: "Себестоимость", sub: true, cell: (o) => (o.has ? "себест. " + fmt(o.c) : "") },
-    { key: "m", title: "Маржа", sub: true, cell: (o) => (o.has && o.kr ? "маржа " + pctF((o.kr - o.c) / o.kr) : "") },
-  ];
-  const rcols: RowColumn<Rule & { i: number }>[] = [
-    { key: "k", title: "Вид", main: true, cell: (r) => r.k },
-    { key: "p", title: "Цена пары, сум", align: "right", cell: (r) => (
-      <Input inputMode="numeric" value={val(r.i, r.pair)} placeholder="нет цены" aria-label={"Цена пары: " + r.k} className="num ml-auto h-8 w-36 max-w-full text-right" onChange={(e) => { const t = e.target.value.replace(/\D/g, ""); setEdit((x) => ({ ...x, [r.i]: t ? fmt(+t) : "" })); }} />) },
-    { key: "s", title: "Откуда цена", sub: true, cell: (r) => r.src || "" },
-  ];
-  return (
-    <>
-      <Card title="Маржа по видам линз" note="предварительно" i={nx()}>
-        <p className="text-[13px] leading-snug text-muted-foreground">Расчёт ещё идёт: себестоимость линз сверяется с документами поставщиков. Цена пары с НДС. Сергели — по журналу точки (расход «за линзы» дня делится на проданные пары). «≈ по цене» — вид в продаже не указан, определён по цене продажи пары.</p>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <MiniTile hintsOn={false} c={{ id: 0, label: "Прибыль с линз", v: fmt(cost.gp) + " сум", d: `выручка ${fmtM(cost.revC)} − себестоимость ${fmtM(cost.cogs)}` }} />
-          <MiniTile hintsOn={false} c={{ id: 0, label: "Маржа на линзах", v: cost.margin, d: `посчитано по ${cost.cover} выручки с линз` }} />
-        </div>
-        <RowCards columns={cols} rows={cost.list} rowKey={(o) => o.k} dense />
-      </Card>
-      <Card title="Цены пары по видам" note="можно поправить" i={nx()}>
-        <RowCards columns={rcols} rows={cost.rules.map((r, i) => Object.assign({ i }, r))} rowKey={(r) => r.k + r.i} dense />
-        <div><Button onClick={save} disabled={busy}>Сохранить цены</Button></div>
-      </Card>
-    </>
   );
 }

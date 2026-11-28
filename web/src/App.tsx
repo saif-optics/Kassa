@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { QueryClient, QueryClientProvider, useIsFetching, useQuery } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { ChevronsLeft, ChevronsRight, LogOut, MoreHorizontal, Moon, Sun, type LucideIcon } from "lucide-react";
 import { Toaster } from "sonner";
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -12,8 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Brand } from "@/components/Logo";
 import { FlowPill } from "@/components/FlowPill";
-import { DUR, fade } from "@/lib/motion";
-import { go as goTo, hashTab } from "@/lib/go";
+import { fade } from "@/lib/motion";
+import { go as goTo, fixHash, hashTab } from "@/lib/go";
 import { NAV } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { getSession, isDemo, onAuth, signOut } from "@/lib/source";
@@ -69,9 +69,17 @@ function Clock() {
 // раздел — из адреса (#kassa, #pay); неготовые разделы открываются на рабочем сайте
 // недоступный по правам раздел — первый доступный («Главная» открыта всем)
 function useTab(allowed: string[]) {
-  const get = () => { const h = hashTab(); return allowed.includes(h) ? h : allowed[0] || "home"; };
+  const get = () => { const h = hashTab(); if (KIT() && h === "kit") return "home"; return allowed.includes(h) ? h : allowed[0] || "home"; };
   const [t, setT] = useState(get);
-  useEffect(() => { const f = () => setT(get()); f(); window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, [allowed.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const f = () => {
+      const h = location.hash.replace("#", "").split("?")[0], n = get();
+      // неизвестный или недоступный раздел (и синоним) — в адресе пишем настоящий
+      if (!(KIT() && h === "kit") && h !== n) fixHash(n);
+      setT(n);
+    };
+    f(); window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f);
+  }, [allowed.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   return [t, (x: string) => goTo(x)] as const;
 }
 
@@ -159,15 +167,16 @@ function Shell({ email }: { email: string }) {
               <Button variant="ghost" size="sm" className="rounded-full" onClick={() => { signOut(); qc.clear(); }}><LogOut />Выйти</Button></span>
           </div>
         </div>
-        <AnimatePresence mode="wait">
-          {q.isLoading ? (
-            <motion.div key="load" exit={{ opacity: 0 }} className="grid gap-4"><Skeleton className="h-24 rounded-3xl" /><div className="grid gap-4 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-3xl" />)}</div><Skeleton className="h-96 rounded-3xl" /></motion.div>
-          ) : q.error ? (
-            <motion.p key="err" className="glass rounded-3xl p-6 text-minus">Не удалось загрузить данные: {String((q.error as Error).message || q.error)}</motion.p>
-          ) : q.data ? (
-            <motion.div key={tab} {...fade} exit={{ opacity: 0, transition: { duration: DUR.fast } }}>{KIT() ? <KitDemo /> : (() => { const P = PAGES[tab] || KassaPage; return <P d={q.data} />; })()}</motion.div>
-          ) : null}
-        </AnimatePresence>
+        {/* без AnimatePresence mode="wait": новый раздел не ждёт конца ухода старого (в скрытой вкладке он не заканчивается — оставалась пустота) */}
+        {q.isLoading ? (
+          <motion.div key="load" {...fade} className="grid gap-4"><Skeleton className="h-24 rounded-3xl" /><div className="grid gap-4 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-3xl" />)}</div><Skeleton className="h-96 rounded-3xl" /></motion.div>
+        ) : q.error ? (
+          <motion.p key="err" className="glass rounded-3xl p-6 text-minus">Не удалось загрузить данные: {String((q.error as Error).message || q.error)}</motion.p>
+        ) : q.data ? (
+          <motion.div key={tab} {...fade}>{KIT() ? <KitDemo /> : (() => { const P = PAGES[tab] || HomePage; return <P d={q.data} />; })()}</motion.div>
+        ) : (
+          <Skeleton className="h-96 rounded-3xl" />
+        )}
       </div>
       </div>
       <Toaster theme={dark ? "dark" : "light"} position={phone ? "top-center" : "bottom-right"} richColors />

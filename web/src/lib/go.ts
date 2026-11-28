@@ -18,8 +18,17 @@ export function go(tab: string, params?: Dest["params"]) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/** раздел из адреса без параметров */
-export const hashTab = () => location.hash.replace("#", "").split("?")[0];
+/** понятные синонимы адреса: #stock → #batch и т. п. */
+export const TAB_ALIAS: Record<string, string> = { stock: "batch", sklad: "batch", warehouse: "batch", cash: "kassa", payments: "pay", reports: "report", lenses: "lens", reconcile: "recon", settings: "users" };
+
+/** раздел из адреса без параметров (синонимы приводятся к настоящему id, регистр не важен) */
+export const hashTab = () => { let h = location.hash.replace("#", "").split("?")[0]; try { h = decodeURIComponent(h); } catch { /* битый адрес */ } h = h.trim().toLowerCase(); return TAB_ALIAS[h] || h; };
+
+/** заменить раздел в адресе без перезагрузки и без записи в историю (параметры сохраняются) */
+export function fixHash(tab: string) {
+  const i = location.hash.indexOf("?"), rest = i >= 0 ? location.hash.slice(i) : "";
+  history.replaceState(null, "", `${location.pathname}${location.search}#${tab}${rest}`);
+}
 const readParams = () => new URLSearchParams(location.hash.includes("?") ? location.hash.slice(location.hash.indexOf("?") + 1) : "");
 
 /** параметры адреса; обновляются при каждой смене адреса */

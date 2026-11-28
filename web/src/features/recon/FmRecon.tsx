@@ -1,16 +1,20 @@
 // «Фискальные модули ↔ Касса»: сколько нала и безнала пробито через модули и сходится ли это с продажами Кассы.
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/Card";
+import { Bento, Item } from "@/components/Grid";
 import { RowCards, type RowColumn } from "@/components/RowCards";
-import { Chip, Tile, TileLabel, TileSub, TileValue, type ChipTone } from "@/components/Tile";
+import { Chip, Tile, TileBody, TileLabel, TileSub, TileValue, type ChipTone } from "@/components/Tile";
+import { Banknote, CalendarX2, CreditCard, ReceiptText } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useIsPhone } from "@/lib/useMedia";
 import type { Data } from "@/lib/types";
 import { fmAnyOn, fmMod, fmReconRows, type FmStatus } from "../report/logic";
 import { saveBook, usePaging } from "../report/ui";
 import { pointColor } from "../analytics/base";
 import { Banner } from "./Banner";
-import { Controls, type Filters } from "./Controls";
-import { Dot, dash, ord } from "./parts";
+import type { Filters } from "./Controls";
+import { AT, NOTE, Dot, OnlySwitch, SCROLL, SEC, dash, ord, useHint, useRowH, useWide } from "./parts";
+import { VAL, VAL_HERO } from "../report/blocks";
 import { dL, dS, fmt, pl, sgn, wd } from "./logic";
 
 const ST: Record<FmStatus, [ChipTone, string]> = { ok: ["plus", "Сходится"], short: ["minus", "Не пробито"], over: ["warn", "В ФМ больше"], nofm: ["warn", "Нет отчёта ФМ"], off: ["muted", "Модуль не подключён"] };
@@ -29,11 +33,13 @@ function jump(day: string, p: string, on: boolean) {
 type FmRow = ReturnType<typeof fmReconRows>[number];
 
 export function FmRecon({ d, F }: { d: Data; F: Filters }) {
-  const phone = useIsPhone();
+  const note = useHint(NOTE);
+  const phone = useIsPhone(), rh = useRowH(), [root, wide] = useWide(), hint = useHint("Касса: нал — «Наличные», безнал — терминал и QR. Перечисления на р/с в сверку не входят. Нажмите строку, чтобы увидеть продажи Кассы за день рядом с цифрами модуля. Точка перед датой — красная, если не пробито; оранжевая, если нет отчёта ФМ или в ФМ больше.");
   const rows = fmReconRows(d, F.f, F.t, F.pt), bad = rows.filter((o) => o.st !== "ok" && o.st !== "off"), list = F.only ? bad : rows;
   const A = { kc: 0, kn: 0, fc: 0, fn: 0 }; rows.forEach((o) => { if (!o.on) return; A.kc += o.k.c; A.kn += o.k.n; if (o.x) { A.fc += o.x.c; A.fn += o.x.n; } });
   const dc = A.fc - A.kc, dn = A.fn - A.kn, pg = usePaging(list.length, "recon-fm", -1, F.f + F.t + F.pt + F.only);
   let k = 0; const nx = () => Math.min(k++, 8); // сквозной номер посадки сверху вниз
+  const miss = Math.max(0, -dc) + Math.max(0, -dn);
   const dch = (v: number) => <Chip tone={Math.abs(v) < 1 ? "plus" : "minus"}>{"разница " + sgn(v)}</Chip>;
   const dcell = (v: number | null) => (v == null ? dash : Math.abs(v) < 1 ? <span className="text-plus">0</span> : <Chip tone="minus">{sgn(v)}</Chip>);
   const cell = (v: number | undefined, miss: boolean) => (miss ? dash : fmt(v || 0));
@@ -52,23 +58,30 @@ export function FmRecon({ d, F }: { d: Data; F: Filters }) {
   // на телефоне справа в шапке — общая разница по нал и безнал (если модуль внёс гросс)
   if (phone) cols.splice(3, 0, { key: "dt", title: "Разница", align: "right", cell: (o) => (o.dc == null || o.dn == null ? dash : dcell(o.dc + o.dn)) });
   return (
-    <>
+    <div ref={root} className="flex flex-col gap-3.5 @min-[640px]/main:gap-4">
+      <div className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground"><span>Сверка работает не по всем точкам</span>{note.btn}</div>
+      {note.body}
       {!fmAnyOn(d) && <Banner title="Раздел в подготовке">Фискальные модули пока не подключены, цифры не считаются. Когда подключим выгрузку из Rahmat, модуль точки включается в карточке → «Данные модуля» → «Модуль работает».</Banner>}
-      <Controls F={F} points={d.points} />
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-3.5">
-        <Tile i={nx()} hero><TileLabel>Нал · Касса</TileLabel><TileValue count={A.kc} suffix=" сум" /><TileSub>{"ФМ " + fmt(A.fc)}{dch(dc)}</TileSub></Tile>
-        <Tile i={nx()}><TileLabel>Безнал · Касса</TileLabel><TileValue count={A.kn} suffix=" сум" /><TileSub>{"ФМ " + fmt(A.fn)}{dch(dn)}</TileSub></Tile>
-        <Tile i={nx()}><TileLabel>Не пробито через ФМ</TileLabel><TileValue count={Math.max(0, -dc) + Math.max(0, -dn)} suffix=" сум" /><TileSub>{`нал ${fmt(Math.max(0, -dc))} · безнал ${fmt(Math.max(0, -dn))}`}</TileSub></Tile>
-        <Tile i={nx()}><TileLabel>Дни с расхождением</TileLabel><TileValue count={bad.length} /><TileSub>{bad.length ? <Chip tone="minus">смотрите в таблице</Chip> : <Chip tone="plus">всё сходится</Chip>}</TileSub></Tile>
+      <Bento>
+        <Item c="col-span-2 @min-[640px]/main:col-span-3"><Tile i={nx()} hero icon={Banknote}><TileLabel>Нал · Касса</TileLabel><TileBody><TileValue count={A.kc} className={VAL_HERO} /><TileSub><span>{"ФМ " + fmt(A.fc)}</span>{dch(dc)}</TileSub></TileBody></Tile></Item>
+        <Item c="col-span-2 @min-[640px]/main:col-span-3"><Tile i={nx()} icon={CreditCard} tone="muted"><TileLabel>Безнал · Касса</TileLabel><TileBody><TileValue count={A.kn} className={VAL} /><TileSub><span>{"ФМ " + fmt(A.fn)}</span>{dch(dn)}</TileSub></TileBody></Tile></Item>
+        <Item c="col-span-2 @min-[640px]/main:col-span-3"><Tile i={nx()} icon={ReceiptText} tone={miss ? "minus" : "plus"} glow={miss ? "minus" : "plus"}><TileLabel>Не пробито через ФМ</TileLabel><TileBody><TileValue count={miss} className={VAL} /><TileSub>{`нал ${fmt(Math.max(0, -dc))} · безнал ${fmt(Math.max(0, -dn))}`}</TileSub></TileBody></Tile></Item>
+        <Item c="col-span-2 @min-[640px]/main:col-span-3"><Tile i={nx()} icon={CalendarX2} tone={bad.length ? "warn" : "plus"} glow={bad.length ? "warn" : "plus"}><TileLabel>Дни с расхождением</TileLabel><TileBody><TileValue count={bad.length} className={VAL} /><TileSub>{bad.length ? "смотрите в таблице" : "всё сходится"}</TileSub></TileBody></Tile></Item>
+      </Bento>
+      <div className={SEC} style={{ "--rr": rh + "px" } as React.CSSProperties}>
+        <div className={cn("min-h-0 min-w-0 [&>*]:h-full", AT.full)}>
+          <Card i={nx()} title="По дням и точкам" action={<span className="flex items-center gap-1"><OnlySwitch on={!!F.only} set={F.setOnly} />{hint.btn}</span>}>
+            {hint.body}
+            <div className={SCROLL}>
+              <RowCards columns={ord(cols, "dt", phone)} rows={wide ? list : list.slice(pg.from, pg.to)} rowKey={(o) => o.d + "|" + o.p} rowClass={(o) => (o.st !== "ok" && o.st !== "off" ? "bg-minus-soft/40" : undefined)} empty={F.only ? "Расхождений нет" : "Продаж за период нет"} expand={(o) => <Det d={d} o={o} />} />
+            </div>
+            {!wide && pg.bar}
+            {list.length > 0 && <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-foreground/8 pt-2.5 text-[14px] font-semibold"><span>Итого по включённым модулям</span>
+              <span className="num flex flex-wrap gap-x-4"><span><span className="font-normal text-muted-foreground">Нал, разница </span>{sgn(dc)}</span><span><span className="font-normal text-muted-foreground">Безнал, разница </span>{sgn(dn)}</span></span></div>}
+          </Card>
+        </div>
       </div>
-      <Card i={nx()} title="По дням и точкам" note="нажмите строку">
-        <p className="text-[12.5px] text-muted-foreground">Касса: нал — «Наличные», безнал — терминал и QR. Перечисления на р/с в сверку не входят. Нажмите строку, чтобы увидеть продажи Кассы за день рядом с цифрами модуля. Точка перед датой — красная, если не пробито; оранжевая, если нет отчёта ФМ или в ФМ больше.</p>
-        <RowCards columns={ord(cols, "dt", phone)} rows={list.slice(pg.from, pg.to)} rowKey={(o) => o.d + "|" + o.p} rowClass={(o) => (o.st !== "ok" && o.st !== "off" ? "bg-minus-soft/40" : undefined)} empty={F.only ? "Расхождений нет" : "Продаж за период нет"} expand={(o) => <Det d={d} o={o} />}
-          footer={list.length ? <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-semibold"><span>Итого по включённым модулям</span>
-            <span className="num flex flex-wrap gap-x-4"><span><span className="font-normal text-muted-foreground">Нал, разница </span>{sgn(dc)}</span><span><span className="font-normal text-muted-foreground">Безнал, разница </span>{sgn(dn)}</span></span></div> : undefined} />
-        {pg.bar}
-      </Card>
-    </>
+    </div>
   );
 }
 
