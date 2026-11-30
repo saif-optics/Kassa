@@ -122,3 +122,13 @@ export async function listUsers(): Promise<UserRow[]> {
   const d = r.data || {};
   return (Array.isArray(d.users) ? d.users : Array.isArray(d.list) ? d.list : []) as UserRow[];
 }
+
+/** пароли сотрудников (только владелец): email → пароль; у кого не задавали через панель — записи нет */
+export async function ownerPasswords(): Promise<Record<string, string>> {
+  if (isDemo) return {};
+  const r = await client().rpc("owner_passwords");
+  if (r.error) throw new Error(r.error.code === "42501" ? "Только для владельца" : r.error.message || "Не удалось получить пароли");
+  const m: Record<string, string> = {};
+  for (const x of (Array.isArray(r.data) ? r.data : []) as { email: string; password: string }[]) if (x.email && x.password) m[x.email.toLowerCase()] = x.password;
+  return m;
+}

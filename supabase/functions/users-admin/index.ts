@@ -149,7 +149,9 @@ Deno.serve(async (req) => {
         await sb.auth.admin.deleteUser(cu.user.id);
         return fail(ie.message);
       }
-      return reply({ ok: true });
+      // пароль — в зашифрованное хранилище для владельца (secret_set сам пропускает владельца)
+      const { error: se } = await sb.rpc("secret_set", { p_email: email, p_pw: password });
+      return reply(se ? { ok: true, warn: "Пользователь создан, но пароль не сохранён для показа: " + se.message } : { ok: true });
     }
 
     if (action === "update") {
@@ -220,7 +222,8 @@ Deno.serve(async (req) => {
       if (!au) return fail("Пользователь не найден");
       const { error } = await sb.auth.admin.updateUserById(au.id, { password });
       if (error) throw error;
-      return reply({ ok: true });
+      const { error: se } = await sb.rpc("secret_set", { p_email: email, p_pw: password });
+      return reply(se ? { ok: true, warn: "Пароль изменён, но не сохранён для показа: " + se.message } : { ok: true });
     }
 
     if (action === "delete") {
@@ -237,7 +240,8 @@ Deno.serve(async (req) => {
       }
       const { error } = await sb.from("members").delete().eq("email", email);
       if (error) throw error;
-      return reply({ ok: true });
+      const { error: de } = await sb.rpc("secret_del", { p_email: email });
+      return reply(de ? { ok: true, warn: "Пользователь удалён, но сохранённый пароль не стёрт: " + de.message } : { ok: true });
     }
 
     return fail("Неизвестное действие");

@@ -1,8 +1,8 @@
 // Мини-раздел «Пользователи»: плитки, список по точкам, форма «Добавить пользователя» и «Статусы». Все действия — через функцию users-admin.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { KeyRound, LogIn, LogOut, Pencil, Plus, Power, ScanFace, Trash2, UserCheck, Users } from "lucide-react";
+import { Copy, Eye, EyeOff, KeyRound, LogIn, LogOut, Pencil, Plus, Power, ScanFace, Trash2, UserCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -20,12 +20,13 @@ import { HintCtx, Piece } from "@/features/analytics/Puzzle";
 import { useAttDay } from "@/features/att/hooks";
 import { shifts, todayStr } from "@/features/att/logic";
 import { Avatar, Dot, DotChip, IconBtn, usePointCol } from "./common";
-import { MIN_PASS, ROLES, ROLE_DESC, ROLE_ORDER, ROLE_VAR, call, can, genPass, groups, initials, listUsers, seen, timeOf, type Perms, type Role, type UserRow } from "./logic";
+import { MIN_PASS, ROLES, ROLE_DESC, ROLE_ORDER, ROLE_VAR, call, can, genPass, groups, initials, listUsers, ownerPasswords, seen, timeOf, type Perms, type Role, type UserRow } from "./logic";
 import { PassOnce, UserForm, emptyForm, formOf, type FormVals } from "./parts";
 
+const PWKEY = ["kassa-owner-pw"];
 const KEY = ["kassa-users"];
 // колонки строки: до 1100 px — без должности и телефона
-const COLS = "grid-cols-[minmax(0,1.6fr)_108px_150px_52px_204px] @min-[1100px]/main:grid-cols-[minmax(0,1.5fr)_112px_minmax(0,1fr)_140px_150px_52px_204px]";
+const COLS = "grid-cols-[minmax(0,1.6fr)_108px_150px_52px_246px] @min-[1100px]/main:grid-cols-[minmax(0,1.5fr)_112px_minmax(0,1fr)_140px_150px_52px_246px]";
 const WIDE_ONLY = "hidden @min-[1100px]/main:block";
 
 const bodyOf = (v: FormVals, limited?: boolean) => {
@@ -62,6 +63,7 @@ export function UsersTab({ search, wide, addOpen, setAddOpen, points }: { search
     if (r.error) { toast.error(r.error); return false; }
     const warn = r.data && typeof r.data.warn === "string" ? r.data.warn : "";
     if (warn) toast.warning(warn); else toast.success(ok);
+    if (action === "create" || action === "password" || action === "delete") qc.removeQueries({ queryKey: PWKEY });
     await qc.invalidateQueries({ queryKey: KEY });
     return true;
   };
@@ -226,13 +228,34 @@ function UserLine({ u, i, phone, me, busy, run, onEdit, onPass }: LineProps) {
   const c = can(u, me), on = u.active !== false, sn = seen(u.last_sign_in_at);
   const [ask, setAsk] = useState<"del" | "pw" | "kill" | null>(null);
   const qc = useQueryClient();
+  const [pw, setPw] = useState<string | null | undefined>(undefined), [pwBusy, setPwBusy] = useState(false), [pwErr, setPwErr] = useState("");
+  const [shown, setShown] = useState(false), shownTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const hidePw = () => { clearTimeout(shownTimer.current); setShown(false); setPw(undefined); setPwErr(""); };
+  useEffect(() => () => clearTimeout(shownTimer.current), []);
   const mine = u.email.toLowerCase() === me.email.toLowerCase();
   // выйти везде: чужого — только если сервер разрешит (ops), себя — всегда
   const canKill = c.ops || mine;
   const rc = ROLE_VAR[u.role] || "var(--chart-5)";
   const name = u.label || u.email.split("@")[0];
   const toggle = (v: boolean) => { void run("update", { email: u.email, active: v }, v ? "Пользователь включён" : "Пользователь выключен"); };
-  const newPass = async () => { const pw = genPass(12); if (pw.length >= MIN_PASS && await run("password", { email: u.email, password: pw }, "Пароль изменён")) { onPass(pw); setAsk(null); } };
+  const newPass = async () => { hidePw(); const pw = genPass(12); if (pw.length >= MIN_PASS && await run("password", { email: u.email, password: pw }, "Пароль изменён")) { onPass(pw); setAsk(null); } };
+  /** глазок: пароли запрашиваются заново при каждом показе (без кэша), пароль виден 30 секунд */
+  const peek = async () => {
+    if (shown) { hidePw(); return; }
+    setPwBusy(true); setPwErr("");
+    try {
+      const all = await qc.fetchQuery({ queryKey: PWKEY, queryFn: ownerPasswords, staleTime: 0, gcTime: 0 });
+      setPw(all[u.email.toLowerCase()] ?? null); setShown(true);
+      clearTimeout(shownTimer.current); shownTimer.current = setTimeout(hidePw, 30_000);
+    } catch (e) { setPwErr(e instanceof Error && e.message ? e.message : "Не удалось получить пароль"); }
+    setPwBusy(false);
+  };
+  const copyPw = async () => {
+    if (!pw) return;
+    try { await navigator.clipboard.writeText(pw); toast.success("Скопировано"); return; } catch { /* запасной путь */ }
+    const el = document.getElementById(`pw-${u.email}`);
+    if (el) { const r = document.createRange(); r.selectNodeContents(el); const sel = window.getSelection(); sel?.removeAllRanges(); sel?.addRange(r); toast.message("Пароль выделен, нажмите Ctrl+C"); }
+  };
   const kill = async () => {
     if (mine) {
       if (isDemo) { toast.success("Демо: вы вышли бы на всех устройствах"); setAsk(null); return; }
@@ -246,10 +269,11 @@ function UserLine({ u, i, phone, me, busy, run, onEdit, onPass }: LineProps) {
   };
   const sw = <Switch tap checked={on} disabled={!c.ops || busy} onCheckedChange={toggle} aria-label={`Включён: ${name}`} />;
   const btns = (
-    <div className={cn("flex items-center gap-1.5", phone ? "grid grid-cols-5" : "justify-end")}>
+    <div className={cn("flex items-center gap-1.5", phone ? "grid grid-cols-6" : "justify-end")}>
       {c.edit && <IconBtn icon={Pencil} label="Изменить" onClick={() => onEdit(u)} className={phone ? "!w-full" : ""} />}
       {canKill && <IconBtn icon={LogOut} label="Выйти на всех устройствах" disabled={busy} onClick={() => setAsk("kill")} className={phone ? "!w-full" : ""} />}
       {c.ops && <>
+        {me.role === "owner" && <IconBtn icon={shown ? EyeOff : Eye} label={shown ? "Скрыть пароль" : "Показать пароль"} disabled={pwBusy} onClick={() => void peek()} className={phone ? "!w-full" : ""} />}
         <IconBtn icon={KeyRound} label="Новый пароль" color="var(--warn)" disabled={busy} onClick={() => setAsk("pw")} className={phone ? "!w-full" : ""} />
         <IconBtn icon={Power} label={on ? "Выключить" : "Включить"} disabled={busy} onClick={() => toggle(!on)} className={phone ? "!w-full" : ""} />
         <IconBtn icon={Trash2} label="Удалить" color="var(--minus)" disabled={busy} onClick={() => setAsk("del")} className={phone ? "!w-full" : ""} />
@@ -270,6 +294,15 @@ function UserLine({ u, i, phone, me, busy, run, onEdit, onPass }: LineProps) {
       )}
     </AnimatePresence>
   );
+  const reveal = (shown || pwErr) && (
+    <div className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center">
+      {pwErr ? <span className="text-[13px] font-medium text-minus sm:flex-1">{pwErr}</span>
+        : pw ? <>
+          <code id={`pw-${u.email}`} className="select-all rounded-xl bg-muted px-3 py-2 font-mono text-[17px] font-bold tracking-wide break-all sm:flex-1">{pw}</code>
+          <Button type="button" size="sm" variant="outline" className="max-sm:w-full" onClick={() => void copyPw()}><Copy className="size-4" />Скопировать</Button>
+        </> : <span className="text-[13px] text-muted-foreground sm:flex-1">пароль не сохранён, нажмите «Новый пароль»</span>}
+    </div>
+  );
   const role = <DotChip color={rc} className="w-fit">{ROLES[u.role] || u.role}</DotChip>;
   const lastTxt = <span className={cn("flex items-center gap-1.5 whitespace-nowrap", sn.online ? "text-foreground" : "text-muted-foreground")} title={sn.online ? "в сети" : undefined}><Dot color={sn.online ? "var(--plus)" : "var(--chart-5)"} className={cn("size-[7px]", sn.online && "shadow-[0_0_0_3px_color-mix(in_srgb,var(--plus)_25%,transparent)]")} />{sn.text}</span>;
 
@@ -286,6 +319,7 @@ function UserLine({ u, i, phone, me, busy, run, onEdit, onPass }: LineProps) {
           {sw}
         </div>
         <div className={cn(!on && "opacity-80")}>{btns}</div>
+        {reveal}
         {confirm}
       </motion.div>
     );
@@ -304,7 +338,7 @@ function UserLine({ u, i, phone, me, busy, run, onEdit, onPass }: LineProps) {
         <div>{sw}</div>
         {btns}
       </div>
-      <div className="px-2">{confirm}</div>
+      <div className="px-2">{reveal}{confirm}</div>
     </motion.div>
   );
 }
