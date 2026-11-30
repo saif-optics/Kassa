@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "web/src/App.tsx": {
-    "mtime": 1795898596.7802699,
-    "seen": 1795902476.1986916,
-    "ast_hash": "9cd97fbd6cc34a6e6a4c14690b13f38e",
+    "mtime": 1796013708.2711613,
+    "seen": 1796013837.807472,
+    "ast_hash": "0f98f0a5eaf5936e584682099ca18252",
     "semantic_hash": ""
   },
   "web/src/components/Card.tsx": {
@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "web/src/components/ui/switch.tsx": {
-    "mtime": 1795714985.0971453,
-    "seen": 1795715731.0886745,
-    "ast_hash": "a2c7e5fc4871e3ee3d3dd6effc40a518",
+    "mtime": 1796011506.100407,
+    "seen": 1796013655.0487707,
+    "ast_hash": "fe4c42b2cce9fa1b11ef7e72fdc47301",
     "semantic_hash": ""
   },
   "web/src/components/ui/table.tsx": {
@@ -828,9 +828,9 @@
     "semantic_hash": ""
   },
   "web/src/features/users/parts.tsx": {
-    "mtime": 1795815479.1763427,
-    "seen": 1795816233.9614766,
-    "ast_hash": "42d3a22abdf4a40778a0f2428f178a28",
+    "mtime": 1796011038.0607626,
+    "seen": 1796013655.0697865,
+    "ast_hash": "eb4965733dc3591fbc57d39565681d5a",
     "semantic_hash": ""
   },
   "web/src/lib/access.ts": {
@@ -864,9 +864,9 @@
     "semantic_hash": ""
   },
   "web/src/lib/source.ts": {
-    "mtime": 1795898833.4744442,
-    "seen": 1795902476.225617,
-    "ast_hash": "cd2b61bfdaaae7a82fcce81a804ea764",
+    "mtime": 1796013698.252241,
+    "seen": 1796013837.83564,
+    "ast_hash": "1fbea2a57e2bba545cea413ff7dffd90",
     "semantic_hash": ""
   },
   "web/src/lib/types.ts": {
@@ -894,9 +894,9 @@
     "semantic_hash": ""
   },
   "web/src/main.tsx": {
-    "mtime": 1795714985.2091968,
-    "seen": 1795715731.1011875,
-    "ast_hash": "7d8064ab5c77a838978aea5e233987ab",
+    "mtime": 1796011613.7785368,
+    "seen": 1796013655.0707853,
+    "ast_hash": "3bd083ab54a88994eba6a1759791ee15",
     "semantic_hash": ""
   },
   "web/src/vite-env.d.ts": {
@@ -924,9 +924,9 @@
     "semantic_hash": ""
   },
   "web/vite.config.ts": {
-    "mtime": 1795815325.9007504,
-    "seen": 1795816233.9645095,
-    "ast_hash": "b966892a714593fd2b74af3aade30946",
+    "mtime": 1796010463.8765457,
+    "seen": 1796013655.0717857,
+    "ast_hash": "60331cb93efd6072758fbbb0e718e1c3",
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-11-24-new-design-home-design.md": {
@@ -1164,9 +1164,9 @@
     "semantic_hash": ""
   },
   "web/src/features/att/Kiosks.tsx": {
-    "mtime": 1795815942.518183,
-    "seen": 1795816233.948461,
-    "ast_hash": "72b723d5f92beb5020a07ee88f5df812",
+    "mtime": 1796012390.4897206,
+    "seen": 1796013655.0537698,
+    "ast_hash": "72711c330d6b5c6c2ef070dbfb7d89f3",
     "semantic_hash": ""
   },
   "web/src/features/att/Memo.tsx": {
@@ -1212,15 +1212,15 @@
     "semantic_hash": ""
   },
   "web/src/features/users/UsersTab.tsx": {
-    "mtime": 1795899745.9236755,
-    "seen": 1795902476.2241075,
-    "ast_hash": "1888e5377646b17d00f0dfed9bfed002",
+    "mtime": 1796013698.252241,
+    "seen": 1796013837.83464,
+    "ast_hash": "cf53aebf1c98f844b66008e9570fc523",
     "semantic_hash": ""
   },
   "web/src/features/users/common.tsx": {
-    "mtime": 1795815427.912565,
-    "seen": 1795816233.9614766,
-    "ast_hash": "a70fdefb676f138f51ad0e50e84d5476",
+    "mtime": 1796011038.0437722,
+    "seen": 1796013655.0697865,
+    "ast_hash": "94a713eddb2bead9a565bdf4e24ba882",
     "semantic_hash": ""
   },
   "web/src/features/tasks/CalendarView.tsx": {
@@ -1347,6 +1347,12 @@
     "mtime": 1793868356.3203619,
     "seen": 1795909274.7202013,
     "ast_hash": "e7e239e02250541f3939a95397dd722f",
+    "semantic_hash": ""
+  },
+  "web/src/lib/sections.tsx": {
+    "mtime": 1796013698.252241,
+    "seen": 1796013837.83564,
+    "ast_hash": "029a7caa74bc80af0b902892bdd6ad90",
     "semantic_hash": ""
   }
 }

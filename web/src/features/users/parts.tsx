@@ -124,7 +124,7 @@ export function UserForm({ mode, init, points, me, limited, busy, submitLabel, o
               {PERMS.map(([k, t]) => (
                 <label key={k} className="flex cursor-pointer items-center justify-between gap-3 text-[13.5px] leading-snug">
                   <span className="min-w-0">{t}</span>
-                  <Switch size="sm" checked={!!v.perms[k]} onCheckedChange={(on) => set("perms", { ...v.perms, [k]: on })} aria-label={t} />
+                  <Switch tap size="sm" checked={!!v.perms[k]} onCheckedChange={(on) => set("perms", { ...v.perms, [k]: on })} aria-label={t} />
                 </label>
               ))}
             </div>

@@ -154,4 +154,13 @@ export async function bzSelect<T = Record<string, unknown>>(table: string, build
 export async function getSession(): Promise<Session | null> { if (isDemo) return { user: { email: "demo@saif-optics" } } as unknown as Session; return (await client().auth.getSession()).data.session; }
 export async function signIn(email: string, password: string) { const { error } = await client().auth.signInWithPassword({ email, password }); if (error) throw error; }
 export async function signOut() { if (!isDemo) await client().auth.signOut(); }
+/** выйти на всех устройствах, включая это (после — обычный выход на экран входа); в демо ничего не делает */
+export async function signOutEverywhere() { if (isDemo) return; const { error } = await client().auth.signOut({ scope: "global" }); if (error) throw error; }
+/** погасить все сеансы чужой учётной записи (RPC admin_kill_sessions, права проверяет сервер); возвращает число сеансов, в демо — 1 */
+export async function killSessions(email: string): Promise<number> {
+  if (isDemo) return 1;
+  const { data, error } = await client().rpc("admin_kill_sessions", { p_email: email });
+  if (error) throw new Error(error.message);
+  return Number(data) || 0;
+}
 export function onAuth(cb: (s: Session | null) => void) { if (isDemo) return () => {}; const { data } = client().auth.onAuthStateChange((_e, s) => cb(s)); return () => data.subscription.unsubscribe(); }

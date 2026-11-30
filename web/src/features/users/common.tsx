@@ -45,7 +45,7 @@ export const IconBtn = forwardRef<HTMLButtonElement, IconBtnProps>(function Icon
   return (
     <Tooltip><TooltipTrigger asChild>
       <button ref={ref} type="button" aria-label={label} disabled={disabled} onClick={onClick}
-        className={cn("grid shrink-0 place-items-center rounded-xl border border-border/60 bg-muted/70 text-muted-foreground outline-none transition-[background-color,color,transform] hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-95 disabled:pointer-events-none disabled:opacity-40", className)}
+        className={cn("grid shrink-0 place-items-center max-sm:min-h-10 max-sm:min-w-10 rounded-xl border border-border/60 bg-muted/70 text-muted-foreground outline-none transition-[background-color,color,transform] hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-95 disabled:pointer-events-none disabled:opacity-40", className)}
         style={{ width: size, height: size, ...(color ? { color, background: mix(color, 13), borderColor: mix(color, 22) } : {}) }}>
         <Icon className="size-[17px]" strokeWidth={1.9} />
       </button>

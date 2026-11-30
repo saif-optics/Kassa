@@ -48,8 +48,8 @@ export function Kiosks() {
       <Card i={1} title="Новая точка">
         <form onSubmit={add} noValidate className="flex flex-col gap-2.5">
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Input value={name} onChange={(e) => { setName(e.target.value); setErr(""); }} placeholder="Название точки" autoComplete="off" aria-invalid={!!err} className="min-w-0 flex-1" aria-label="Название точки" />
-            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Начало работы" className="num sm:w-32" />
+            <Input value={name} onChange={(e) => { setName(e.target.value); setErr(""); }} placeholder="Название точки" autoComplete="off" aria-invalid={!!err} className="min-w-0 sm:flex-1 max-sm:h-10!" aria-label="Название точки" />
+            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Начало работы" className="num max-sm:h-10! sm:w-32" />
             <Button type="submit" size="lg" disabled={busy}><Plus />Добавить точку</Button>
           </div>
           <AnimatePresence initial={false}>{err && <motion.p key="e" role="alert" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: DUR.fast, ease: EASE.out }} className="overflow-hidden text-[12.5px] text-minus">{err}</motion.p>}</AnimatePresence>
@@ -71,7 +71,7 @@ function PointRow({ p, i, color, busy, act }: { p: AttPoint; i: number; color: s
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
         <div className="flex min-w-[170px] items-center gap-3"><Avatar text={initials(p.point)} color={color} /><span className="font-bold">{p.point}</span></div>
         <label className="flex items-center gap-2 text-[13px] text-muted-foreground">Начало работы
-          <Input type="time" value={t} onChange={(e) => setT(e.target.value)} onBlur={commit} aria-label={`Начало работы: ${p.point}`} className="num h-9 w-32 text-foreground" /></label>
+          <Input type="time" value={t} onChange={(e) => setT(e.target.value)} onBlur={commit} aria-label={`Начало работы: ${p.point}`} className="num h-9 max-sm:h-10! w-32 text-foreground" /></label>
         <div className="flex min-w-0 items-center gap-1.5 text-[13px]"><span className="text-muted-foreground">Код</span>
           <code className="num rounded-lg bg-muted px-2 py-1 font-semibold tracking-wider">{show ? p.code : "••••••••"}</code>
           <IconBtn icon={show ? EyeOff : Eye} label={show ? "Скрыть код" : "Показать код"} size={32} onClick={() => setShow((s) => !s)} /></div>

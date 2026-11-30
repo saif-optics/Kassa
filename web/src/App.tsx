@@ -1,6 +1,6 @@
 // Новая версия Кассы: вход, оболочка (панель разделов, верхняя строка, тема) и раздел «Платежи».
 // Остальные разделы пока открываются на рабочем сайте — переносим по одному.
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { QueryClient, QueryClientProvider, useIsFetching, useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
@@ -18,28 +18,22 @@ import { NAV } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { getSession, isDemo, onAuth, signOut } from "@/lib/source";
 import { AccessProvider, canTab, loadAccess, ROLE_LABEL, useAccess } from "@/lib/access";
-import { TasksPage } from "@/features/tasks/TasksPage";
-import { UsersPage } from "@/features/users/UsersPage";
 import { useData } from "@/lib/useData";
-import { Login } from "@/components/Login";
 import { Splash } from "@/components/Splash";
 import { useIsPhone } from "@/lib/useMedia";
-import { PayPage } from "@/features/pay/PayPage";
-import { KassaPage } from "@/features/kassa/KassaPage";
-import { HomePage } from "@/features/home/HomePage";
-import { PlanPage } from "@/features/plan/PlanPage";
-import { SalesPage } from "@/features/sales/SalesPage";
-import { AnalyticsPage } from "@/features/analytics/AnalyticsPage";
-import { LensPage } from "@/features/lens/LensPage";
-import { ReportPage } from "@/features/report/ReportPage";
-import { ReconPage } from "@/features/recon/ReconPage";
-import { KitDemo } from "@/features/home/KitDemo";
-import { StockPage } from "@/features/stock/StockPage";
-import type { Data } from "@/lib/types";
+import { Section, SectionBoundary, SectionSkeleton, prefetch, prefetchIdle } from "@/lib/sections";
+// экран входа — в основной части: без него вышедший пользователь не войдёт, и он не должен зависеть от догрузки отдельного файла
+import { Login } from "@/components/Login";
 
 // витрина общих компонентов — только в демо-режиме: ?demo#kit
 const KIT = () => isDemo && location.hash === "#kit";
-const PAGES: Record<string, (p: { d: Data }) => React.ReactNode> = { home: HomePage, kassa: KassaPage, report: ReportPage, pay: PayPage, sales: SalesPage, recon: ReconPage, analytics: AnalyticsPage, plan: PlanPage, lens: LensPage, batch: StockPage, tasks: TasksPage, users: UsersPage };
+
+// часть текущего раздела просим сразу при загрузке сайта — параллельно со входом и данными
+{
+  // только если вход уже был (сессия в хранилище) или демо: экрану входа часть раздела не нужна
+  let had = isDemo; try { had ||= Object.keys(localStorage).some((k) => k === "kassa-web-auth" || /^sb-.+-auth-token$/.test(k)); } catch { /* нет хранилища */ }
+  const h = hashTab() || "home"; if (had && h !== "kit") void prefetch(h);
+}
 
 const qc = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } } });
 
@@ -113,13 +107,17 @@ function Shell({ email }: { email: string }) {
   const sb = useSidebar(), phone = useIsPhone();
   const [more, setMore] = useState(false);
   const sideRef = useRef<HTMLElement>(null), botRef = useRef<HTMLElement>(null);
+  // части остальных разделов — по очереди в простое, когда данные уже показаны; наведение на пункт меню — сразу
+  const ids = nav.map((n) => n.id).join(), ready = !!q.data;
+  useEffect(() => { if (!ready) return; const rest = ids.split(",").filter((x) => x && x !== tab); return prefetchIdle([tab, ...rest]); }, [ids, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const warm = (e: React.SyntheticEvent) => { const k = (e.target as HTMLElement).closest?.("[data-key]")?.getAttribute("data-key"); if (k) void prefetch(k); };
   const MAIN = nav.length <= 5 ? nav : nav.slice(0, 4), REST = nav.slice(MAIN.length);
   const inMain = MAIN.some((n) => n.id === tab), botKey = inMain ? tab : "more";
   const role = access.role === "owner" || access.role === "admin" ? "" : ROLE_LABEL[access.role] + (access.point ? " · " + access.point : "");
   return (
     <div className="min-h-[calc(100dvh/var(--ui-z))]">
       {/* панель разделов: на телефоне — снизу, равные колонки */}
-      <nav ref={botRef} aria-label="Разделы" style={{ gridTemplateColumns: `repeat(${MAIN.length + (REST.length ? 1 : 0)}, minmax(0, 1fr))` }} className="glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 grid rounded-[30px] p-1.5 sm:hidden">
+      <nav ref={botRef} onPointerDown={warm} onFocus={warm} aria-label="Разделы" style={{ gridTemplateColumns: `repeat(${MAIN.length + (REST.length ? 1 : 0)}, minmax(0, 1fr))` }} className="glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 grid rounded-[30px] p-1.5 sm:hidden">
         <FlowPill containerRef={botRef} activeKey={botKey} axis="x" className="inset-y-1.5" />
         {MAIN.map((n) => (
           <button key={n.id} type="button" data-key={n.id} aria-current={n.id === tab ? "page" : undefined} onClick={() => go(n.id)}
@@ -135,9 +133,9 @@ function Shell({ email }: { email: string }) {
       <Sheet open={more} onOpenChange={setMore}>
         <SheetContent side="bottom" showCloseButton={false} className="max-h-[calc(85dvh/var(--ui-z))] overflow-y-auto rounded-t-[28px] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:hidden">
           <SheetTitle className="sr-only">Разделы</SheetTitle>
-          <div className="grid gap-1">
+          <div className="grid gap-1" onPointerDown={warm}>
             {REST.map((n) => (
-              <button key={n.id} type="button" aria-current={n.id === tab ? "page" : undefined} onClick={() => { go(n.id); setMore(false); }}
+              <button key={n.id} type="button" data-key={n.id} aria-current={n.id === tab ? "page" : undefined} onClick={() => { go(n.id); setMore(false); }}
                 className={cn("flex h-12 items-center gap-3 rounded-full px-4 text-left text-[15px] font-medium", n.id === tab ? "bg-primary/12 text-primary" : "text-foreground hover:bg-muted")}>
                 <n.icon className="size-5" strokeWidth={1.8} />{n.label}
               </button>
@@ -154,7 +152,7 @@ function Shell({ email }: { email: string }) {
         <div className="mb-3 flex h-11 items-center gap-3 px-3">
           <Brand compact={sb.min} />
         </div>
-        <nav ref={sideRef} className="relative mx-3 flex flex-1 flex-col gap-1">
+        <nav ref={sideRef} onPointerOver={warm} onFocus={warm} className="relative mx-3 flex flex-1 flex-col gap-1">
           <FlowPill containerRef={sideRef} activeKey={tab} axis="y" />
           {nav.map((n) => <SideBtn key={n.id} k={n.id} min={sb.min} label={n.label} icon={n.icon} on={n.id === tab} current={n.id === tab} onClick={() => go(n.id)} />)}
         </nav>
@@ -183,7 +181,7 @@ function Shell({ email }: { email: string }) {
         ) : q.error ? (
           <motion.p key="err" className="glass rounded-3xl p-6 text-minus">Не удалось загрузить данные: {String((q.error as Error).message || q.error)}</motion.p>
         ) : q.data ? (
-          <motion.div key={tab} {...fade}>{KIT() ? <KitDemo /> : (() => { const P = PAGES[tab] || HomePage; return <P d={q.data} />; })()}</motion.div>
+          <motion.div key={tab} {...fade}><SectionBoundary key={tab}><Suspense fallback={<SectionSkeleton />}><Section id={KIT() ? "kit" : tab} d={q.data} /></Suspense></SectionBoundary></motion.div>
         ) : (
           <Skeleton className="h-96 rounded-3xl" />
         )}
@@ -217,12 +215,21 @@ function Gate({ email }: { email: string }) {
 // экран загрузки: готов, когда известна сессия и (если вошли) загружены права и данные
 function SplashHost({ session }: { session: Session | null | undefined }) {
   useIsFetching(); // перерисовка при смене состояния запросов
+  const [chunk, setChunk] = useState(false); // часть открытого раздела тоже должна быть загружена — иначе под заставкой был бы скелет
+  useEffect(() => { if (session) void prefetch(hashTab() || "home").then(() => setChunk(true)); }, [!!session]); // eslint-disable-line react-hooks/exhaustive-deps
   let ready = session !== undefined;
   if (session) {
     const acc = qc.getQueryState(["kassa-access", session.user.email || ""]);
     if (!acc || acc.status === "pending") ready = false;
     else if (acc.data) { const dt = qc.getQueryState(["kassa-data"]); ready = !!dt && dt.status !== "pending"; }
   }
+  ready = ready && (session ? chunk : true);
+  // фоновое фото (≈600 КБ) — только когда сайт уже готов: на медленной сети оно иначе отнимает канал у кода раздела; под заставкой (≥1,8 с) успевает проявиться
+  useEffect(() => {
+    if (!ready) return;
+    const on = () => document.documentElement.classList.add("bg-on"), im = new Image(); // класс — когда фото уже в кэше, и оно проявляется плавно (index.css)
+    im.onload = im.onerror = on; im.src = document.documentElement.classList.contains("dark") ? "./bg-night.webp" : "./bg-day.webp";
+  }, [ready]);
   return <Splash ready={ready} />;
 }
 

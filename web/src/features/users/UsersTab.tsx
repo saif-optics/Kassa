@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { KeyRound, LogIn, Pencil, Plus, Power, ScanFace, Trash2, UserCheck, Users } from "lucide-react";
+import { KeyRound, LogIn, LogOut, Pencil, Plus, Power, ScanFace, Trash2, UserCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -12,7 +12,7 @@ import { Fold } from "@/components/Fold";
 import { Segments } from "@/components/Segments";
 import { Chip, Tile, TileLabel, TileSub, TileValue } from "@/components/Tile";
 import { DUR, EASE, land } from "@/lib/motion";
-import { getSession } from "@/lib/source";
+import { getSession, isDemo, killSessions, signOutEverywhere } from "@/lib/source";
 import { useIsPhone, useNarrowMain } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
 import { pl } from "@/features/pay/logic";
@@ -25,7 +25,7 @@ import { PassOnce, UserForm, emptyForm, formOf, type FormVals } from "./parts";
 
 const KEY = ["kassa-users"];
 // колонки строки: до 1100 px — без должности и телефона
-const COLS = "grid-cols-[minmax(0,1.6fr)_108px_150px_52px_164px] @min-[1100px]/main:grid-cols-[minmax(0,1.5fr)_112px_minmax(0,1fr)_140px_150px_52px_164px]";
+const COLS = "grid-cols-[minmax(0,1.6fr)_108px_150px_52px_204px] @min-[1100px]/main:grid-cols-[minmax(0,1.5fr)_112px_minmax(0,1fr)_140px_150px_52px_204px]";
 const WIDE_ONLY = "hidden @min-[1100px]/main:block";
 
 const bodyOf = (v: FormVals, limited?: boolean) => {
@@ -224,15 +224,31 @@ type LineProps = { u: UserRow; i: number; phone?: boolean; me: Me; busy: boolean
 /** строка пользователя (таблица или карточка); удаление и новый пароль — с подтверждением под строкой */
 function UserLine({ u, i, phone, me, busy, run, onEdit, onPass }: LineProps) {
   const c = can(u, me), on = u.active !== false, sn = seen(u.last_sign_in_at);
-  const [ask, setAsk] = useState<"del" | "pw" | null>(null);
+  const [ask, setAsk] = useState<"del" | "pw" | "kill" | null>(null);
+  const qc = useQueryClient();
+  const mine = u.email.toLowerCase() === me.email.toLowerCase();
+  // выйти везде: чужого — только если сервер разрешит (ops), себя — всегда
+  const canKill = c.ops || mine;
   const rc = ROLE_VAR[u.role] || "var(--chart-5)";
   const name = u.label || u.email.split("@")[0];
   const toggle = (v: boolean) => { void run("update", { email: u.email, active: v }, v ? "Пользователь включён" : "Пользователь выключен"); };
   const newPass = async () => { const pw = genPass(12); if (pw.length >= MIN_PASS && await run("password", { email: u.email, password: pw }, "Пароль изменён")) { onPass(pw); setAsk(null); } };
-  const sw = <Switch checked={on} disabled={!c.ops || busy} onCheckedChange={toggle} aria-label={`Включён: ${name}`} />;
+  const kill = async () => {
+    if (mine) {
+      if (isDemo) { toast.success("Демо: вы вышли бы на всех устройствах"); setAsk(null); return; }
+      try { await signOutEverywhere(); qc.clear(); }
+      catch (e) { toast.error(e instanceof Error && e.message ? e.message : "Не удалось выйти. Проверьте интернет и повторите."); }
+      return;
+    }
+    if (busy) return;
+    try { const n = await killSessions(u.email); toast.success(n > 0 ? `Завершено сеансов: ${n}` : "Активных сеансов нет"); setAsk(null); }
+    catch (e) { toast.error(e instanceof Error && e.message ? e.message : "Не удалось завершить сеансы"); }
+  };
+  const sw = <Switch tap checked={on} disabled={!c.ops || busy} onCheckedChange={toggle} aria-label={`Включён: ${name}`} />;
   const btns = (
-    <div className={cn("flex items-center gap-1.5", phone ? "grid grid-cols-4" : "justify-end")}>
+    <div className={cn("flex items-center gap-1.5", phone ? "grid grid-cols-5" : "justify-end")}>
       {c.edit && <IconBtn icon={Pencil} label="Изменить" onClick={() => onEdit(u)} className={phone ? "!w-full" : ""} />}
+      {canKill && <IconBtn icon={LogOut} label="Выйти на всех устройствах" disabled={busy} onClick={() => setAsk("kill")} className={phone ? "!w-full" : ""} />}
       {c.ops && <>
         <IconBtn icon={KeyRound} label="Новый пароль" color="var(--warn)" disabled={busy} onClick={() => setAsk("pw")} className={phone ? "!w-full" : ""} />
         <IconBtn icon={Power} label={on ? "Выключить" : "Включить"} disabled={busy} onClick={() => toggle(!on)} className={phone ? "!w-full" : ""} />
@@ -245,8 +261,9 @@ function UserLine({ u, i, phone, me, busy, run, onEdit, onPass }: LineProps) {
       {ask && (
         <motion.div key="ask" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: DUR.base, ease: EASE.out }} className="overflow-hidden">
           <div className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center">
-            <span className="text-[13px] font-medium text-minus sm:flex-1">{ask === "del" ? `Удалить «${name}» насовсем?` : "Сменить пароль? Старый перестанет работать."}</span>
-            <Button type="button" size="sm" variant={ask === "del" ? "destructive" : "default"} disabled={busy} className="max-sm:w-full" onClick={() => { if (ask === "del") void run("delete", { email: u.email }, "Удалено"); else void newPass(); }}>{ask === "del" ? "Да, удалить" : "Да, сменить"}</Button>
+            <span className="text-[13px] font-medium text-minus sm:flex-1">{ask === "del" ? `Удалить «${name}» насовсем?` : ask === "kill" ? (mine ? "Выйти на всех устройствах, включая это?" : `Завершить все сеансы ${name}? Ему придётся войти заново.`) : "Сменить пароль? Старый перестанет работать."}
+              {ask === "kill" && <span className="mt-0.5 block text-[12px] font-normal text-muted-foreground">Сеансы гасятся сразу, но уже открытая страница может работать до обновления токена — не дольше часа.</span>}</span>
+            <Button type="button" size="sm" variant={ask === "del" ? "destructive" : "default"} disabled={busy} className="max-sm:w-full" onClick={() => { if (ask === "del") void run("delete", { email: u.email }, "Удалено"); else if (ask === "kill") void kill(); else void newPass(); }}>{ask === "del" ? "Да, удалить" : ask === "kill" ? "Да, выйти" : "Да, сменить"}</Button>
             <Button type="button" size="sm" variant="ghost" className="max-sm:w-full" onClick={() => setAsk(null)}>Отмена</Button>
           </div>
         </motion.div>

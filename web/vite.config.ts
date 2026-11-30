@@ -27,5 +27,20 @@ const smena = (): Plugin => ({
 export default defineConfig({
   base: "./",
   plugins: [react(), tailwindcss(), smena()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // разделы — отдельные части (React.lazy в lib/sections.tsx); тяжёлые библиотеки — своими файлами, чтобы раздел без графиков их не тянул
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /node_modules[\/](react|react-dom|scheduler)[\/]/, priority: 30, includeDependenciesRecursively: false },
+            { name: "charts", test: /node_modules[\/](recharts|d3-[^\/]+|victory-vendor|@reduxjs|react-redux|redux[^\/]*|immer|reselect|decimal.js-light|es-toolkit|eventemitter3|internmap|tiny-invariant)[\/]/, priority: 20, includeDependenciesRecursively: false },
+            { name: "icons", test: /node_modules[\/]lucide-react[\/]/, priority: 5, includeDependenciesRecursively: false },
+            { name: "supabase", test: /node_modules[\/]@supabase[\/]/, priority: 10, includeDependenciesRecursively: false },
+          ],
+        },
+      },
+    },
+  },
   resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
 });
