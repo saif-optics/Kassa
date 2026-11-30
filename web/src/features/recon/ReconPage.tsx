@@ -23,6 +23,7 @@ import { Field, FIELD, saveBook, usePaging } from "../report/ui";
 import { Blk, VAL, VAL_HERO } from "../report/blocks";
 import { pointColor } from "../analytics/base";
 import { BillzPanel } from "./BillzPanel";
+import { StockPanel } from "./StockPanel";
 import { Controls, useFilters, type Filters } from "./Controls";
 import { FmRecon, fmRcExport } from "./FmRecon";
 import { AT, NOTE, Dot, OnlySwitch, SCROLL, SEC, dash, mln, ord, useHint, useRowH, useWide } from "./parts";
@@ -63,6 +64,7 @@ export function ReconPage({ d }: { d: Data }) {
       {view === "fm" ? <FmRecon d={d} F={fm} /> : <>
         <BzRecon d={d} F={bz} busy={busy} refresh={refresh} />
         <BillzPanel d={d} i={7} />
+        <StockPanel d={d} i={8} />
       </>}
     </div>
   );

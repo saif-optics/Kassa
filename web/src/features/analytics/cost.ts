@@ -6,12 +6,12 @@ import { normS, reEsc } from "./util";
 export interface S extends Sale {
   cat?: string; product?: string; qty?: number; price?: number; check?: string | number;
   lens?: { type?: string; index?: string; coat?: string; brand?: string } | null;
-  cost?: number; batchKey?: string; batchId?: string;
+  cost?: number; batchKey?: string; batchId?: string; sku?: string;
 }
 /** позиция склада или партии */
 export interface BItem { k?: string; m?: string; n?: string; s?: string; g?: string; c?: string; col?: string; pt?: string; q: number; p?: number; cp?: number; note?: string }
 export interface Batch { id: string; name?: string; date?: string; file?: string; createdAt?: number; items?: BItem[] }
-export interface StockPart { id: string; part?: number; parts?: number; file?: string; date?: string; uploadedAt?: number; total?: number; items?: BItem[]; soldFrom?: string; src?: Record<string, string> }
+export interface StockPart { id: string; part?: number; parts?: number; file?: string; date?: string; uploadedAt?: number; total?: number; items?: BItem[]; soldFrom?: string; soldFromPt?: Record<string, string>; src?: Record<string, string> }
 export interface LensRuleCfg { k: string; re: string; pair?: number | null; src?: string }
 export interface LensCfg { rules?: LensRuleCfg[]; bands?: { k: string; pair: number; max?: number | null }[]; sergeli?: string; updatedAt?: number }
 export interface ItemRule { cat: string; name: string; cost?: number; ratio?: number; pack?: { from: number; cost: number }; month?: string }

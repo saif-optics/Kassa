@@ -3,6 +3,7 @@
 import { NODET, unitPrice, type BItem, type Ctx, type S } from "../analytics/cost";
 import { filtered, type Card, type Flt } from "../analytics/base";
 import { dShort, fmt, fmtM, normS, pctF, sum } from "../analytics/util";
+import { RECON_PTS, allRecon, ovOf, ptFrom } from "./pointRecon";
 
 // ---------- маржа ----------
 export interface MGroup { k: string; rev: number; revC: number; cogs: number; n: number; u: number; uC: number; cp?: number; gp: number; mg: number | null; cov: number }
@@ -31,13 +32,15 @@ export const PLACE_ORDER = ["Склад", "Премиум", "Яшнабад", "�
 export const placesOf = (items: BItem[]) => [...new Set(items.map((i) => i.pt || "Без места"))].sort((a, b) => (PLACE_ORDER.indexOf(a) + 1 || 99) - (PLACE_ORDER.indexOf(b) + 1 || 99));
 export function stockSold(c: Ctx) {
   const meta = c.stockMeta, m = new Map<BItem, number>(); if (!meta) return m;
-  const from = meta.soldFrom || meta.date;
-  c.sales.forEach((s) => { if (from && s.date < from) return; const r = c.matcher(s.product || "", unitPrice(s), s.point); if (r && r.b === null) m.set(r.it, (m.get(r.it) || 0) + (+(s.qty || 0))); });
+  // точки из RECON_PTS — по сверке «Склад → Касса» (позиция своей точки); остальные места — через общий matcher
+  allRecon(c, ovOf(c)).forEach((r) => r.lines.forEach((l) => { if (l.sold) m.set(l.it, l.sold); }));
+  c.sales.forEach((s) => { const r = c.matcher(s.product || "", unitPrice(s), s.point); if (!r || r.b !== null || RECON_PTS.includes(r.it.pt || "")) return; const from = ptFrom(meta, r.it.pt || ""); if (from && s.date < from) return; m.set(r.it, (m.get(r.it) || 0) + (+(s.qty || 0))); });
   return m;
 }
 export function stockView(c: Ctx, place: string) {
   const all = c.stockItems, meta = c.stockMeta!;
   const places = placesOf(all), src = meta.src || {}, from = meta.soldFrom || meta.date || "";
+  const fromT = place !== "all" ? "Продано с " + dShort(ptFrom(meta, place)) : places.some((p) => ptFrom(meta, p) !== from) ? "Продано с загрузки точки" : "Продано с " + dShort(from);
   const sold = stockSold(c);
   const items = place === "all" ? all : all.filter((i) => (i.pt || "Без места") === place);
   const q = (i: BItem) => +i.q || 0;
@@ -54,9 +57,9 @@ export function stockView(c: Ctx, place: string) {
     { id: 0, label: place === "all" ? "Товаров всего" : "Товаров: " + place, v: fmt(Q) + " шт", d: `${fmt(items.length)} позиций по файлу`, main: true },
     { id: 0, label: "Сумма закупки", v: fmt(vC) + " сум", d: items.some((i) => !+(i.cp || 0)) ? `без цены покупки: ${items.filter((i) => !+(i.cp || 0)).length} поз.` : "у всех есть цена покупки" },
     { id: 0, label: "Сумма продажи", v: fmt(vP) + " сум", d: vC && vP ? `наценка ${pctF((vP - vC) / vC)} · маржа ${pctF((vP - vC) / vP)}` : "" },
-    { id: 0, label: `Продано с ${dShort(from)}`, v: fmt(soldQ) + " шт", d: `примерно сейчас: ${fmt(Q - soldQ)} шт` },
+    { id: 0, label: fromT, v: fmt(soldQ) + " шт", d: `примерно сейчас: ${fmt(Q - soldQ)} шт` },
   ];
-  return { places, src, from, sold, items, sorted, Q, vC, vP, soldQ, pr, QA, cats, cell, groups, cards, meta, all };
+  return { places, src, from, fromT, sold, items, sorted, Q, vC, vP, soldQ, pr, QA, cats, cell, groups, cards, meta, all };
 }
 export const stockSearch = (items: BItem[], qy: string) => { const q = normS(qy); return items.filter((i) => !q || normS([i.m, i.n, i.s, i.g, i.c, i.col, i.pt].join(" ")).includes(q)); };
 // ---------- разбор файлов Excel ----------

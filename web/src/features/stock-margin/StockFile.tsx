@@ -5,7 +5,8 @@ import { FilterBar } from "@/components/FilterSheet";
 import { RowCards, type RowColumn } from "@/components/RowCards";
 import { Segments } from "@/components/Segments";
 import { Bento, Item } from "@/components/Grid";
-import { Tile, TileBody, TileLabel, TileSub, TileValue } from "@/components/Tile";
+import { Chip, Tile, TileBody, TileLabel, TileSub, TileValue } from "@/components/Tile";
+import { go } from "@/lib/go";
 import type { Tone } from "@/components/TileDeco";
 import { Package, ShoppingBag, Tag, Upload, Wallet, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import { Box } from "../stock-billz/parts";
 import { CELL, SCROLL } from "../stock-billz/BzStockView";
 import { phoneFirst } from "../stock/cols";
 import { mergeStock, parseSheet, stockSearch, stockView } from "./logic";
+import { RECON_PTS, allRecon, ovOf, ptFrom } from "./pointRecon";
 
 const SHOW = 50, MORE = 100;
 type Pending = { items: BItem[]; raw: number; file: string; sheet: string };
@@ -46,6 +48,7 @@ export function StockFile({ c, pick, head }: { c: Ctx; pick: React.MutableRefObj
   const has = c.stockItems.length > 0;
   const pl0 = place !== "all" && has && !c.stockItems.some((i) => (i.pt || "Без места") === place) ? "all" : place;
   const v = useMemo(() => (has ? stockView(c, pl0) : null), [c, pl0, has]);
+  const rcs = useMemo(() => allRecon(c, ovOf(c)), [c]);
 
   const onFile = async (f: File | undefined) => {
     if (!f) return;
@@ -127,7 +130,7 @@ export function StockFile({ c, pick, head }: { c: Ctx; pick: React.MutableRefObj
     { key: "vc", title: "Сумма закупки", align: "right", cell: (o) => fmt(o.vc) },
     { key: "vp", title: "Сумма продажи", align: "right", cell: (o) => fmt(o.vp) },
     { key: "mg", title: "Маржа в цене", align: "right", cell: (o) => (o.vp && o.vc ? pctF((o.vp - o.vc) / o.vp) : "—") },
-    { key: "s", title: "Продано с " + dShort(v.from), align: "right", cell: (o) => (o.s ? fmt(o.s) : dim) },
+    { key: "s", title: v.fromT, align: "right", cell: (o) => (o.s ? fmt(o.s) : dim) },
   ];
   type IR = { it: BItem; i: number };
   const itCols: RowColumn<IR>[] = [
@@ -136,7 +139,7 @@ export function StockFile({ c, pick, head }: { c: Ctx; pick: React.MutableRefObj
     ...(showPt ? [{ key: "pt", title: "Место", sub: true, cell: ({ it }: IR) => it.pt || null } as RowColumn<IR>] : []),
     { key: "s", title: "Артикул", cell: ({ it }) => <span className="text-[12px] text-muted-foreground">{it.s && it.s !== it.m ? it.s : "—"}</span> },
     { key: "q", title: "Кол-во по файлу", align: "right", cell: ({ it }) => fmt(+it.q || 0) },
-    { key: "sd", title: "Продано с " + dShort(v.from), align: "right", cell: ({ it }) => { const x = v.sold.get(it) || 0; return x ? <b>{fmt(x)}</b> : dim; } },
+    { key: "sd", title: v.fromT, align: "right", cell: ({ it }) => { const x = v.sold.get(it) || 0; return x ? <b>{fmt(x)}</b> : dim; } },
     { key: "now", title: "≈ Сейчас", align: "right", cell: ({ it }) => { const x = (+it.q || 0) - (v.sold.get(it) || 0); return <b className={x < 0 ? "text-minus" : undefined}>{fmt(x)}</b>; } },
     { key: "cp", title: "Цена покупки", align: "right", cell: ({ it }) => money(it.cp) },
     { key: "p", title: "Цена продажи", align: "right", cell: ({ it }) => money(it.p) },
@@ -192,9 +195,31 @@ export function StockFile({ c, pick, head }: { c: Ctx; pick: React.MutableRefObj
           <p className={cn("text-[13px] leading-snug", SCROLL)}>{v.places.map((p, i) => <span key={p}>{i ? "; " : ""}<b>{p}</b>{v.src[p] ? ` — ${v.src[p]}` : ""}</span>)}</p>
         </Box></div>
 
+
         {importBox(SPF.imp)}
       </div>
 
+      <Box i={nx()} title="Остатки по точкам" sub="продажи Кассы против склада точки" info="Каждая продажа точки списывается с позиции склада этой же точки. Подробности и подтверждение сомнительных подборов — в разделе «Сверка». Точки без настройки пока не сверяются.">
+          <div className={cn("flex flex-col gap-1")}>
+            {v.places.map((p) => {
+              const r = rcs.find((x) => x.pt === p), on = !!r && RECON_PTS.includes(p);
+              const q = v.all.filter((i) => (i.pt || "Без места") === p).reduce((a, i) => a + (+i.q || 0), 0);
+              const chip = !r ? <Chip tone="muted">сверка не настроена</Chip> : r.status === "ok" ? <Chip tone="plus">сходится</Chip> : r.status === "warn" ? <Chip tone="warn">{"сомнительных: " + r.yellow}</Chip> : r.status === "err" ? <Chip tone="minus">{"несостыковок: " + r.red}</Chip> : <Chip tone="muted">продаж нет</Chip>;
+              const body = (
+                <>
+                  <span className="flex min-w-0 items-center gap-1.5"><i className="size-2 shrink-0 rounded-full" style={{ background: pointColor(v.places, p) }} /><b className="truncate">{p}</b></span>
+                  {chip}
+                  <span className={cn("num col-span-2 flex flex-wrap gap-x-3 pl-3.5 text-[12px] leading-snug", !r && "opacity-60")}>
+                    <span>Загружено: {fmt(r ? r.loaded : q)}</span>{r && <><span>Продано с {dShort(ptFrom(c.stockMeta, p))}: {fmt(r.sold)}</span><span>Осталось: <b className={r.left < 0 ? "text-minus" : undefined}>{fmt(r.left)}</b></span></>}
+                  </span>
+                </>);
+              const cls = "grid min-h-[26px] shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 rounded-xl border-t border-foreground/8 px-1.5 py-1.5 text-left text-[13.5px] first:border-t-0";
+              return on
+                ? <button key={p} type="button" aria-label={`Открыть сверку: ${p}`} onClick={() => go("recon")} className={cn(cls, "bg-transparent outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-primary/40")}>{body}</button>
+                : <div key={p} className={cls}>{body}</div>;
+            })}
+          </div>
+        </Box>
       {pendBox}
       <Box i={nx()} title="Категории по местам" sub="штуки">
         <RowCards columns={phoneFirst(catCols, "tot", phone)} rows={v.cats} rowKey={(x) => x} dense
