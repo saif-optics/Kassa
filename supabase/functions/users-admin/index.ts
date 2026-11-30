@@ -10,12 +10,12 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const ROLES = ["admin", "cashier", "seller", "marketer"]; // owner назначить нельзя
 const LOW_ROLES = ["cashier", "seller", "marketer"]; // роли, которыми управляет admin
-const PERM_KEYS = ["sales_view", "sales_write", "sales_edit", "exp_view", "exp_add", "exp_edit", "cash_view", "debts_view", "att_view", "analytics", "export", "tasks"];
+const PERM_KEYS = ["sales_view", "sales_write", "sales_edit", "exp_view", "exp_add", "exp_edit", "cash_view", "debts_view", "att_view", "analytics", "export", "tasks", "plan_view"];
 // Набор прав по умолчанию — как SQL-функция role_perms(role)
 const ROLE_ON: Record<string, string[]> = {
   admin: PERM_KEYS,
   cashier: PERM_KEYS.filter((k) => k !== "analytics" && k !== "export"),
-  seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks"],
+  seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks", "plan_view"],
   marketer: ["sales_view", "analytics"],
 };
 // В members.perms пишем только отличия от набора роли; у admin права всегда полные

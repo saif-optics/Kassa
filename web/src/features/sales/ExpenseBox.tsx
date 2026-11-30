@@ -1,5 +1,5 @@
 // «Расход дня»: форма (запись в Кассу с источником «day»), расходы за период по точкам, последние и полный список.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,11 +15,14 @@ const LIST = ["Такси", "Доставка", "Доставка линз", "М
 /** full — обычная форма и удаление; simple — продавец (название, сумма, дата; своя точка); view — только список */
 export type ExpMode = "full" | "simple" | "view";
 
-export function ExpenseBox({ exp, settings, onAdd, onDelete, mode = "full", onAddSimple, tpl, canDelete = () => true, dates, bare, i = 0 }: { i?: number; bare?: boolean; exp: DayExp[]; settings: Settings; onAdd: (v: { date: string; point: string; name: string; amount: number }) => Promise<void>; onDelete: (id: string) => Promise<void>;
+export function ExpenseBox({ exp, settings, onAdd, onDelete, mode = "full", onAddSimple, tpl, canDelete = () => true, dates, bare, preset, i = 0 }: { i?: number; preset?: { name: string; n: number }; bare?: boolean; exp: DayExp[]; settings: Settings; onAdd: (v: { date: string; point: string; name: string; amount: number }) => Promise<void>; onDelete: (id: string) => Promise<void>;
   mode?: ExpMode; tpl?: Record<string, string[]>; onAddSimple?: (v: { date: string; name: string; amount: number }) => Promise<void>; canDelete?: (e: DayExp) => boolean; dates?: { min: string; max: string } }) {
   const phone = useIsPhone();
   const [date, setDate] = useState(todayTash()), [point, setPoint] = useState(settings.points[0]), [name, setName] = useState(""), [amount, setAmount] = useState("");
   const amountRef = useRef<HTMLInputElement>(null);
+  // название из чипа блока «Расходы дня» (n меняется при каждом нажатии)
+  const lastN = useRef(0); // каждое нажатие чипа применяется один раз; SalesPage сбрасывает preset, когда форма закрыта
+  useEffect(() => { if (preset?.name && preset.n !== lastN.current) { lastN.current = preset.n; setName(preset.name); amountRef.current?.focus(); } }, [preset?.name, preset?.n]);
   const [msg, setMsg] = useState<{ t: string; bad?: boolean } | null>(null), [busy, setBusy] = useState(false), [openList, setOpenList] = useState(false), [confirm, setConfirm] = useState<string | null>(null);
   const all = [...exp].sort((x, y) => (y.date || "").localeCompare(x.date || "") || (y.createdAt || 0) - (x.createdAt || 0));
   const sum = all.reduce((x, e) => x + expVal(e), 0), pg = usePager(all.length);
@@ -43,7 +46,7 @@ export function ExpenseBox({ exp, settings, onAdd, onDelete, mode = "full", onAd
     setConfirm(null); onDelete(id).catch(() => say("Не удалось удалить.", true));
   };
 
-  const canDel = mode === "full";
+  const canDel = mode === "full" && all.some(canDelete); // ограниченным ролям удаление расхода закрыто (canDelete вернёт false)
   const delBtn = (e: DayExp, wide?: boolean) => !canDel || !canDelete(e) ? null : (
     <Button type="button" variant={wide ? "secondary" : "ghost"} size={wide ? "default" : "icon-sm"} aria-label={"Удалить расход " + expTitle(e)} onClick={() => del(e.id)} className={cn(wide && "w-full", confirm === e.id && "bg-minus-soft text-minus")}>
       {confirm === e.id ? <span className="px-1 text-[12px] font-semibold">Точно?</span> : wide ? <><Trash2 />Удалить</> : <Trash2 />}</Button>);

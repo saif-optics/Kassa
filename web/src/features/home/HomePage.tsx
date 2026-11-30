@@ -20,18 +20,10 @@ import { payOf } from "../sales/logic";
 import { addM, dDiff, dLong as dLongP, monthRows } from "../pay/logic";
 import { homeData, dateTitle, type AlertIcon } from "./logic";
 import { WeekChart } from "./WeekChart";
-
-const GO = (id: string, field?: string) => () => {
-  if (field === F_SALE) { try { sessionStorage.setItem("kassa-web.sales.tab", "sale"); } catch { /* без хранилища */ } } // на телефоне открыть вкладку «Продажа»
-  location.hash = id; window.scrollTo({ top: 0, behavior: "smooth" });
-  // быстрые действия: после перехода — курсор в нужное поле раздела
-  if (field) { let n = 0; const t = window.setInterval(() => { const el = document.querySelector<HTMLInputElement>(field); if (el || ++n > 40) { window.clearInterval(t); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus({ preventScroll: true }); } } }, 100); }
-};
-const F_SALE = 'input[aria-label="Товар"]', F_EXP = 'input[placeholder="Например: Премиум за такси"]', F_CASH = 'input[aria-label="Сколько наличных в кассе"]';
+import { AL_TONE, F_CASH, F_EXP, F_SALE, GO, HeroLine, tint } from "./shared";
+import { HomeLimited } from "./HomeLimited";
 
 const AL_ICON: Record<AlertIcon, LucideIcon> = { pay: CalendarCheck, report: FileText, sales: ShoppingBag, cash: Wallet, tasks: ListChecks };
-const AL_TONE = { minus: "bg-minus-soft text-minus", warn: "bg-warn-soft text-warn", info: "bg-primary/12 text-primary" } as const;
-const tint = (c: string) => ({ background: `color-mix(in srgb, ${c} 16%, transparent)`, color: c });
 // блоки мозаики: порядок и спаны по ширине контейнера (телефон 2 колонки, от 640 — 6, от 1024 — 12; от 1700 верх другой)
 const C = {
   hero: "order-1 col-span-2 row-span-2 @min-[640px]/main:col-span-6 @min-[1600px]/main:col-span-4",
@@ -48,7 +40,12 @@ const C = {
 };
 const sgn = (n: number) => (n >= 0 ? "+" : "−") + fmt(Math.abs(n));
 
+/** Главная: владелец и админ — полная, остальные роли — по своим правам (HomeLimited) */
 export function HomePage({ d }: { d: Data }) {
+  return useAccess().isAdmin ? <HomeFull d={d} /> : <HomeLimited d={d} />;
+}
+
+function HomeFull({ d }: { d: Data }) {
   const today = todayTash();
   const a = useAccess(), adm = a.isAdmin, seeSales = canPerm(a, "sales_view"); // без права на продажи выручку не показываем
   const tq = useTasks(a); // нет данных заданий (нет права или ошибка) — Главная просто без них
@@ -219,9 +216,3 @@ export function HomePage({ d }: { d: Data }) {
   );
 }
 
-/** линия-искра на всю ширину hero: 14 дней, толщина линии не масштабируется */
-function HeroLine({ data }: { data: number[] }) {
-  if (data.length < 2) return <span />;
-  const mx = Math.max(1, ...data), pts = data.map((v, i) => `${(i / (data.length - 1)) * 100},${36 - (v / mx) * 32}`).join(" ");
-  return <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden className="my-2 min-h-8 w-full flex-1"><polyline points={pts} fill="none" stroke="#fff" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity=".9" /></svg>;
-}

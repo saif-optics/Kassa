@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import type { Data } from "@/lib/types";
 import { useMutations } from "@/lib/useData";
 import { canPerm, useAccess } from "@/lib/access";
+import { Pack, flow, useMode, type Mode } from "@/lib/pack";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { PageHead } from "@/components/PageHead";
@@ -22,6 +23,7 @@ import { SaleForm, type SaleRec } from "./SaleForm";
 import { ExpenseBox, type ExpMode } from "./ExpenseBox";
 import { PeriodTable, RevenueChart } from "./Stats";
 import { Journal } from "./Journal";
+import { ExpDayCard, ExpTile, MineCard, PlanTile, useMonthPlan } from "./Mine";
 import { Photos, SettingsBox } from "./Extras";
 import { downloadCsv, downloadXlsx } from "./files";
 import { agg, cmpText, csvOf, ctxOf, addD, dayCashBlocks, dayCashRows, dShort, expFiltered, expVal, filtered, fmt, fmtM, fname, lowerFirst, newId, prevList, rangeOf, sheetsOf, type SaleX, type Settings } from "./logic";
@@ -39,6 +41,8 @@ const TABS = [{ key: "overview", label: "Обзор" }, { key: "sale", label: "�
 
 // Мозаика: 2 колонки на телефоне, 6 от 640, 12 от 1024; ряд 120 (126 от 1600), зазор 16 (10 на телефоне).
 const GRID = "grid grid-flow-dense grid-cols-2 auto-rows-[minmax(118px,auto)] gap-2.5 @min-[640px]/main:grid-cols-6 @min-[640px]/main:auto-rows-[120px] @min-[640px]/main:gap-4 @min-[1024px]/main:grid-cols-12 @min-[1600px]/main:auto-rows-[126px]";
+/** ряды мозаики ограниченных ролей (колонки задаёт Pack): 120 / 126 от 1600, зазор 16 (10 на телефоне) */
+const LIM_ROWS = "gap-2.5 auto-rows-[minmax(118px,auto)] @min-[640px]/main:gap-4 @min-[640px]/main:auto-rows-[120px] @min-[1600px]/main:auto-rows-[126px]";
 const C = {
   rev: "col-span-2 row-span-2 @min-[640px]/main:col-span-3 @min-[640px]/main:row-span-1",
   checks: "hidden @min-[640px]/main:block @min-[640px]/main:col-span-3",
@@ -79,19 +83,26 @@ function Panel({ open, onClose, title, desc, wide, children }: { open: boolean; 
 export function SalesPage({ d }: { d: Data }) {
   const phone = useIsPhone();
   // на телефоне раздел разбит на три вкладки; остальные остаются в DOM (скрыты), чтобы не терять состояние форм
-  const [tab, setTabS] = useState<Tab>(() => { try { const v = sessionStorage.getItem("kassa-web.sales.tab"); return v === "sale" || v === "journal" ? v : "overview"; } catch { return "overview"; } });
+  const [tabRaw, setTabS] = useState<Tab>(() => { try { const v = sessionStorage.getItem("kassa-web.sales.tab"); return v === "sale" || v === "journal" ? v : "overview"; } catch { return "overview"; } });
   const setTab = (t: string) => { setTabS(t as Tab); try { sessionStorage.setItem("kassa-web.sales.tab", t); } catch { /* без хранилища */ } };
   const vis = (t: Tab) => (phone && tab !== t ? "hidden" : "");
   const sec = (t: Tab) => cn("flex flex-col gap-4", vis(t));
-  const mu = useMutations(), { F, setPreset, setRange, setPoint } = useSalesFilter(), access = useAccess(), hp = useHashParams();
-  const c = useMemo(() => ctxOf(d), [d]);
+  const mu = useMutations(), { F, setPreset, setRange, setPoint } = useSalesFilter(), access = useAccess(), hp = useHashParams(), mode = useMode();
   // ограниченная роль (кассир, продавец, гость): права по переключателям, только своя точка, даты сегодня/вчера — как проверяет сервер
-  const lim = !access.isAdmin, today = c.today, yest = addD(today, -1);
+  const lim = !access.isAdmin;
+  // у ограниченной роли с точкой во всех блоках (касса, выручка, легенды, календарь, таблицы, журнал) только её точка
+  const c = useMemo(() => { const x = ctxOf(d); return lim && access.point ? { ...x, settings: { ...x.settings, points: [access.point] } } : x; }, [d, lim, access.point]);
+  const today = c.today, yest = addD(today, -1);
   const canWrite = canPerm(access, "sales_write"), canEditAny = canPerm(access, "sales_edit");
+  const cashView = !lim || canPerm(access, "cash_view"), debtsView = !lim || canPerm(access, "debts_view"), planV = lim && canPerm(access, "plan_view");
+  const mp = useMonthPlan(d, today, lim && planV);
+  // вкладки телефона: «Продажа» → «Расход», когда вносить продажи нельзя, а расход можно; без обоих вкладки нет
+  const tabs = useMemo(() => (!lim || canWrite || canEditAny ? TABS : TABS.filter((x) => x.key !== "sale" || !!(canPerm(access, "exp_add") || canPerm(access, "exp_view") || canPerm(access, "exp_edit"))).map((x) => (x.key === "sale" && !canWrite && !canEditAny ? { ...x, label: "Расход" } : x))), [lim, canWrite, canEditAny, access]);
+  const tab: Tab = tabs.some((x) => x.key === tabRaw) ? tabRaw : "overview";
   const canEditSale = (s: SaleX) => !lim || (canEditAny && !s.id.startsWith("bz") && s.date >= yest && s.date <= today);
   const expMode: ExpMode | null = !lim || canPerm(access, "exp_edit") ? "full" : canPerm(access, "exp_add") ? "simple" : canPerm(access, "exp_view") ? "view" : null;
-  const formSettings = useMemo(() => (lim && access.point ? { ...c.settings, points: [access.point] } : c.settings), [lim, access.point, c.settings]);
-  const canDeleteExp = (e: { date?: string }) => !lim || ((e.date || "") >= yest && (e.date || "") <= today);
+  const formSettings = c.settings;
+  const canDeleteExp = () => !lim; // удаление расхода — только владелец и админ (сервер ограниченным откажет)
   const list = useMemo(() => filtered(c, F), [c, F]);
   const ex = useMemo(() => expFiltered(c, F), [c, F]);
   // выручка по дням периода (до 30 последних дней) — мини-график в плитке
@@ -104,6 +115,7 @@ export function SalesPage({ d }: { d: Data }) {
 
   const [jDay, setJDay] = useState(""), [editing, setEditing] = useState<SaleX | null>(null), [xmsg, setXmsg] = useState<{ t: string; bad?: boolean } | null>(null);
   const [tall, setTall] = useState(false), [fOpen, setFOpen] = useState(false), [eOpen, setEOpen] = useState(false), [dOpen, setDOpen] = useState(false), [pt, setPt] = useState<string | null>(null);
+  const [preset, setPreset2] = useState<{ name: string; n: number } | undefined>();
   const jRef = useRef<HTMLDivElement>(null);
   const cal = useCalendar(c, F, jDay);
   const resetKey = `${F.from}|${F.to}|${F.point}`;
@@ -164,58 +176,92 @@ export function SalesPage({ d }: { d: Data }) {
   // ссылка в Аналитику: вкладка и тот же период и точка (у Аналитики свой фильтр, он берёт их из адреса)
   const toAn = (t: string) => ({ tab: "analytics", params: { tab: t, from: F.from || r.from, to: F.to || r.to, point: F.point !== "all" ? F.point : undefined } });
   const openPt = blocks.find((b) => b.pt === pt);
-  const sub = <>{dShort(F.from || r.from)} — {dShort(F.to || r.to)} · {F.point === "all" ? "все точки" : F.point} · {F.cat === "all" ? "все категории" : F.cat} · <button type="button" onClick={() => setFOpen(true)} className="font-semibold text-primary hover:underline max-sm:-my-3 max-sm:inline-block max-sm:py-3">фильтры</button></>;
+  const sub = <>{dShort(F.from || r.from)} — {dShort(F.to || r.to)} · {lim && access.point ? access.point : F.point === "all" ? "все точки" : F.point} · {F.cat === "all" ? "все категории" : F.cat} · <button type="button" onClick={() => setFOpen(true)} className="font-semibold text-primary hover:underline max-sm:-my-3 max-sm:inline-block max-sm:py-3">фильтры</button></>;
   const periods = <Segments aria-label="Период" items={PRESETS.map(([key, label]) => ({ key, label }))} value={F.preset === "custom" ? "" : F.preset} onChange={setPreset} />;
 
   // сквозной номер посадки сверху вниз
   let k = 0; const nx = () => k++;
+  const nRev = (
+    <Tile i={nx()} hero spark={daily} to={toAn("rev")} label="выручку и темп в аналитике">
+      <TileTop><TileLabel>Выручка за период</TileLabel><Cmp cur={a.rev} prev={pa && pa.rev} long /></TileTop>
+      <TileBody><TileValue count={a.rev} className="@min-[640px]/main:text-[40px] @min-[1024px]/main:text-[32px] @min-[1600px]/main:text-[44px]" />
+        <TileSub className={cn("flex-wrap", SUB.phone)}>{fmt(a.checks)} чеков · {fmt(a.n)} позиций · средний {fmt(a.avg)}</TileSub></TileBody>
+    </Tile>);
+  const nChecks = <Tile i={nx()} to={toAn("chk")} label="чеки в аналитике"><TileTop><TileLabel>Чеков / позиций</TileLabel><Cmp cur={a.checks} prev={pa && pa.checks} /></TileTop><TileValue className={VAL}>{fmt(a.checks)} / {fmt(a.n)}</TileValue></Tile>;
+  const nAvg = <Tile i={nx()} to={toAn("chk")} label="чеки в аналитике"><TileTop><TileLabel>Средний чек</TileLabel><Cmp cur={a.avg} prev={pa && pa.avg} /></TileTop><TileValue count={a.avg} className={VAL} /></Tile>;
+  const nCash = (
+    <Tile i={nx()} to={lim ? undefined : { tab: "kassa" }} label="кассу" icon={Wallet} tone="plus"><TileLabel>Б/Ч − расходы дня</TileLabel>
+      <TileBody><TileValue count={a.cash - expSum} compact className={VAL} />
+        <TileSub className={SUBC + SUB.phone}>расходы {fmtM(expSum)}</TileSub>
+        <TileSub className={SUBC + SUB.mid}>наличные {fmtM(a.cash).replace(" млн", "")} · расходы {fmtM(expSum)}</TileSub>
+        <TileSub className={SUBC + SUB.full}>наличные {fmt(a.cash)} · расходы {fmt(expSum)}</TileSub></TileBody></Tile>);
+  const nDebtTile = (
+    <button type="button" onClick={() => setDOpen(true)} className="block h-full w-full rounded-3xl text-left outline-none focus-visible:ring-3 focus-visible:ring-primary/40" aria-label="Открыть долги">
+      <Tile i={nx()} icon={HandCoins} tone="minus" glow={dr.openSum ? "minus" : null}><TileLabel>Долги</TileLabel><TileBody><TileValue count={dr.openSum} format="mln" className={dr.openSum ? "text-minus" : ""} /><TileSub>открыто {dr.openCount}</TileSub></TileBody></Tile>
+    </button>);
+  const nCal = <CalendarBlock c={c} cal={cal} i={nx()} />;
+  const nDay = <DayBlock c={c} F={F} cal={cal} onOpenDay={openDay} i={nx()} />;
+  const nList = <DayList c={c} cal={cal} i={nx()} />;
+  const nPts = <CashBlock blocks={blocks} points={c.settings.points} onOpen={setPt} i={nx()} />;
+  const nForm = showForm ? (
+    <SaleForm sales={c.sales} settings={formSettings} editing={editing} onSave={save} onCancel={() => setEditing(null)} dates={lim ? { min: yest, max: today } : undefined} onTall={setTall} i={nx()}
+      extra={expMode && !phone && !(lim && expMode !== "view") && <Button type="button" variant="secondary" className="h-9 rounded-full px-5 text-[15px]" onClick={() => setEOpen(true)}>{expMode === "view" ? "Расходы дня" : "Расход дня"}</Button>} />) : null;
+  const nChart = <RevenueChart c={c} F={F} list={list} i={nx()} {...(lim ? { hours: true, title: access.point ? `Выручка по дням · ${access.point}` : "Выручка по дням" } : {})} />;
+  const nDebts = <DebtsBlock r={dr} onAll={() => setDOpen(true)} i={nx()} />;
+  const nExp = expMode && phone && tab === "sale" ? <ExpenseBox {...expProps} preset={preset} i={nx()} /> : null;
+  // ---- ограниченные роли: состав по правам, раскладка без дыр (lib/pack.tsx) ----
+  const expToday = c.exp.filter((e) => e.date === today), openExp = () => { if (phone) setTab("sale"); else setEOpen(true); };
+  useEffect(() => { if (!eOpen && !(phone && tab === "sale")) setPreset2(undefined); }, [eOpen, phone, tab]);
+  const pickTpl = (name: string) => { setPreset2((p) => ({ name, n: (p?.n || 0) + 1 })); openExp(); };
+  const tplRaw = (d.rows.settings?.sellerTpl as Record<string, string[]> | undefined)?.[access.point || ""];
+  const tplChips = Array.isArray(tplRaw) ? tplRaw.filter((n) => typeof n === "string" && n) : [];
+  const yestExp = c.exp.filter((e) => e.date === yest).reduce((x, e) => x + expVal(e), 0);
+  const nK4 = !lim ? null : cashView ? nCash : planV ? <PlanTile p={mp} i={nx()} /> : expMode ? <ExpTile sum={expToday.reduce((x, e) => x + expVal(e), 0)} n={expToday.length} i={nx()} /> : null;
+  const thirdMine = lim && !cashView && !expMode;
+  const nThird = !lim ? null : cashView ? nPts : expMode ? <ExpDayCard exp={expToday} onAdd={expMode !== "view" ? openExp : undefined} chips={expMode !== "view" ? tplChips : []} onPick={expMode !== "view" ? pickTpl : undefined} yest={yestExp} i={nx()} /> : <MineCard a={a} list={list} expSum={expSum} i={nx()} />;
+  const nDm = !lim ? null : debtsView ? nDebts : thirdMine ? null : <MineCard a={a} list={list} expSum={expSum} i={nx()} />;
+  const vO = !phone || tab === "overview", vS = !phone || tab === "sale", hasForm = !!nForm;
+  const limNodes: Record<string, React.ReactNode> = lim ? { rev: nRev, checks: phone ? null : nChecks, avg: phone ? null : nAvg, k4: nK4, debtTile: debtsView && nDebtTile, cal: nCal, day: nDay, list: nList, third: nThird, form: nForm, chart: nChart, dm: phone ? null : nDm, exp: nExp } : {};
+  // на телефоне блоки чужих вкладок остаются в DOM (скрыты), но в раскладку не входят
+  const shown: Record<string, boolean> = { form: vS, exp: vS };
+  const limGroups = useMemo(() => {
+    const ft = tall ? 4 : 3, M: Record<string, Partial<Record<Mode, [number, number]>>> = {
+      rev: { "12w": [3, 1], "12": [3, 1], "6": [3, 1], "2": [2, 2] }, checks: { "12w": [3, 1], "12": [3, 1], "6": [3, 1], "2": [1, 1] }, avg: { "12w": [3, 1], "12": [3, 1], "6": [3, 1], "2": [1, 1] },
+      k4: { "12w": [3, 1], "12": [3, 1], "6": [3, 1], "2": [1, 1] }, debtTile: { "2": [1, 1] },
+      cal: { "12w": [6, 4], "12": [7, 4] }, day: { "12w": [3, 4], "12": [5, 4], "6": [6, 4], "2": [2, 3] }, list: { "6": [6, 4], "2": [2, 3] },
+      third: { "12w": [3, 4], "12": [6, hasForm ? ft : 3], "6": [6, 3], "2": [2, 3] }, form: { "12w": [6, ft], "12": [6, ft], "6": [6, ft], "2": [2, 1] },
+      chart: { "12w": hasForm ? [6, ft] : [8, 3], "12": hasForm ? [8, 3] : [6, 3], "6": [6, 3], "2": [2, 3] }, dm: { "12w": hasForm ? [12, 2] : [4, 3], "12": hasForm ? [4, 3] : [12, 2], "6": [6, 3], "2": [2, 3] },
+      exp: { "2": [2, 1] },
+    };
+    const order = mode === "12" ? ["rev", "checks", "avg", "k4", "debtTile", "cal", "day", "list", "form", "third", "chart", "dm", "exp"] : ["rev", "checks", "avg", "k4", "debtTile", "cal", "day", "list", "third", "form", "chart", "dm", "exp"];
+    return flow(order.filter((id) => limNodes[id] && (shown[id] ?? vO) && M[id][mode]).map((id) => ({ id, w: M[id][mode]![0], h: M[id][mode]![1] })), mode === "2" ? 2 : mode === "6" ? 6 : 12);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, tall, hasForm, phone, tab, lim, cashView, debtsView, planV, expMode, thirdMine]);
+
   return (
     <div className="flex flex-col gap-4">
       <PageHead title="Продажи" sub={sub}
-        actions={phone ? undefined : <>{periods}{showForm && <Button size="lg" className="h-10 rounded-full px-5 text-[15px]" onClick={focusSale}><Plus />Продажа</Button>}{!showForm && expMode && <Button size="lg" className="h-10 rounded-full px-5 text-[15px]" onClick={() => setEOpen(true)}>{expMode === "view" ? "Расходы дня" : "Расход дня"}</Button>}</>} />
-      {phone && <Segments aria-label="Раздел продаж" items={TABS} value={tab} onChange={setTab} className="w-full [&>div]:w-full [&_button]:flex-1" />}
+        actions={phone ? undefined : <>{periods}{showForm && <Button size="lg" className="h-10 rounded-full px-5 text-[15px]" onClick={focusSale}><Plus />Продажа</Button>}{expMode && (!showForm || (lim && expMode !== "view")) && <Button size="lg" className="h-10 rounded-full px-5 text-[15px]" onClick={() => setEOpen(true)}>{expMode === "view" ? "Расходы дня" : "Расход дня"}</Button>}</>} />
+      {phone && <Segments aria-label="Раздел продаж" items={tabs} value={tab} onChange={setTab} className="w-full [&>div]:w-full [&_button]:flex-1" />}
       {phone && tab === "overview" && <div className="flex items-center gap-2"><Segments aria-label="Период" className="min-w-0 flex-1 [&>div]:w-full" items={PRESETS.map(([key, label]) => ({ key, label }))} value={F.preset === "custom" ? "" : F.preset} onChange={setPreset} />
         <Button type="button" variant="secondary" className="h-10 shrink-0 gap-1.5 rounded-full px-3.5" onClick={() => setFOpen(true)}><SlidersHorizontal className="size-4" />Фильтры</Button></div>}
 
-      <div className={GRID}>
-        <Item k="rev" c={cn(C.rev, vis("overview"))}>
-          <Tile i={nx()} hero spark={daily} to={toAn("rev")} label="выручку и темп в аналитике">
-            <TileTop><TileLabel>Выручка за период</TileLabel><Cmp cur={a.rev} prev={pa && pa.rev} long /></TileTop>
-            <TileBody><TileValue count={a.rev} className="@min-[640px]/main:text-[40px] @min-[1024px]/main:text-[32px] @min-[1600px]/main:text-[44px]" />
-              <TileSub className={cn("flex-wrap", SUB.phone)}>{fmt(a.checks)} чеков · {fmt(a.n)} позиций · средний {fmt(a.avg)}</TileSub></TileBody>
-          </Tile>
-        </Item>
-        <Item k="checks" c={C.checks}>
-          <Tile i={nx()} to={toAn("chk")} label="чеки в аналитике"><TileTop><TileLabel>Чеков / позиций</TileLabel><Cmp cur={a.checks} prev={pa && pa.checks} /></TileTop><TileValue className={VAL}>{fmt(a.checks)} / {fmt(a.n)}</TileValue></Tile>
-        </Item>
-        <Item k="avg" c={C.avg}>
-          <Tile i={nx()} to={toAn("chk")} label="чеки в аналитике"><TileTop><TileLabel>Средний чек</TileLabel><Cmp cur={a.avg} prev={pa && pa.avg} /></TileTop><TileValue count={a.avg} className={VAL} /></Tile>
-        </Item>
-        <Item k="cash" c={cn(C.cash, vis("overview"))}>
-          <Tile i={nx()} to={{ tab: "kassa" }} label="кассу" icon={Wallet} tone="plus"><TileLabel>Б/Ч − расходы дня</TileLabel>
-            <TileBody><TileValue count={a.cash - expSum} compact className={VAL} />
-              <TileSub className={SUBC + SUB.phone}>расходы {fmtM(expSum)}</TileSub>
-              <TileSub className={SUBC + SUB.mid}>наличные {fmtM(a.cash).replace(" млн", "")} · расходы {fmtM(expSum)}</TileSub>
-              <TileSub className={SUBC + SUB.full}>наличные {fmt(a.cash)} · расходы {fmt(expSum)}</TileSub></TileBody></Tile>
-        </Item>
-        <Item k="debtTile" c={cn(C.debtTile, vis("overview"))}>
-          <button type="button" onClick={() => setDOpen(true)} className="block h-full w-full rounded-3xl text-left outline-none focus-visible:ring-3 focus-visible:ring-primary/40" aria-label="Открыть долги">
-            <Tile i={nx()} icon={HandCoins} tone="minus" glow={dr.openSum ? "minus" : null}><TileLabel>Долги</TileLabel><TileBody><TileValue count={dr.openSum} format="mln" className={dr.openSum ? "text-minus" : ""} /><TileSub>открыто {dr.openCount}</TileSub></TileBody></Tile>
-          </button>
-        </Item>
+      {lim ? <Pack mode={mode} groups={limGroups} nodes={limNodes} className={LIM_ROWS} /> : <div className={GRID}>
+        <Item k="rev" c={cn(C.rev, vis("overview"))}>{nRev}</Item>
+        <Item k="checks" c={C.checks}>{nChecks}</Item>
+        <Item k="avg" c={C.avg}>{nAvg}</Item>
+        <Item k="cash" c={cn(C.cash, vis("overview"))}>{nCash}</Item>
+        <Item k="debtTile" c={cn(C.debtTile, vis("overview"))}>{nDebtTile}</Item>
 
-        <Item k="cal" c={cn(C.cal, vis("overview"))}><CalendarBlock c={c} cal={cal} i={nx()} /></Item>
-        <Item k="day" c={cn(C.day, vis("overview"))}><DayBlock c={c} F={F} cal={cal} onOpenDay={openDay} i={nx()} /></Item>
-        <Item k="list" c={cn(C.list, vis("overview"))}><DayList c={c} cal={cal} i={nx()} /></Item>
-        <Item k="pts" c={cn(C.pts, tall && C.ptsTall, vis("overview"))}><CashBlock blocks={blocks} points={c.settings.points} onOpen={setPt} i={nx()} /></Item>
-        {showForm && <Item k="form" c={cn(C.form, tall && C.formTall, vis("sale"))}>
-          <SaleForm sales={c.sales} settings={formSettings} editing={editing} onSave={save} onCancel={() => setEditing(null)} dates={lim ? { min: yest, max: today } : undefined} onTall={setTall} i={nx()}
-            extra={expMode && !phone && <Button type="button" variant="secondary" className="h-9 rounded-full px-5 text-[15px]" onClick={() => setEOpen(true)}>{expMode === "view" ? "Расходы дня" : "Расход дня"}</Button>} />
-        </Item>}
-        <Item k="chart" c={cn(C.chart, tall && C.tallBig, vis("overview"))}><RevenueChart c={c} F={F} list={list} i={nx()} /></Item>
-        <Item k="debts" c={cn(C.debts, tall && C.tallBig)}><DebtsBlock r={dr} onAll={() => setDOpen(true)} i={nx()} /></Item>
-        {expMode && phone && tab === "sale" && <Item k="exp" c="col-span-2"><ExpenseBox {...expProps} i={nx()} /></Item>}
-      </div>
+        <Item k="cal" c={cn(C.cal, vis("overview"))}>{nCal}</Item>
+        <Item k="day" c={cn(C.day, vis("overview"))}>{nDay}</Item>
+        <Item k="list" c={cn(C.list, vis("overview"))}>{nList}</Item>
+        <Item k="pts" c={cn(C.pts, tall && C.ptsTall, vis("overview"))}>{nPts}</Item>
+        {showForm && <Item k="form" c={cn(C.form, tall && C.formTall, vis("sale"))}>{nForm}</Item>}
+        <Item k="chart" c={cn(C.chart, tall && C.tallBig, vis("overview"))}>{nChart}</Item>
+        <Item k="debts" c={cn(C.debts, tall && C.tallBig)}>{nDebts}</Item>
+        {expMode && phone && tab === "sale" && <Item k="exp" c="col-span-2">{nExp}</Item>}
+      </div>}
 
       <div ref={jRef} className="scroll-mt-4"><div className={sec("journal")}>
         <PeriodTable c={c} F={F} list={list} resetKey={resetKey} i={nx()} />
@@ -225,7 +271,7 @@ export function SalesPage({ d }: { d: Data }) {
       </div></div>
 
       <SalesFilterSheet d={d} open={fOpen} onOpenChange={setFOpen} />
-      <Panel open={eOpen && !phone} onClose={() => setEOpen(false)} title="Расход дня" desc="Такси, доставка, мастер, вода и т.п. Расходы Премиума, Яшнабада и C1 сразу попадают в кассу."><ExpenseBox {...expProps} bare i={0} /></Panel>
+      <Panel open={eOpen && !phone} onClose={() => setEOpen(false)} title="Расход дня" desc="Такси, доставка, мастер, вода и т.п. Расходы Премиума, Яшнабада и C1 сразу попадают в кассу."><ExpenseBox {...expProps} preset={preset} bare i={0} /></Panel>
       <Panel open={dOpen} onClose={() => setDOpen(false)} title="Долги" desc="Возникшие в периоде и все ещё открытые старые долги" wide><DebtsTable r={dr} /></Panel>
       <Panel open={!!openPt} onClose={() => setPt(null)} title={openPt ? `Касса: ${openPt.pt}` : ""} desc="Оплаты, расходы дня и наличные после расходов по дням" wide>
         {openPt && <><div className="mb-3"><KassaChip kassa={openPt.kassa} /></div><PointTable b={openPt} /></>}</Panel>

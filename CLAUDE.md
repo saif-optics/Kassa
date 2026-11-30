@@ -164,7 +164,9 @@
   **admin** (всё, кроме владельца и других админов) → **cashier**, **seller**, **marketer** («Гость»). Владелец и админ читают таблицы
   напрямую по RLS (`is_admin()`), точка у них может быть «Все точки» (null). У остальных ровно одна точка.
 - Права (ключи `perms`): `sales_view, sales_write, sales_edit, exp_view, exp_add, exp_edit, cash_view, debts_view, att_view, analytics, export, tasks`
-  (`tasks` — «Задания своей точки», с 23.11.2026: по умолчанию у cashier и seller).
+  (`tasks` — «Задания своей точки», с 23.11.2026; `plan_view` — «План своей точки», с 30.11.2026: оба по умолчанию у cashier и seller).
+  Расходы дня: добавлять могут все с exp_add/exp_edit, удалять — только owner/admin (RPC `cashier_del_entry` для ролей всегда отказывает).
+  План для ограниченной роли приходит урезанным: settings/plan с total = план своей точки и долей 100, без продавцов.
   Набор по умолчанию задаёт статус (`role_perms(role)`): cashier — всё кроме analytics/export; seller — sales_view, exp_view, exp_add, att_view;
   marketer — sales_view, analytics. `members.perms` — переопределения владельца (итог = по умолчанию || perms). Вкладки и кнопки на сайте
   идут по правам: «Продажи» (sales_view), «Аналитика» (analytics), «Приход» (att_view).

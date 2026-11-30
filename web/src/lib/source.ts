@@ -49,10 +49,18 @@ async function loadRows(): Promise<Row[]> {
 
 // что видит ограниченная роль в демо: продажи и расходы дня своей точки, настройки продаж (как role_docs_all)
 function limitRows(rows: Row[], point: string | null): Row[] {
-  return rows.filter((r) => {
+  return rows.map((r) => {
+    // план для ограниченной роли — только своей точки (как отдаёт сервер): итог точки и доля 100%
+    if (r.col === "settings" && r.id === "plan" && point) {
+      const raw = r.data as { off?: number[]; months?: Record<string, { total?: number; shares?: Record<string, number> }> }, months: Record<string, unknown> = {};
+      Object.entries(raw.months || {}).forEach(([m, v]) => { months[m] = { total: Math.round(((+(v.total as number) || 0) * (v.shares?.[point] || 0)) / 100), shares: { [point]: 100 } }; });
+      return { ...r, data: { off: raw.off, months } };
+    }
+    return r;
+  }).filter((r) => {
     if (r.col === "sales") return !point || r.data.point === point;
     if (r.col === "entries") return r.data.source === "day" && (!point || r.data.branch === point);
-    return r.col === "settings" && (r.id === "sales" || r.id === "sellerTpl");
+    return r.col === "settings" && (r.id === "sales" || r.id === "sellerTpl" || r.id === "plan");
   });
 }
 

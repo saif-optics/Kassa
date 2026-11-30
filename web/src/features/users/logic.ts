@@ -18,11 +18,11 @@ export const MIN_PASS = 10;
 const NOFN = "Серверная функция не выложена";
 
 export const PERMS: [string, string][] = [["sales_view", "Видеть продажи"], ["sales_write", "Вносить продажи"], ["sales_edit", "Править и удалять продажи за сегодня и вчера"],
-  ["exp_view", "Видеть расходы дня"], ["exp_add", "Добавлять расход дня"], ["exp_edit", "Править и удалять расходы дня"],
-  ["cash_view", "Видеть кассу дня"], ["debts_view", "Видеть долги"], ["att_view", "Журнал прихода"], ["analytics", "Аналитика продаж"], ["export", "Экспорт в Excel"], ["tasks", "Задания своей точки"]];
+  ["exp_view", "Видеть расходы дня"], ["exp_add", "Добавлять расход дня"], ["exp_edit", "Править расходы дня"],
+  ["cash_view", "Видеть кассу дня"], ["debts_view", "Видеть долги"], ["att_view", "Журнал прихода"], ["analytics", "Аналитика продаж"], ["export", "Экспорт в Excel"], ["tasks", "Задания своей точки"], ["plan_view", "План своей точки"]];
 const KEYS = PERMS.map((p) => p[0]);
 // стартовый набор по роли (как ROLE_ON в функции); admin и owner — полный доступ
-export const DEF: Record<string, string[]> = { cashier: KEYS.filter((k) => k !== "analytics" && k !== "export"), seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks"], marketer: ["sales_view", "analytics"] };
+export const DEF: Record<string, string[]> = { cashier: KEYS.filter((k) => k !== "analytics" && k !== "export"), seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks", "plan_view"], marketer: ["sales_view", "analytics"] };
 export const defPerms = (role: string): Perms => Object.fromEntries(KEYS.map((k) => [k, (DEF[role] || []).includes(k)]));
 export const fullPerms = (): Perms => Object.fromEntries(KEYS.map((k) => [k, true]));
 /** права для формы: у admin/owner все включены, иначе итоговые из списка или набор по роли */

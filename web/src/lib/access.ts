@@ -11,11 +11,11 @@ const ROLES = Object.keys(ROLE_LABEL) as Role[];
 // право, которое открывает раздел (остальные разделы — только owner/admin); «Главная» открыта всем
 const TABP: Record<string, string> = { sales: "sales_view", analytics: "analytics", tasks: "tasks" };
 // все права (ключи perms) — для набора по умолчанию
-const PERMS = ["sales_view", "sales_write", "sales_edit", "exp_view", "exp_add", "exp_edit", "cash_view", "debts_view", "att_view", "analytics", "export", "tasks"];
+const PERMS = ["sales_view", "sales_write", "sales_edit", "exp_view", "exp_add", "exp_edit", "cash_view", "debts_view", "att_view", "analytics", "export", "tasks", "plan_view"];
 // набор по умолчанию для статуса (как role_perms и DEF в dev/role/users.js)
 const DEF: Record<string, string[]> = {
   cashier: PERMS.filter((k) => k !== "analytics" && k !== "export"),
-  seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks"],
+  seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks", "plan_view"],
   marketer: ["sales_view", "analytics"],
 };
 const toPerms = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, true]));
