@@ -1,4 +1,4 @@
-# Graph Report - Kassa  (2026-12-01)
+# Graph Report - Kassa  (2026-12-02)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f22b4362`
+- Built from commit: `86fcfecb`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
