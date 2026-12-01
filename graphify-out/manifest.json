@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796151798.9286175,
-    "seen": 1796151826.373777,
-    "ast_hash": "32452d5001b699e8baf1dea09c85afed",
+    "mtime": 1796152152.422588,
+    "seen": 1796152207.9492223,
+    "ast_hash": "abe7b1a9a547d5dde1ffa05274abb1ec",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1437,6 +1437,12 @@
     "mtime": 1796117082.1733198,
     "seen": 1796117170.7899864,
     "ast_hash": "af8e85e343734c8da176df42051807a3",
+    "semantic_hash": ""
+  },
+  ".githooks/pre-commit": {
+    "mtime": 1796152152.3348393,
+    "seen": 1796152207.9140685,
+    "ast_hash": "febd132adde02b888add3fd08d802e3c",
     "semantic_hash": ""
   }
 }
