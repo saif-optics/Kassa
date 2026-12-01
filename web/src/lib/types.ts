@@ -30,6 +30,8 @@ export interface PayItem {
   pays?: { date: string; amount: number; note?: string }[];
   note?: string;
   on?: boolean;
+  /** платится из наличных самой точки: сопоставление как у обычного платежа, в прогноз общей кассы не входит */
+  local?: boolean;
   createdAt?: number;
   updatedAt?: number;
 }
@@ -38,6 +40,8 @@ export interface PayItem {
 export interface PayMark {
   amount?: number;
   plan?: number;
+  /** надбавки (плюс) и штрафы (минус) за месяц: к базовой сумме, если нет своей суммы месяца */
+  adj?: { n: string; a: number }[];
   date?: string;
   at?: number;
 }

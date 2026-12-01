@@ -21,7 +21,8 @@ export const num = (v: unknown): number | null => { if (v == null) return null; 
 export const pl = (n: number, a: string, b: string, c: string) => { n = Math.abs(n) % 100; const d = n % 10; return n > 10 && n < 20 ? c : d === 1 ? a : d >= 2 && d <= 4 ? b : c; };
 
 export type Status = "ok" | "part" | "late" | "today" | "soon";
-export interface Amount { a: number; est?: boolean; base?: number; usd?: number; own?: boolean }
+/** adj — сумма надбавок (+) и штрафов (−) месяца; есть только если они заданы */
+export interface Amount { a: number; est?: boolean; base?: number; usd?: number; own?: boolean; adj?: number }
 export interface Hit { d: string; n: string; a: number; f: string }
 export interface MonthRow { it: PayItem; due: string; am: Amount; hits: Hit[]; mk: PayMark | null; auto: number; man: number; paid: number; left: number; st: Status }
 
@@ -46,10 +47,13 @@ export function baseAmount(d: Data, it: PayItem, M: string): Amount {
   if (+(it.usd || 0) > 0) return { a: Math.round(+(it.usd || 0) * rateOf(it)), usd: +(it.usd || 0) };
   return { a: Math.round(+(it.amount || 0)) };
 }
-/** сумма за месяц: своя сумма на месяц важнее общей */
+/** сумма надбавок и штрафов месяца (штраф — со знаком минус) */
+export const adjSum = (mk: PayMark | null | undefined) => Math.round((mk?.adj || []).reduce((s, x) => s + (+x.a || 0), 0));
+/** сумма за месяц: своя сумма на месяц важнее общей; иначе базовая + надбавки − штрафы, не ниже 0 */
 export function amountOf(d: Data, it: PayItem, M: string): Amount {
   const b = baseAmount(d, it, M), mk = markOf(d, it, M);
   if (mk && mk.plan != null) return { ...b, a: Math.round(+mk.plan || 0), own: true, est: false };
+  if (mk && mk.adj && mk.adj.length) { const adj = adjSum(mk); return { ...b, a: Math.max(0, b.a + adj), adj }; }
   return b;
 }
 export function dueOf(it: PayItem, M: string): string | null {
@@ -62,11 +66,15 @@ export function dueOf(it: PayItem, M: string): string | null {
   return M + "-" + String(day).padStart(2, "0");
 }
 export const words = (it: PayItem) => String(it.match || "").split(/[,;|]/).map((s) => s.trim().toLowerCase()).filter(Boolean);
+/** подходит ли название под слова поиска платежа (слово с минусом исключает); null — слов для поиска нет */
+export function matcher(it: PayItem): ((name: string) => boolean) | null {
+  const all = words(it), w = all.filter((x) => x[0] !== "-"), no = all.filter((x) => x[0] === "-").map((x) => x.slice(1).trim()).filter(Boolean);
+  if (!w.length) return null;
+  return (n: string) => { n = String(n || "").toLowerCase(); return w.some((x) => n.includes(x)) && !no.some((x) => n.includes(x)); };
+}
 /** где нашлась оплата: выписка р/с и расходы Кассы месяца (слово с минусом исключает) */
 export function hitsOf(d: Data, it: PayItem, M: string): Hit[] {
-  const all = words(it), w = all.filter((x) => x[0] !== "-"), no = all.filter((x) => x[0] === "-").map((x) => x.slice(1).trim()).filter(Boolean);
-  if (!w.length) return [];
-  const has = (n: string) => { n = String(n || "").toLowerCase(); return w.some((x) => n.includes(x)) && !no.some((x) => n.includes(x)); };
+  const has = matcher(it); if (!has) return [];
   const out: Hit[] = [];
   if (it.src !== "cash") Object.keys(d.report).forEach((day) => { if (!day.startsWith(M)) return; (d.report[day].bank || []).forEach((b) => { if (has(b.n)) out.push({ d: day, n: b.n, a: +b.a || 0, f: "р/с" }); }); });
   if (it.src !== "bank") d.entries.forEach((e) => {

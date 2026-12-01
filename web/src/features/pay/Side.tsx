@@ -23,13 +23,13 @@ export function Soon({ rows, T, cur, onOpen, onToggle }: SoonP) {
         {L.length ? L.map((r) => (
           <div key={r.it.id} className="flex min-h-[35px] items-center gap-2.5 border-t border-foreground/8 first:border-t-0">
             <i className="h-7 w-[3px] shrink-0 rounded-full" style={{ background: dotCol(r) }} />
-            <button type="button" onClick={() => onOpen(r.it.id)} className="flex min-w-0 flex-1 flex-col text-left leading-tight outline-none hover:underline">
+            <button type="button" onClick={() => onOpen(r.it.id)} className="flex min-w-0 flex-1 flex-col text-left leading-tight outline-none hover:underline max-sm:min-h-10 max-sm:justify-center">
               <b className="truncate text-[14px] font-semibold">{r.it.name}</b>
               <small className="truncate text-xs text-muted-foreground">{dLong(r.due)}{r.st === "late" ? " · просрочено" : r.st === "part" ? " · частично" : ""}</small>
             </button>
             <b className="num shrink-0 text-[15px]">{fmt(r.left)}</b>
             <button type="button" onClick={() => onToggle(r)} title="Отметить оплаченным" aria-label={`${r.it.name}: отметить оплаченным`}
-              className="grid size-7 shrink-0 place-items-center rounded-lg bg-plus-soft text-plus outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-primary/50"><Check className="size-4" /></button>
+              className="grid size-7 max-sm:size-10 shrink-0 place-items-center rounded-lg bg-plus-soft text-plus outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-primary/50"><Check className="size-4" /></button>
           </div>
         )) : empty(cur ? "На неделю вперёд всё оплачено." : "Показывается для текущего месяца.")}
       </Scroll>

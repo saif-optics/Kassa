@@ -1,7 +1,7 @@
 // Раздел «Платежи»: пазл — полоса итогов, список по неделям с рукавом, правая колонка блоков; настройка и редактор — в боковых листах.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { FileSpreadsheet, Pencil, Plus } from "lucide-react";
+import { CalendarPlus, FileSpreadsheet, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PageHead } from "@/components/PageHead";
@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { Chip, Piece, Puzzle, RowHCtx, Scroll } from "../analytics/Puzzle";
 import { DUR, EASE, fade } from "@/lib/motion";
 import { useIsPhone, uiZ } from "@/lib/useMedia";
-import type { Data, PayItem } from "@/lib/types";
+import type { Data, PayItem, PayMark } from "@/lib/types";
 import { useMutations } from "@/lib/useData";
 import { MN, addM, baseAmount, dDiff, dLong, debtOf, dim, fmt, isOn, list, mName, monthRows, pl, todayTash, totals, type MonthRow } from "./logic";
 import { MonthList } from "./MonthList";
@@ -18,6 +18,9 @@ import { PayStrip } from "./Strip";
 import { ByCat, Debts, Soon, Source } from "./Side";
 import { Settings } from "./Settings";
 import { Editor } from "./Editor";
+import { Salary } from "./Salary";
+import { PayCalendar } from "./PayCalendar";
+import { forecast, startBalances } from "./forecast";
 
 const ls = { get: (k: string, d: string) => { try { return localStorage.getItem("kassa-web.pay." + k) ?? d; } catch { return d; } }, set: (k: string, v: string) => { try { localStorage.setItem("kassa-web.pay." + k, v); } catch { /* нет хранилища */ } } };
 
@@ -26,7 +29,8 @@ export function PayPage({ d }: { d: Data }) {
   const [M, setM] = useState(() => ls.get("m", "") || T.slice(0, 7));
   const [view, setView] = useState<"all" | "late" | "ok">("all");
   const [open, setOpen] = useState<string | null>(null), [setsOpen, setSetsOpen] = useState(false), [foldKey, setFoldKey] = useState(0);
-  const [edit, setEdit] = useState<string | null>(null), [newKind, setNewKind] = useState<PayItem["kind"]>("fixed");
+  const [edit, setEdit] = useState<string | null>(null), [newKind, setNewKind] = useState<PayItem["kind"]>("fixed"), [newDate, setNewDate] = useState("");
+  const [sel, setSel] = useState(""), [sOpen, setSOpen] = useState<string | null>(null);
   const [tab, setTab] = useState<PayItem["kind"]>(() => (ls.get("tab", "fixed") as PayItem["kind"]));
   // высота ряда пазла от высоты окна: четыре ряда помещаются на экран (192–204 px)
   const bodyRef = useRef<HTMLDivElement>(null), rootRef = useRef<HTMLDivElement>(null), [rh, setRh] = useState<number | null>(null);
@@ -46,7 +50,7 @@ export function PayPage({ d }: { d: Data }) {
 
   // раскрыть строку: если она за границей свёртки списка — раскрыть Fold, затем плавно прокрутить к ней
   const reveal = (id: string, all?: boolean) => {
-    const L = all ? rows : shown;
+    const L = all ? rows : listRows;
     if (L.findIndex((r) => r.it.id === id) >= 8) { try { localStorage.setItem("kassa-web.fold.pay.list", "1"); } catch { /* нет хранилища */ } setFoldKey((k) => k + 1); }
     setOpen(id);
     setTimeout(() => document.getElementById("pay-row-" + id)?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 120);
@@ -56,12 +60,15 @@ export function PayPage({ d }: { d: Data }) {
   const onPaid = (r: MonthRow, v: number | null) => { const man = v == null ? null : Math.max(0, Math.round(v) - r.auto);
     run(mu.putMark(r.it.id, M, { amount: man || null, date: M === T.slice(0, 7) ? T : r.due }), "Оплата сохранена"); };
   const onToggle = (r: MonthRow) => {
-    if (r.st === "ok" && r.auto && !r.man) { reveal(r.it.id); return; }
+    if (r.st === "ok" && r.auto && !r.man) { onOpen(r.it.id); return; }
     const un = r.st === "ok" && r.man > 0;
     run(mu.putMark(r.it.id, M, un ? { amount: null } : { amount: Math.max(0, r.am.a - r.auto) || r.am.a, date: M === T.slice(0, 7) ? T : r.due }), un ? "Отметка снята" : "Оплата отмечена");
   };
   const onChange = (it: PayItem, patch: Partial<PayItem>) => run(mu.putItem(it.id, { ...it, ...patch }));
-  const addNew = (k: PayItem["kind"]) => { setNewKind(k); setEdit("new"); };
+  const addNew = (k: PayItem["kind"]) => { setNewKind(k); setNewDate(""); setEdit("new"); };
+  // разовый платёж на дату: из календаря — выбранный день, из шапки — сегодня или первый день будущего месяца
+  const planOn = (date: string) => { setNewKind("plan"); setNewDate(date); setEdit("new"); };
+  const onAdj = (id: string, next: NonNullable<PayMark["adj"]>) => run(mu.putMark(id, M, { adj: next.length ? next : null }), "Сохранено");
   // Excel грузится только по нажатию — сайт остаётся лёгким
   const xlsx = async () => {
     try {
@@ -84,7 +91,13 @@ export function PayPage({ d }: { d: Data }) {
   const cur = M === T.slice(0, 7);
   const lateDays = Math.max(0, ...rows.filter((r) => r.st === "late").map((r) => dDiff(r.due, T)));
   const toEnd = dDiff(T, M + "-" + String(dim(M)));
-  const onOpen = (id: string) => { setView("all"); reveal(id, true); };
+  const salRows = useMemo(() => rows.filter((r) => r.it.cat === "salary"), [rows]);
+  const grouped = view === "all" && salRows.length >= 2, listRows = grouped ? shown.filter((r) => r.it.cat !== "salary") : shown;
+  const toSalary = (id?: string) => { if (id) setSOpen(id); setTimeout(() => document.getElementById("pay-salary")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); };
+  const onOpen = (id: string) => { if (d.items[id]?.cat === "salary" && salRows.length >= 2) { toSalary(id); return; } setView("all"); reveal(id, true); };
+  const start = useMemo(() => startBalances(d), [d]);
+  const fc = useMemo(() => forecast(d, T, M, start.cash, start.bank, start.bankDay), [d, T, M, start]);
+  const selDay = sel.startsWith(M) ? sel : T.startsWith(M) ? T : M + "-01";
   const filter = (
     <Segments size="sm" aria-label="Вид списка" value={view} onChange={(k) => setView(k as typeof view)}
       items={[{ key: "all", label: "Все" }, { key: "late", label: "Просроченные", badge: t.late }, { key: "ok", label: "Оплаченные", badge: t.okN }]} />
@@ -101,6 +114,7 @@ export function PayPage({ d }: { d: Data }) {
         actions={<>
           <Segments aria-label="Месяц" items={months.map((x) => ({ key: x, label: mName(x) }))} value={M} onChange={go} />
           <Button variant="secondary" size="lg" onClick={xlsx} aria-label="Выгрузить Excel"><FileSpreadsheet /><span className="sm:hidden">Excel</span></Button>
+          <Button variant="secondary" size="lg" onClick={() => planOn(M === T.slice(0, 7) ? T : M + "-01")}><CalendarPlus /><span className="max-sm:hidden">Запланировать платёж</span><span className="sm:hidden">Запланировать</span></Button>
           <Button size="lg" onClick={() => addNew(tab)}><Plus />Платёж</Button>
         </>} />
 
@@ -116,8 +130,8 @@ export function PayPage({ d }: { d: Data }) {
             <Piece d={[0, 0, 7, 3]} m={[6, 520]} f={[2, 0]} join="a-top" title={`Платежи · ${mi}`} right={phone ? undefined : filter}>
               {phone && <div className="min-w-0">{filter}</div>}
               <Scroll>
-                {shown.length
-                  ? <MonthList foldKey={foldKey} d={d} M={M} T={T} rows={shown} open={open} setOpen={setOpen} onPlan={onPlan} onPaid={onPaid} onToggle={onToggle}
+                {listRows.length || grouped
+                  ? <MonthList foldKey={foldKey} d={d} M={M} T={T} rows={listRows} group={grouped ? { n: salRows.length, left: salRows.reduce((s, r) => s + r.left, 0), late: salRows.filter((r) => r.st === "late").length, onOpen: () => toSalary() } : undefined} open={open} setOpen={setOpen} onPlan={onPlan} onPaid={onPaid} onToggle={onToggle}
                     onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} onEdit={setEdit} />
                   : empty}
               </Scroll>
@@ -139,6 +153,13 @@ export function PayPage({ d }: { d: Data }) {
             <Debts debts={debts} onEdit={setEdit} onAdd={() => addNew("debt")} />
             <ByCat rows={rows} />
             <Source rows={rows} mi={mi} />
+            <PayCalendar d={d} M={M} T={T} rows={rows} fc={fc} sel={selDay} setSel={setSel} onPlan={planOn} onOpen={onOpen} />
+          </Puzzle>
+        </motion.div>
+        {/* зарплаты — отдельным блоком: высота по содержимому, растёт вниз */}
+        <motion.div {...fade} className="mt-3.5">
+          <Puzzle flow className="auto-rows-auto!">
+            <Salary d={d} M={M} rows={salRows} T={T} mi={mi} open={sOpen} setOpen={setSOpen} onAdj={onAdj} onEdit={setEdit} onToggle={onToggle} onPlan={onPlan} onPaid={onPaid} onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} />
           </Puzzle>
         </motion.div>
       </RowHCtx.Provider>
@@ -149,7 +170,7 @@ export function PayPage({ d }: { d: Data }) {
           <Settings i={0} d={d} tab={tab} setTab={(k) => { setTab(k); ls.set("tab", k); }} onChange={onChange} onEdit={setEdit} onAdd={addNew} />
         </SheetContent>
       </Sheet>
-      <Editor d={d} M={M} open={edit} newKind={newKind} onClose={() => setEdit(null)}
+      <Editor d={d} M={M} open={edit} newKind={newKind} newDate={newDate} onClose={() => { setEdit(null); setNewDate(""); }}
         onSave={(id, it) => mu.putItem(id, it).then(() => { toast.success("Сохранено"); }).catch((e) => { err(e); throw e; })}
         onDelete={(id) => mu.delItem(id).then(() => { toast.success("Платёж удалён"); }).catch(err)} />
     </div>

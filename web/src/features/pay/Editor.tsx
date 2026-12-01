@@ -19,27 +19,28 @@ import { CatIcon } from "./parts";
 const schema = z.object({
   kind: z.enum(["fixed", "plan", "debt"]), cat: z.string(), name: z.string().trim().min(1, "Укажите название"), src: z.enum(["bank", "cash", "founder"]), point: z.string(),
   cur: z.enum(["sum", "usd"]), tax: z.boolean(), pct: z.string(), amount: z.string(), usd: z.string(), rate: z.string(), freq: z.enum(["month", "year"]), day: z.string(), mon: z.string(),
-  date: z.string(), from: z.string(), to: z.string(), total: z.string(), totalUsd: z.string(), paid0: z.string(), match: z.string(), note: z.string(), on: z.boolean(),
+  date: z.string(), from: z.string(), to: z.string(), total: z.string(), totalUsd: z.string(), paid0: z.string(), match: z.string(), note: z.string(), on: z.boolean(), local: z.boolean(),
 }).refine((v) => v.kind !== "plan" || !!v.date, { path: ["date"], message: "Укажите дату платежа" });
 type F = z.infer<typeof schema>;
 const s = (v: number | undefined | null) => (v == null || v === 0 ? "" : fmt(v));
 
-function toForm(it: Partial<PayItem> | null, kind: PayItem["kind"], M: string): F {
+function toForm(it: Partial<PayItem> | null, kind: PayItem["kind"], M: string, newDate = ""): F {
   const x = it || {};
   return { kind: x.kind || kind, cat: x.cat || (kind === "debt" ? "debt" : "other"), name: x.name || "", src: x.src || "bank", point: x.point || "Общее", cur: +(x.usd || 0) > 0 ? "usd" : "sum",
     tax: x.auto === "tax", pct: String(x.pct ?? 4), amount: s(x.amount), usd: s(x.usd), rate: s(x.rate), freq: x.freq || "month", day: String(x.day || 1), mon: String(x.mon || 1),
-    date: x.date || "", from: x.from ?? (it ? "" : M), to: x.to || "", total: s(x.total), totalUsd: s(x.totalUsd), paid0: s(x.paid0), match: x.match || "", note: x.note || "", on: x.on !== false };
+    date: x.date || (it ? "" : newDate), from: x.from ?? (it ? "" : M), to: x.to || "", total: s(x.total), totalUsd: s(x.totalUsd), paid0: s(x.paid0), match: x.match || "", note: x.note || "", on: x.on !== false, local: !!x.local };
 }
 function fromForm(f: F, old: PayItem | null): Omit<PayItem, "id"> {
   const o: Omit<PayItem, "id"> = { name: f.name.trim(), kind: f.kind, cat: f.cat as PayItem["cat"], src: f.src, point: f.point || "Общее", match: f.match.trim(), note: f.note.trim(), on: f.on, createdAt: old?.createdAt || Date.now() - 1000 };
   if (f.cat === "tax" && f.tax) { o.auto = "tax"; o.pct = num(f.pct) || 0; } else if (f.cur === "usd") { o.usd = num(f.usd) || 0; o.rate = num(f.rate) || 0; } else o.amount = num(f.amount) || 0;
+  if (f.src === "cash" && f.local) o.local = true;
   if (f.kind === "plan") o.date = f.date;
   else { o.freq = f.freq; o.day = Math.min(31, Math.max(1, Math.round(num(f.day) || 1))); if (o.freq === "year") o.mon = +f.mon || 1; if (f.from) o.from = f.from; if (f.to) o.to = f.to; }
   if (f.kind === "debt") { if (f.cur === "usd" && (num(f.totalUsd) || 0) > 0) o.totalUsd = num(f.totalUsd)!; else if ((num(f.total) || 0) > 0) o.total = num(f.total)!; if ((num(f.paid0) || 0) > 0) o.paid0 = num(f.paid0)!; if (old?.pays) o.pays = old.pays; }
   return o;
 }
 
-type Props = { d: Data; M: string; open: string | null; newKind: PayItem["kind"]; onClose: () => void;
+type Props = { d: Data; M: string; open: string | null; newKind: PayItem["kind"]; newDate?: string; onClose: () => void;
   onSave: (id: string, it: Omit<PayItem, "id">) => Promise<void>; onDelete: (id: string) => Promise<void> };
 
 const Seg = ({ value, opts, onChange }: { value: string; opts: [string, string][]; onChange: (v: string) => void }) => (
@@ -50,12 +51,12 @@ const Field = ({ label, hint, error, children, className }: { label: string; hin
     {error ? <small className="text-xs text-minus">{error}</small> : hint ? <small className="text-xs text-muted-foreground">{hint}</small> : null}</div>
 );
 
-export function Editor({ d, M, open, newKind, onClose, onSave, onDelete }: Props) {
+export function Editor({ d, M, open, newKind, newDate, onClose, onSave, onDelete }: Props) {
   const cur = open && open !== "new" ? d.items[open] || null : null;
-  const form = useForm<F>({ resolver: zodResolver(schema), defaultValues: toForm(cur, newKind, M) });
+  const form = useForm<F>({ resolver: zodResolver(schema), defaultValues: toForm(cur, newKind, M, newDate) });
   const [confirmDel, setConfirmDel] = useState(false), [busy, setBusy] = useState(false);
   const [pd, setPd] = useState(todayTash()), [pa, setPa] = useState("");
-  useEffect(() => { if (open) { form.reset(toForm(cur, newKind, M)); setConfirmDel(false); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { form.reset(toForm(cur, newKind, M, newDate)); setConfirmDel(false); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const v = useWatch({ control: form.control }) as F;
   const set = <K extends keyof F>(k: K, val: F[K]) => form.setValue(k, val as never, { shouldDirty: true });
   const fmtOnBlur = (k: keyof F) => () => { const x = num(form.getValues(k)); form.setValue(k, (x == null ? "" : fmt(x)) as never); };
@@ -83,6 +84,7 @@ export function Editor({ d, M, open, newKind, onClose, onSave, onDelete }: Props
             <Field label="Название" error={form.formState.errors.name?.message}><Input {...reg("name")} placeholder="Например: Аренда Премиума" /></Field>
             <div className="flex flex-col gap-4">
               <Field label="Откуда платим" hint={v.src === "founder" ? "из личных денег — отмечайте вручную" : "там и ищем оплату"}><Seg value={v.src} opts={Object.entries(SRC)} onChange={(x) => set("src", x as F["src"])} /></Field>
+              {v.src === "cash" && <label className="flex items-center gap-2.5 text-sm"><Switch checked={v.local} onCheckedChange={(x) => set("local", x)} />Из наличных точки (в общую кассу не входит)</label>}
               <Field label="Точка"><Select value={v.point} onValueChange={(x) => set("point", x)}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>{["Общее", ...d.points].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select></Field>
             </div>

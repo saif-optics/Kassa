@@ -72,11 +72,12 @@ export function useMutations() {
       await safe(delDoc("payments", id));
     },
     /** paymarks/<id>_<месяц>: amount — оплачено вручную, plan — своя сумма; null убирает поле */
-    async putMark(id: string, M: string, p: Partial<Record<keyof PayMark, number | string | null>>) {
+    async putMark(id: string, M: string, p: { [K in keyof PayMark]?: PayMark[K] | null }) {
       const k = id + "_" + M, cur = qc.getQueryData<Data>(KEY)?.marks[k] || {};
       const next: Record<string, unknown> = { ...cur, ...p };
       Object.keys(next).forEach((x) => next[x] == null && delete next[x]);
-      if (next.amount == null && next.plan == null) {
+      if (Array.isArray(next.adj) && !next.adj.length) delete next.adj; // пустой список надбавок не храним
+      if (next.amount == null && next.plan == null && next.adj == null) {
         patch((d) => { const marks = { ...d.marks }; delete marks[k]; return { ...d, marks }; });
         await safe(delDoc("paymarks", k)); return;
       }

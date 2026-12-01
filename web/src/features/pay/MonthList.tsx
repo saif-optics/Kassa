@@ -1,27 +1,29 @@
 // Платежи месяца по неделям (плотная строка 52 px): сумма и «по выписке» правятся на месте, статус — одним нажатием.
 // range — дни месяца, которые показывает эта часть списка (на 16 колонках месяц делится на две карточки).
 import { AnimatePresence, motion } from "motion/react";
-import { Check, RotateCcw, Settings2 } from "lucide-react";
+import { Check, ChevronDown, RotateCcw, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InlineNumber } from "@/components/Inline";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "@/lib/useMedia";
 import type { Data } from "@/lib/types";
-import { CATS, MN, MNg, SRC, addM, baseAmount, dLong, dim, fmt, words, wd, type MonthRow } from "./logic";
+import { CATS, MN, MNg, SRC, addM, baseAmount, dLong, dim, fmt, pl, words, wd, type MonthRow } from "./logic";
 import { Fold } from "@/components/Fold";
 import { CatIcon, StatusChip } from "./parts";
 import { DUR, EASE } from "@/lib/motion";
 
 type Props = { foldKey?: number; d: Data; M: string; T: string; rows: MonthRow[]; open: string | null; setOpen: (id: string | null) => void;
   onPlan: (id: string, v: number | null) => void; onPaid: (r: MonthRow, v: number | null) => void; onToggle: (r: MonthRow) => void; onReset: (id: string) => void; onEdit: (id: string) => void;
-  range?: [number, number] };
+  range?: [number, number];
+  /** строка-группа «Зарплаты»: подробности в блоке зарплат */
+  group?: { n: number; left: number; late: number; onOpen: () => void } };
 
 // строка платежа: квадрат даты | название | сумма | по выписке | статус
 const DENSE = "grid min-h-[52px] grid-cols-[40px_minmax(0,1fr)_auto_auto] items-center gap-x-3 border-t border-foreground/8 px-1 text-[13.5px]";
 // телефон: карточка, как раньше
 const PHONE = "grid grid-cols-[46px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5 p-2";
 
-export function MonthList({ foldKey, d, M, T, rows, open, setOpen, onPlan, onPaid, onToggle, onReset, onEdit, range = [1, 31] }: Props) {
+export function MonthList({ foldKey, d, M, T, rows, open, setOpen, onPlan, onPaid, onToggle, onReset, onEdit, range = [1, 31], group }: Props) {
   const phone = useIsPhone();
   const weeks = ([[1, 7], [8, 14], [15, 21], [22, 28], [29, 31]] as [number, number][]).filter(([a, b]) => a >= range[0] && b <= range[1]);
     const inRange = rows.filter((r) => { const x = +r.due.slice(8); return x >= range[0] && x <= range[1]; });
@@ -54,7 +56,7 @@ export function MonthList({ foldKey, d, M, T, rows, open, setOpen, onPlan, onPai
   // подпись под названием: статья · источник · пометки
   const sub = (r: MonthRow) => {
     const it = r.it;
-    return [CATS[it.cat] || CATS.other, SRC[it.src], it.point && it.point !== "Общее" ? it.point : "", r.am.own ? "своя сумма" : r.am.est ? "расчётно" : r.am.usd ? fmt(r.am.usd) + " $" : "",
+    return [CATS[it.cat] || CATS.other, SRC[it.src], it.local ? "касса точки" : "", it.point && it.point !== "Общее" ? it.point : "", r.am.own ? "своя сумма" : r.am.est ? "расчётно" : r.am.usd ? fmt(r.am.usd) + " $" : "",
       it.kind === "plan" ? "разовый" : it.kind === "debt" ? "погашение долга" : ""].filter(Boolean).join(" · ");
   };
 
@@ -90,16 +92,16 @@ export function MonthList({ foldKey, d, M, T, rows, open, setOpen, onPlan, onPai
               r.due === T && "ring-2 ring-primary", r.st === "late" && "border-minus/50")}>
             <b className="num text-[17px]">{+r.due.slice(8)}</b><small className="text-[11px] text-muted-foreground">{wd(r.due)}</small>
           </button>
-          <button type="button" onClick={() => setOpen(sel ? null : it.id)} aria-expanded={sel} className="col-span-2 flex min-w-0 items-center gap-2.5 text-left outline-none">
+          <button type="button" onClick={() => setOpen(sel ? null : it.id)} aria-expanded={sel} className="col-span-2 flex min-h-10 min-w-0 items-center gap-2.5 text-left outline-none">
             <CatIcon cat={it.cat} size="sm" />
             <span className="flex min-w-0 flex-col leading-snug"><b className="line-clamp-2 font-semibold">{it.name}</b>
               <small className="line-clamp-2 text-xs text-muted-foreground">{dLong(r.due)} · {sub(r)}</small></span>
           </button>
           <span className="col-start-2 row-start-2 flex flex-col items-start gap-0.5">
-            <InlineNumber value={r.am.a} label="Сумма за месяц" onSave={(v) => onPlan(it.id, v)} className="-ml-2 px-1 text-left text-[14px] @min-[640px]/main:px-2 @min-[640px]/main:text-[15px]" />
+            <InlineNumber value={r.am.a} label="Сумма за месяц" onSave={(v) => onPlan(it.id, v)} className="-ml-2 max-sm:min-h-10 px-1 text-left text-[14px] @min-[640px]/main:px-2 @min-[640px]/main:text-[15px]" />
           </span>
           <span className="col-start-3 row-start-2 flex flex-col items-end gap-0.5">
-            <InlineNumber value={r.paid || null} placeholder="—" label="По выписке" onSave={(v) => onPaid(r, v)} className={cn("px-1 text-[14px] @min-[640px]/main:px-2 @min-[640px]/main:text-[15px]", r.st === "ok" && "text-plus")} />
+            <InlineNumber value={r.paid || null} placeholder="—" label="По выписке" onSave={(v) => onPaid(r, v)} className={cn("max-sm:min-h-10 px-1 text-[14px] @min-[640px]/main:px-2 @min-[640px]/main:text-[15px]", r.st === "ok" && "text-plus")} />
             {r.auto > 0 && <small className="text-[11px] text-muted-foreground">по выписке {fmt(r.auto)}</small>}
           </span>
           <span className="col-span-2 col-start-2 row-start-3"><StatusChip r={r} T={T} onClick={() => onToggle(r)} /></span>
@@ -112,7 +114,16 @@ export function MonthList({ foldKey, d, M, T, rows, open, setOpen, onPlan, onPai
   const flat = weeks.flatMap(([a, b]) => rows.filter((r) => { const x = +r.due.slice(8); return x >= a && x <= b; }));
   return (
     <div className="flex flex-col">
-      {!inRange.length && <p className="px-1.5 py-4 text-[13px] text-muted-foreground">В эти дни платежей нет.</p>}
+      {group && (
+        <button type="button" onClick={group.onOpen} className="flex min-h-[52px] items-center gap-3 rounded-xl border-t border-foreground/8 px-1 text-left outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-primary/30 max-sm:min-h-14">
+          <CatIcon cat="salary" size="sm" />
+          <span className="flex min-w-0 flex-1 flex-col leading-snug"><b className="truncate text-[13.5px] font-semibold">Зарплаты — {group.n} {pl(group.n, "сотрудник", "сотрудника", "сотрудников")}</b>
+            <small className="truncate text-xs text-muted-foreground">{group.late ? `просрочено ${group.late} · ` : ""}подробности в блоке «Зарплаты»</small></span>
+          <span className="num shrink-0 text-[13.5px] font-semibold whitespace-nowrap">{group.left ? <>осталось {fmt(group.left)}</> : <span className="text-plus">выплачено</span>}</span>
+          <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        </button>
+      )}
+      {!inRange.length && !group && <p className="px-1.5 py-4 text-[13px] text-muted-foreground">В эти дни платежей нет.</p>}
       <Fold key={foldKey} id="pay.list" rows={flat} limit={8}>{(shown) => weeks.map(([a, b]) => {
         const L = shown.filter((r) => { const x = +r.due.slice(8); return x >= a && x <= b; }); if (!L.length) return null;
         return (

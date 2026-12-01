@@ -26,7 +26,7 @@ export function StatusChip({ r, T, onClick, dense }: { r: MonthRow; T: string; o
   const title = r.st === "ok" ? (r.man && !r.auto ? "Снять отметку" : "Оплачено по выписке") : "Отметить оплату";
   const chip = <Chip tone={ST[r.st][0]} className={cn("whitespace-nowrap", dense ? "px-2 text-[11.5px]" : "px-3 py-1.5 text-[12.5px]")}>{statusText(r, T, dense)}</Chip>;
   if (!onClick) return chip;
-  return <button type="button" onClick={onClick} title={title} className="rounded-full outline-none max-sm:inline-flex max-sm:min-h-9 max-sm:items-center transition-transform active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-primary/30">{chip}</button>;
+  return <button type="button" onClick={onClick} title={title} className="rounded-full outline-none max-sm:inline-flex max-sm:min-h-10 max-sm:min-w-10 max-sm:justify-center max-sm:items-center transition-transform active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-primary/30">{chip}</button>;
 }
 
 export function Ring({ p, className }: { p: number; className?: string }) {
