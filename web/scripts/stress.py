@@ -67,7 +67,43 @@ CHECK = r"""(opts) => {
    }
    if (miss.length) out.push(['hole', 'сетка .pz ' + cols + ' кол, дыра: ' + miss.join(', ')]);
  });
- const body = document.body.innerText, m = body.match(/\bNaN\b|undefined|\bnull\b|\[object Object\]|Invalid Date/);
+ // gap: пустоты внутри списков однотипных карточек (не .pz): сетка / flex с переносом / CSS-колонки
+ document.querySelectorAll('[data-main] *, #root > div > div *').forEach((g) => {
+   if (g.classList.contains('pz') || /^(FORM|TABLE|TBODY|THEAD|TR|SELECT)$/.test(g.tagName)) return;
+   if (/^(group|tablist|radiogroup|toolbar|listbox|menu)$/.test(g.getAttribute('role') || '')) return;
+   if (!vis(g) || g.closest('[aria-hidden=true]') || g.closest('.sp-root') || g.closest('svg') || g.closest('form')) return;
+   const gs = getComputedStyle(g), isGrid = gs.display === 'grid' && gs.gridTemplateColumns.split(' ').filter(Boolean).length >= 2;
+   const isFlex = gs.display === 'flex' && gs.flexWrap === 'wrap' && /^row/.test(gs.flexDirection), isCols = (parseInt(gs.columnCount) || 0) >= 2;
+   if (!isGrid && !isFlex && !isCols) return;
+   const all = [...g.children].filter((c) => { const s = getComputedStyle(c); return vis(c) && s.position !== 'absolute' && s.position !== 'fixed' && s.display !== 'contents'; });
+   // «карточка» = есть видимая поверхность (фон, рамка, тень или размытие); голые строки списков без фона под проверку не идут
+   const surf = (c) => { const s = getComputedStyle(c); return !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(s.backgroundColor) || s.backgroundImage !== 'none' || (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none') || s.boxShadow !== 'none' || (s.backdropFilter && s.backdropFilter !== 'none'); };
+   const k = all.filter((c) => { const r = c.getBoundingClientRect(); return r.width >= 160 && r.height >= 40 && surf(c); });
+   if (k.length < 3 || k.length < all.length * 0.7 || k.length > 80) return;
+   const R = k.map((c) => c.getBoundingClientRect()), ws = R.map((r) => r.width);
+   if ((Math.max(...ws) - Math.min(...ws)) / Math.max(...ws) > 0.1) return;
+   const rg = parseFloat(gs.rowGap) || 0, cg = parseFloat(gs.columnGap) || 0, found = [], gb = g.getBoundingClientRect();
+   for (let i = 0; i < k.length && found.length < 3; i++) {
+     let best = null;
+     for (let j = 0; j < k.length; j++) {
+       if (j === i || R[j].top < R[i].bottom - 2) continue;
+       const ox = Math.min(R[i].right, R[j].right) - Math.max(R[i].left, R[j].left);
+       if (ox < Math.min(R[i].width, R[j].width) * 0.5) continue;
+       if (!best || R[j].top < R[best].top) best = j;
+     }
+     if (best !== null) { const d = R[best].top - R[i].bottom; if (d > rg + 12) found.push(['gap', 'пустота ' + Math.round(d) + ' px под карточкой «' + txt(k[i]).slice(0, 24) + '»']); }
+   }
+   if (!isCols && found.length < 3) {
+     const tops = [...new Set(R.map((r) => Math.round(r.top / 6)))];
+     if (tops.length > 1) {
+       const lt = Math.max(...R.map((r) => r.top)), last = R.filter((r) => Math.abs(r.top - lt) < 6), right = Math.max(...last.map((r) => r.right));
+       const cr = gb.right - (parseFloat(gs.paddingRight) || 0) - (parseFloat(gs.borderRightWidth) || 0), cw = Math.max(...ws), rem = cr - right;
+       if (rem > cw + cg + 1) found.push(['gap', 'ряд не заполнен, справа пусто ' + Math.round(rem) + ' px']);
+     }
+   }
+   found.forEach((f) => out.push(f));
+ });
+ const body = document.body.innerText, m =body.match(/\bNaN\b|undefined|\bnull\b|\[object Object\]|Invalid Date/);
  if (m) { const i = body.indexOf(m[0]); out.push(['badtext', m[0] + ' …' + body.slice(Math.max(0, i - 25), i + 25).replace(/\s+/g, ' ')]); }
  const main = document.querySelector('[data-main]') || document.body;
  if (main.innerText.trim().length < (opts && opts.min || 30)) out.push(['empty', 'текста ' + main.innerText.trim().length]);
