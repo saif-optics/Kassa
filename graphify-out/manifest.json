@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "web/src/features/home/HomePage.tsx": {
-    "mtime": 1796051285.5205986,
-    "seen": 1796051939.5736265,
-    "ast_hash": "972ce981241abb997072e7270568fb44",
+    "mtime": 1796107593.5464425,
+    "seen": 1796107659.7460697,
+    "ast_hash": "86bd939355b072ee1b259ef8da375e91",
     "semantic_hash": ""
   },
   "web/src/features/home/KitDemo.tsx": {
@@ -600,9 +600,9 @@
     "semantic_hash": ""
   },
   "web/src/features/report/FiscalView.tsx": {
-    "mtime": 1795718065.5470288,
-    "seen": 1795718462.1401973,
-    "ast_hash": "4d1bceb24fd8d6c2ff046a3a64e15bc6",
+    "mtime": 1796104999.2601779,
+    "seen": 1796106117.0425365,
+    "ast_hash": "79ffa7b6c3cd0ed83c9df6a72b38c7d1",
     "semantic_hash": ""
   },
   "web/src/features/report/ReportPage.tsx": {
@@ -882,9 +882,9 @@
     "semantic_hash": ""
   },
   "web/src/lib/useMedia.ts": {
-    "mtime": 1795899745.927341,
-    "seen": 1795902476.225617,
-    "ast_hash": "9bd57a9a5000c2c549e93a11fd4f5770",
+    "mtime": 1796106285.210878,
+    "seen": 1796107446.6656318,
+    "ast_hash": "b6360f1398761fe644cadb2ed71fa3a2",
     "semantic_hash": ""
   },
   "web/src/lib/utils.ts": {
@@ -1425,6 +1425,12 @@
     "mtime": 1796052568.2003417,
     "seen": 1796052808.324836,
     "ast_hash": "58bc30fe5850ba282081e4988be92b6d",
+    "semantic_hash": ""
+  },
+  "web/src/lib/fillgrid.ts": {
+    "mtime": 1796106285.209873,
+    "seen": 1796107446.664631,
+    "ast_hash": "a875dbeffca8802e8094268d91c311de",
     "semantic_hash": ""
   }
 }

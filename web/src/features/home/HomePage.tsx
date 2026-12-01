@@ -12,6 +12,8 @@ import { NAV } from "@/lib/nav";
 import { canPerm, canTab, useAccess } from "@/lib/access";
 import { fmtD, ST, useTasks } from "../tasks/logic";
 import { cn } from "@/lib/utils";
+import { useFillGrid } from "@/lib/fillgrid";
+import { useIsPhone, useNarrowMain } from "@/lib/useMedia";
 import { todayTash } from "../kassa/logic";
 import { MiniRing } from "../plan/parts";
 import { pointColor } from "../plan/Points";
@@ -69,8 +71,23 @@ function HomeFull({ d }: { d: Data }) {
     .filter((r) => (r.st === "late" || r.st === "part") && r.due < today && r.left > 0).reduce((s, r) => s + (r.left || r.am.a), 0), [d, today]);
   const alertSum = (a: { icon: AlertIcon }) => a.icon === "pay" && lateSum ? fmtM(lateSum) : a.icon === "cash" && t.cash.diff != null && Math.abs(t.cash.diff) >= 1000 ? sgn(t.cash.diff) : "";
   const chk = (n: number) => `${n} ${plural(n, "чек", "чека", "чеков")}`;
-  const secs = h.sections.filter((s) => canTab(a, s.id));
+  const phone = useIsPhone(), secsAll = h.sections.filter((s) => canTab(a, s.id)), secs = phone ? secsAll.slice(0, 8) : secsAll;
+  // от 1600 блок в два ряда мозаики рядом с продажами — плитки плотнее (как раньше 5×2); контейнер уже 1024: «Разделы» на всю ширину — вне мозаики с фиксированными рядами, плитки своей высоты, блок облегает содержимое
+  const narrow = useNarrowMain(1024), wide = !useNarrowMain(1600), SG = useFillGrid<HTMLDivElement>(secs.length, wide ? 110 : 150, 10, 5, narrow);
   const nTodo = h.alerts.length >= 2 ? 1 : 3 - h.alerts.length;
+  const secCard = () => (
+  <Card title="Разделы" note="по важности" i={nx()} className="gap-2.5">
+    <div ref={SG.ref} className={cn("grid gap-2 @min-[640px]/main:gap-2.5", !narrow && "min-h-0 flex-1 auto-rows-fr")} style={SG.style}>
+      {secs.map((s, j) => { const n = nav[s.id], I = n.icon; return (
+        <button key={s.id} type="button" onClick={GO(s.id)} style={SG.span(j)}
+          className={cn("glass-inner relative flex min-w-0 items-center gap-2.5 rounded-[18px] px-3 py-2 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[.98] @min-[640px]/main:px-3.5 @min-[1600px]/main:gap-2 @min-[1600px]/main:px-2.5")}>
+          <span className="grid size-8 shrink-0 place-items-center rounded-[10px]" style={tint(n.color)}><I className="size-[18px]" strokeWidth={1.9} /></span>
+          <span className="min-w-0 flex-1"><b className="block truncate text-[15px] font-bold">{n.label}</b><span className="line-clamp-2 text-[13px] leading-tight text-muted-foreground @min-[640px]/main:text-sm">{s.line}</span></span>
+          {s.badge > 0 && <span className="num absolute top-1.5 right-1.5 grid min-w-5 place-items-center rounded-full bg-minus px-1.5 text-xs leading-5 font-bold text-white">{s.badge}</span>}
+        </button>); })}
+    </div>
+  </Card>
+  );
   return (
     <div className="flex flex-col gap-4">
       <PageHead eyebrow="Касса оптики" title="Главная" sub={dateTitle(today)} actions={<>
@@ -198,20 +215,9 @@ function HomeFull({ d }: { d: Data }) {
           </Card>
         </Item>}
 
-        <Item c={C.sec}>
-          <Card title="Разделы" note="по важности" i={nx()} className="gap-2.5">
-            <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 @min-[640px]/main:grid-cols-4 @min-[640px]/main:gap-2.5 @min-[1024px]/main:grid-cols-3 @min-[1600px]/main:grid-cols-5">
-              {secs.map((s, j) => { const n = nav[s.id], I = n.icon; return (
-                <button key={s.id} type="button" onClick={GO(s.id)}
-                  className={cn("glass-inner relative flex min-w-0 items-center gap-2.5 rounded-[18px] px-3 py-2 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[.98] @min-[640px]/main:px-3.5 @min-[1600px]/main:gap-2 @min-[1600px]/main:px-2.5", j > 7 && "max-[639px]:hidden")}>
-                  <span className="grid size-8 shrink-0 place-items-center rounded-[10px]" style={tint(n.color)}><I className="size-[18px]" strokeWidth={1.9} /></span>
-                  <span className="min-w-0 flex-1"><b className="block truncate text-[15px] font-bold">{n.label}</b><span className="line-clamp-2 text-[13px] leading-tight text-muted-foreground @min-[640px]/main:text-sm">{s.line}</span></span>
-                  {s.badge > 0 && <span className="num absolute top-1.5 right-1.5 grid min-w-5 place-items-center rounded-full bg-minus px-1.5 text-xs leading-5 font-bold text-white">{s.badge}</span>}
-                </button>); })}
-            </div>
-          </Card>
-        </Item>
+        {!narrow && <Item c={C.sec}>{secCard()}</Item>}
       </Bento>
+      {narrow && secCard()}
     </div>
   );
 }

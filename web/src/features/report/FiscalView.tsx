@@ -10,6 +10,7 @@ import { Tile, TileLabel, TileSub, TileValue } from "@/components/Tile";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { useFillGrid } from "@/lib/fillgrid";
 import type { Data } from "@/lib/types";
 import { useMutations } from "@/lib/useData";
 import { useIsPhone } from "@/lib/useMedia";
@@ -30,6 +31,7 @@ export function PrepBanner({ d }: { d: Data }) {
 
 export function FiscalView({ d, F, setF }: { d: Data; F: FmState; setF: (f: Partial<FmState>) => void }) {
   const T = todayTash(), P = d.points, mu = useMutations(), phone = useIsPhone();
+  const GT = useFillGrid<HTMLDivElement>(4, 220, 14, 4), GP = useFillGrid<HTMLDivElement>(P.length, 220, 12, 4);
   const all = useMemo(() => fiscalDayList(d, T), [d, T]);
   const ms = useMemo(() => [...new Set(all.map((x) => x.slice(0, 7)).concat([T.slice(0, 7)]))].sort(), [all, T]);
   const m = ms.includes(F.m) ? F.m : ms[ms.length - 1], md = all.filter((x) => x.startsWith(m)), days = fmDays(d);
@@ -73,16 +75,16 @@ export function FiscalView({ d, F, setF }: { d: Data; F: FmState; setF: (f: Part
       </div>
       <DayChips days={md} value={day} onPick={(x) => setF({ d: x, m: x.slice(0, 7) })} label="День" stat={(x) => fmDayStat(d, x)} title={(x) => dLong(x)} />
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-3.5">
-        <Tile i={nx()} hero><TileLabel>{"Гросс нал · " + dShort(day)}</TileLabel><TileValue count={dayT.c} suffix=" сум" /><TileSub>{`по ${on} ${pl(on, "модулю", "модулям", "модулям")} за ${dLong(day)}`}</TileSub></Tile>
-        <Tile i={nx()}><TileLabel>{"Гросс безнал · " + dShort(day)}</TileLabel><TileValue count={dayT.n} suffix=" сум" /><TileSub>карты и QR через фискальный модуль</TileSub></Tile>
-        <Tile i={nx()}><TileLabel>Гросс нал · всё время</TileLabel><TileValue count={totT.c} suffix=" сум" /><TileSub>{"нарастающим итогом по " + dShort(day)}</TileSub></Tile>
-        <Tile i={nx()}><TileLabel>Гросс безнал · всё время</TileLabel><TileValue count={totT.n} suffix=" сум" /><TileSub>{"нарастающим итогом по " + dShort(day)}</TileSub></Tile>
+      <div ref={GT.ref} className="grid auto-rows-fr gap-3.5" style={GT.style}>
+        <div style={GT.span(0)} className="min-w-0 [&>*]:h-full"><Tile i={nx()} hero><TileLabel>{"Гросс нал · " + dShort(day)}</TileLabel><TileValue count={dayT.c} suffix=" сум" /><TileSub>{`по ${on} ${pl(on, "модулю", "модулям", "модулям")} за ${dLong(day)}`}</TileSub></Tile></div>
+        <div style={GT.span(1)} className="min-w-0 [&>*]:h-full"><Tile i={nx()}><TileLabel>{"Гросс безнал · " + dShort(day)}</TileLabel><TileValue count={dayT.n} suffix=" сум" /><TileSub>карты и QR через фискальный модуль</TileSub></Tile></div>
+        <div style={GT.span(2)} className="min-w-0 [&>*]:h-full"><Tile i={nx()}><TileLabel>Гросс нал · всё время</TileLabel><TileValue count={totT.c} suffix=" сум" /><TileSub>{"нарастающим итогом по " + dShort(day)}</TileSub></Tile></div>
+        <div style={GT.span(3)} className="min-w-0 [&>*]:h-full"><Tile i={nx()}><TileLabel>Гросс безнал · всё время</TileLabel><TileValue count={totT.n} suffix=" сум" /><TileSub>{"нарастающим итогом по " + dShort(day)}</TileSub></Tile></div>
       </div>
 
       <Card i={nx()} title="Точки и фискальные модули" note={`${on} из ${P.length}`}>
         <p className="text-[12.5px] text-muted-foreground">Подключено {on} из {P.length}. Нажмите карточку, чтобы внести гросс за {dLong(day)} или изменить данные модуля.</p>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-3">{P.map((p) => <PointCard key={p} d={d} p={p} day={day} sel={F.open === p} onClick={() => setF({ open: F.open === p ? null : p, edit: null })} />)}</div>
+        <div ref={GP.ref} className="grid auto-rows-fr gap-3" style={GP.style}>{P.map((p, j) => <PointCard key={p} style={GP.span(j)} d={d} p={p} day={day} sel={F.open === p} onClick={() => setF({ open: F.open === p ? null : p, edit: null })} />)}</div>
       </Card>
 
       {F.open && <div ref={edRef}><Editor i={nx()} key={F.open + day + (F.edit || "")} d={d} p={F.open} day={day} tab={F.edit || (fmIsOn(d, F.open) ? "day" : "mod")} setTab={(t) => setF({ edit: t })}
@@ -99,12 +101,12 @@ export function FiscalView({ d, F, setF }: { d: Data; F: FmState; setF: (f: Part
   );
 }
 
-function PointCard({ d, p, day, sel, onClick }: { d: Data; p: string; day: string; sel: boolean; onClick: () => void }) {
+function PointCard({ d, p, day, sel, onClick, style }: { style?: React.CSSProperties; d: Data; p: string; day: string; sel: boolean; onClick: () => void }) {
   const m = fmMod(d, p) || {}, on = fmIsOn(d, p), x = fmDay(d, day, p), g = fmGross(d, p, day), k = fmKassa(d, day, p);
   const st: [Tone, string] = !on ? ["off", "Не подключён"] : x ? ["ok", "Внесено"] : k.c || k.n ? ["warn", "Нет данных за день"] : ["idle", "Продаж не было"];
   const row = (l: string, v?: string) => <div className="flex justify-between gap-2 text-[12.5px]"><span className="text-muted-foreground">{l}</span><b className={cn("truncate font-medium", !v && "font-normal text-muted-foreground")}>{v || "не указано"}</b></div>;
   return (
-    <button type="button" onClick={onClick} aria-expanded={sel} className={cn("flex flex-col gap-2 rounded-2xl border p-3.5 text-left transition", sel ? "border-primary bg-accent" : "glass-inner border-border hover:bg-muted/60", !on && "opacity-70")}>
+    <button type="button" onClick={onClick} style={style} aria-expanded={sel} className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border p-3.5 text-left transition", sel ? "border-primary bg-accent" : "glass-inner border-border hover:bg-muted/60", !on && "opacity-70")}>
       <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 font-semibold"><span className="size-2.5 rounded-full" style={{ background: pointColor(d.points, p) }} />{p}</span><Pill tone={st[0]}>{st[1]}</Pill></div>
       {row("Касса (серийный №)", m.kassa)}{row("Фискальный модуль", m.fm)}{row("Торговый пункт", m.tp)}
       <div className="mt-1 grid grid-cols-2 gap-2 border-t border-border pt-2 text-[12.5px]">
