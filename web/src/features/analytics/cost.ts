@@ -87,7 +87,7 @@ export function makeCtx(d: Data): Ctx {
   const points = d.points.slice();
   const cats = (sg && Array.isArray(sg.cats) && sg.cats.length ? sg.cats : DEF_CATS).slice();
   const pc = one<{ months?: PlanCfg["months"]; sellers?: Record<string, string>; off?: number[] }>(d, "plan");
-  const planCfg: PlanCfg = { months: pc?.months || {}, sellers: Object.assign({ "Премиум": "Нодира", "Яшнабад": "Севара", "Сергели": "Зарнигор" }, pc?.sellers || {}), off: Array.isArray(pc?.off) ? (pc!.off as number[]) : [0] };
+  const planCfg: PlanCfg = { months: pc?.months || {}, sellers: Object.assign({}, pc?.sellers || {}), off: Array.isArray(pc?.off) ? (pc!.off as number[]) : [0] };
   const lensCfg = one<LensCfg>(d, "lensCost");
   const finCfg = one<FinCfg>(d, "finance") || {};
   const an = one<{ off?: number[] }>(d, "analytics3");

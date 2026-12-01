@@ -1,5 +1,6 @@
 // Сверка «Плана» и «Главной»: новый расчёт (features/plan/logic.ts, features/home/logic.ts) против эталона (результаты старого сайта, снятые 29.11.2026).
 // Запуск: npx tsx scripts/plan-parity.ts [a|b] — «совпало N из N» или список расхождений; --update перезаписывает эталон (только по решению владельца).
+// Имена продавцов при сверке не сравниваются (решение владельца 02.12.2026: репозиторий публичный, эталоны заморожены с настоящими именами).
 // Вариант a — выходной только воскресенье; b — вс и сб, будущий месяц. Без аргумента — оба подряд.
 import "./freeze";
 import { demoRows } from "../src/lib/demo";
@@ -21,7 +22,7 @@ function rows(variant: string): Row[] {
     r.push({ col: "settings", id: "plan", data: {
       months: { [key(-2)]: { total: 150000000, shares: { "Премиум": 50, "Яшнабад": 30, "Сергели": 20 } }, [key(-1)]: { total: 0, shares: {} },
         [key(0)]: { total: 200000000, shares: { "Премиум": 45.5, "Яшнабад": 30, "Сергели": 24.5, "C1": 0 } }, [key(1)]: { total: 180000000, shares: { "Премиум": 60, "Яшнабад": 40 } } },
-      sellers: { "Премиум": "Нодира", "Яшнабад": "" }, off: [0, 6] } });
+      sellers: { "Премиум": "Гульнора", "Яшнабад": "" }, off: [0, 6] } });
   }
   return r;
 }
@@ -62,14 +63,24 @@ function homeView(d: ReturnType<typeof toData>, today: string) {
   };
 }
 
+/** обезличивание: имя продавца (поле nm, «Продавец не указан», суффикс « · имя» в подписи «<точка> N чек(а|ов) · имя») → пусто; остальное как есть */
+function anon(x: unknown, key = ""): unknown {
+  if (Array.isArray(x)) return x.map((v) => anon(v));
+  if (x && typeof x === "object") return Object.fromEntries(Object.entries(x as object).map(([k, v]) => [k, anon(v, k)]));
+  if (typeof x !== "string") return x;
+  if (key === "nm" || x === "Продавец не указан") return "";
+  return x.replace(/^(.+? \d+ чек(?:а|ов)?) · .*$/, "$1");
+}
+
 /** сверка одного варианта данных; возвращает число совпадений и расхождения */
 function run(variant: string) {
   const R = rows(variant), d = toData(R), today = todayTash(), env = P.planEnv(d, today), ms = P.planMonths(env), res: Record<string, unknown> = { months: ms, today };
   for (const m of ms) res["plan " + m] = planView(env, m);
   res.home = homeView(d, today);
   if (wantUpdate) { writeRef("plan-" + variant, viaJson(res)); console.log(`эталон «План, вариант ${variant}» обновлён: месяцев ${ms.length}`); return null; }
-  const a = readRef("plan-" + variant), b = viaJson(res);
-  needRef(a, "plan-" + variant);
+  const a0 = readRef("plan-" + variant), b0 = viaJson(res);
+  needRef(a0, "plan-" + variant);
+  const a = anon(a0) as typeof a0, b = anon(b0) as typeof b0; // имена продавцов не сравниваются
   let ok = 0, n = 0; const bad: string[] = [];
   const same = (x: unknown, y: unknown): boolean => {
     if (typeof x === "number" && typeof y === "number") return Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(x));

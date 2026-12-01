@@ -31,7 +31,7 @@ export function demoStore() {
     T("t12", { ...ALL, title: "Закрыть месяц", body: "Проверить расходы дня и отметить платежи.", due: dd(2), status: "new" }, 60),
     T("t13", { ...U("demo@saif-optics", "Вы"), title: "Позвонить клиентам по заказам", body: "Сообщить, что заказы линз пришли.", due: dd(0), due_time: "19:00", status: "new" }, 8),
     T("t14", { ...U("madina@example.invalid", "Мадина Саидова"), title: "Позвонить поставщику линз", due: dd(0), due_time: "15:00", status: "new" }, 8),
-    T("t15", { ...U("dilnoza@example.invalid", "Дилноза Юсупова"), title: "Фото новинок для Instagram", priority: "low", due: dd(-6), ...done(24 * 5) }, 24 * 8),
+    T("t15", { ...U("kamila@example.invalid", "Камила Рахимова"), title: "Фото новинок для Instagram", priority: "low", due: dd(-6), ...done(24 * 5) }, 24 * 8),
     T("t16", { ...ALL, title: "Налог с оборота", priority: "high", due: dd(-12), ...done(24 * 11) }, 24 * 15),
     T("t17", { ...ALL, title: "Сверка Billz", due: dd(-3), ...done(24 * 2) }, 24 * 6),
     T("t18", { ...P("Яшнабад"), title: "Чистка витрин", due: dd(-5), ...done(24 * 4) }, 24 * 8),

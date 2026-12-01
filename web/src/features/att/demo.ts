@@ -19,7 +19,7 @@ export const demoMem: { points: AttPoint[]; emps: AttEmp[] } = {
     { id: "d4", name: "Камила Назарова", point: "Яшнабад", active: true, descriptors: faces(2) },
     { id: "d5", name: "Бехзод Мирзаев", point: "Сергели", active: true, descriptors: [] },
     { id: "d6", name: "Нодир Рахимов", point: "Сергели", active: true, descriptors: faces(5) },
-    { id: "d7", name: "Дилноза Юсупова", point: "C1", active: true, descriptors: faces(5) },
+    { id: "d7", name: "Камила Рахимова", point: "C1", active: true, descriptors: faces(5) },
     { id: "d8", name: "Тимур Эшонов", point: "C1", active: true, descriptors: faces(6) },
   ],
 };

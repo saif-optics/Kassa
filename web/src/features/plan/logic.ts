@@ -9,7 +9,8 @@ export interface PlanMonth { total: number; shares: Record<string, number> }
 export interface PlanCfg { months: Record<string, PlanMonth>; sellers: Record<string, string>; off: number[] }
 export interface PlanEnv { sales: SaleRow[]; points: string[]; cfg: PlanCfg; today: string }
 
-export const PL_DEF_SELLERS: Record<string, string> = { "Премиум": "Нодира", "Яшнабад": "Севара", "Сергели": "Зарнигор" };
+// имена продавцов приходят из settings.plan; в коде по умолчанию пусто, репозиторий публичный
+export const PL_DEF_SELLERS: Record<string, string> = {};
 export const MONTHS_SHORT = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 export const MONTHS_FULL = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 export const monthTitle = (m: string) => MONTHS_SHORT[+m.slice(5, 7) - 1] + " " + m.slice(0, 4);

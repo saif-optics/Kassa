@@ -18,7 +18,7 @@ function build() {
   const check = (id: string, point: string, day: string, k: number, sum: number, pay: string, pr: [string, string, string, number], qty: number) => {
     const t = new Date(Date.parse(day + "T05:00:00Z") + (k % 40) * 600e3 + k * 7e3).toISOString();
     checks.push({ order_id: "bz_o_" + id, point, d: day, t, num: "0100020" + String(10000 + k), type: "Продажа", total: sum, paid: sum, debt: 0, pays: [{ n: payName(pay), s: sum }],
-      items: [{ n: pr[0], sku: pr[1], c: pr[2], q: qty, rq: 0, price: Math.round(sum / qty), sum, disc: 0 }], seller: point === "C1" ? "Дилнора" : "Зарнигор" });
+      items: [{ n: pr[0], sku: pr[1], c: pr[2], q: qty, rq: 0, price: Math.round(sum / qty), sum, disc: 0 }], seller: point === "C1" ? "Камила" : "Азиза" });
   };
   base.forEach((r) => {
     const x = r.data as { date: string; point: string; sum: number; pay: string; createdAt: number };
