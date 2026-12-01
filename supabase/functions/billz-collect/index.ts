@@ -1,5 +1,5 @@
-// Ежедневная выгрузка из Billz по всем точкам: чеки (с товарами), остатки, перемещения.
-// Только чтение из Billz; пишет в таблицы bz_check / bz_stock / bz_product / bz_transfer.
+// Ежедневная выгрузка из Billz по всем точкам: чеки (с товарами), остатки, перемещения, расходы дня (C1, Сергели).
+// Только чтение из Billz; пишет в таблицы bz_check / bz_stock / bz_product / bz_transfer и расходы bzx_* в docs/entries.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const HOST = "https://api-admin.billz.ai";
@@ -11,6 +11,10 @@ const SHOPS: Record<string, string> = {
   "765e02ad-5047-4a13-a4b8-46d29639c3db": "Склад",
 };
 const SHOP_IDS = Object.keys(SHOPS).join(",");
+// точки, чьи расходы ведутся в Billz; код точки для id записи
+const EXP_PTS = ["Сергели", "C1"];
+const EXP_CODE: Record<string, string> = { "C1": "c1", "Сергели": "sg" };
+const SHOP_BY_NAME: Record<string, string> = Object.fromEntries(Object.entries(SHOPS).map(([id, n]) => [n, id]));
 const BUDGET_MS = 115000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const tash = () => new Date(Date.now() + 5 * 3600e3);
@@ -184,6 +188,76 @@ async function collectTransfers(t0: number) {
   return { count: rows.length, fetched };
 }
 
+// ---------- расходы дня (C1, Сергели): Billz → docs/entries ----------
+async function collectExpenses(from: string, to: string, t0: number) {
+  const { data: cf } = await sb.from("app_config").select("value").eq("key", "billz_exp_from").maybeSingle();
+  const cfrom = cf && cf.value ? String(cf.value).slice(0, 10) : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cfrom)) return { skipped: "нет billz_exp_from" };
+  const { data: cm } = await sb.from("docs").select("data").eq("col", "settings").eq("id", "billzExpCat").maybeSingle();
+  const catMap: Record<string, string> = (cm && cm.data && typeof cm.data === "object" ? cm.data : {}) as any;
+  const catOf2 = (sub: string, top: string): string => {
+    const m = catMap[sub] || catMap[top];
+    if (m === "op" || m === "oth") return m;
+    return /ПРОЧИЕ/i.test(top) ? "oth" : "op";
+  };
+  const start = from > cfrom ? from : cfrom;
+  const days: string[] = [];
+  for (let d = start; d <= to && days.length < 31; d = addD(d, 1)) days.push(d);
+  const out: any = { from: start, to, days: 0, rows: 0, sum: 0, byPt: {} as Record<string, number>, removed: 0, done: true, next: null, errors: [] as string[] };
+  if (!days.length) return out;
+  const ids = EXP_PTS.map((p) => SHOP_BY_NAME[p]).join(",");
+  const { data: have } = await sb.from("docs").select("id,data").eq("col", "entries").like("id", "bzx\\_%").in("data->>date", days);
+  const haveMap = new Map<string, any>((have || []).map((h: any) => [h.id, h.data]));
+  for (const d of days) {
+    if (Date.now() - t0 > BUDGET_MS) { out.done = false; out.next = d; break; }
+    try {
+      const j = await bz("/v1/profit-and-lose", { start_date: d, end_date: d, shop_ids: ids, currency: "UZS" });
+      const rows: any[] = [];
+      const now = Date.now();
+      for (const sh of j.shops || []) {
+        const pt = SHOPS[sh.account_id];
+        if (!pt || !EXP_PTS.includes(pt)) continue;
+        const code = EXP_CODE[pt], ymd = d.replace(/-/g, "");
+        const push = (top: any, c: any, isSub: boolean) => {
+          const amount = Math.round(Math.abs(+(c.amount && c.amount.total) || 0));
+          if (!amount) return;
+          const id = `bzx_${code}_${ymd}_${String(c.category_id || "").slice(0, 8)}`;
+          const name = String(c.category_name || top.category_name || "");
+          const old = haveMap.get(id);
+          rows.push({
+            col: "entries", id, updated_at: new Date().toISOString(),
+            data: { type: "exp", cat: catOf2(name, String(top.category_name || "")), name, amount, date: d, branch: pt, source: "day", by: "billz",
+              note: "Billz: " + (top.category_name || ""), bz: { cat: top.category_id || null, sub: isSub ? c.category_id || null : null, top: top.category_name || "" },
+              createdAt: (old && old.createdAt) || now },
+          });
+        };
+        for (const top of (sh.expense && sh.expense.categories) || []) {
+          const subs = top.sub_categories || [];
+          if (subs.length) subs.forEach((s: any) => push(top, s, true)); else push(top, top, false);
+        }
+      }
+      // совпавшие id внутри дня (одинаковые первые 8 знаков) складываем
+      const uniq = new Map<string, any>();
+      for (const r of rows) { const o = uniq.get(r.id); if (o) o.data.amount += r.data.amount; else uniq.set(r.id, r); }
+      const list = [...uniq.values()];
+      await upsert("docs", list, "col,id");
+      const keep = new Set(list.map((r) => r.id));
+      const gone = [...haveMap.entries()].filter(([id, v]) => v && v.date === d && EXP_PTS.includes(v.branch) && !keep.has(id)).map(([id]) => id);
+      if (gone.length) {
+        const { error } = await sb.from("docs").delete().eq("col", "entries").in("id", gone);
+        if (error) throw new Error("удаление: " + error.message);
+        out.removed += gone.length;
+      }
+      out.rows += list.length;
+      for (const r of list) { out.sum += r.data.amount; out.byPt[r.data.branch] = (out.byPt[r.data.branch] || 0) + r.data.amount; }
+      out.days++;
+    } catch (e) {
+      out.errors.push(d + ": " + String((e as Error).message || e));
+    }
+  }
+  return out;
+}
+
 async function allowed(req: Request) {
   const key = req.headers.get("x-kassa-key") || "";
   if (key) {
@@ -211,12 +285,13 @@ Deno.serve(async (req) => {
   const t0 = Date.now();
   const today = isoD(tash());
   const from = body.from || addD(today, -3), to = body.to || today;
-  const parts = body.parts || ["checks", "stock", "transfers"];
+  const parts = body.parts || ["stock", "transfers", "expenses", "checks"];
   try {
     await login();
     const res: any = { ok: true, at: t0, trigger: who, from, to };
     if (parts.includes("stock")) res.stock = await collectStock();
     if (parts.includes("transfers")) res.transfers = await collectTransfers(t0);
+    if (parts.includes("expenses")) res.expenses = await collectExpenses(from, to, t0);
     if (parts.includes("checks")) res.checks = await collectChecks(from, to, t0);
     res.ms = Date.now() - t0;
     if (!body.from) await putDoc("billz-collect", res);

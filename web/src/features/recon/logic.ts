@@ -94,6 +94,7 @@ export interface BzSync {
   salesCheck?: { d: string; billz: number; kassa: number; ok: boolean }[]; attention?: string[];
   stock?: { items: number; qty: number; baseline?: boolean; diffCount?: number; diffs?: { n: string; s: string; prev: number; sold: number; exp: number; now: number; d: number }[] } | null;
   sales?: { checks?: number; sum: number; debts?: { d: string; debt: number }[] } | null;
+  expenses?: { from?: string; to?: string; days?: number; rows?: number; sum?: number; byPt?: Record<string, number>; removed?: number; errors?: string[] };
 }
 export const BZP: Record<string, { h: number; m: number }> = { "Сергели": { h: 20, m: 0 }, "C1": { h: 20, m: 0 } };
 export const syncDoc = (d: Data, name: string) => ((d.rows.sync || {})[name] as BzSync | undefined) || null;

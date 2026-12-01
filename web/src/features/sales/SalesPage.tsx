@@ -20,6 +20,7 @@ import { CalendarBlock, DayBlock, DayList, useCalendar } from "./Calendar";
 import { CashBlock, KassaChip, PointTable } from "./DayCash";
 import { DebtsBlock, DebtsTable, useDebts } from "./DebtsPanel";
 import { SaleForm, type SaleRec } from "./SaleForm";
+import { billzExpFrom } from "../recon/billzExp";
 import { ExpenseBox, type ExpMode } from "./ExpenseBox";
 import { PeriodTable, RevenueChart } from "./Stats";
 import { Journal } from "./Journal";
@@ -171,7 +172,7 @@ export function SalesPage({ d }: { d: Data }) {
     }, 100);
   };
 
-  const expProps = { exp: ex, settings: formSettings, mode: expMode || "view", onAdd: addExp, onAddSimple: addExpSimple, tpl: d.rows.settings?.sellerTpl as Record<string, string[]> | undefined, onDelete: (id: string) => mu.delEntry(id), canDelete: canDeleteExp,
+  const expProps = { exp: ex, settings: formSettings, mode: expMode || "view", onAdd: addExp, onAddSimple: addExpSimple, tpl: d.rows.settings?.sellerTpl as Record<string, string[]> | undefined, onDelete: (id: string) => mu.delEntry(id), canDelete: canDeleteExp, billzFrom: (pt: string) => billzExpFrom(d, pt),
     dates: lim ? { min: expMode === "simple" ? addD(today, -2) : yest, max: today } : undefined } as const;
   // ссылка в Аналитику: вкладка и тот же период и точка (у Аналитики свой фильтр, он берёт их из адреса)
   const toAn = (t: string) => ({ tab: "analytics", params: { tab: t, from: F.from || r.from, to: F.to || r.to, point: F.point !== "all" ? F.point : undefined } });

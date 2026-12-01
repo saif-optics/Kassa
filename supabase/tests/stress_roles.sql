@@ -75,3 +75,24 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"email":"stress-mk@example.invalid","role":"authenticated"}', true);
 select 'guest_all_off (норма: settings:1)' t, (select string_agg(col||':'||n, ', ') from (select col, count(*) n from public.role_docs() group by col) s) v;
 rollback;
+
+-- ===== Блок 4. Расходы Billz (с даты billz_exp_from): ручной ввод по C1 закрыт, по Премиум открыт =====
+begin;
+insert into public.app_config(key,value) values ('billz_exp_from', current_date::text) on conflict (key) do update set value=excluded.value;
+insert into public.members(email, role, point) values ('stress-s-c1@example.invalid','seller','C1'), ('stress-s-pr@example.invalid','seller','Премиум'), ('stress-c-c1@example.invalid','cashier','C1');
+create temp table r(t text, v text) on commit drop; grant all on r to authenticated;
+set local role authenticated;
+do $$
+declare d text := to_char((now() at time zone 'Asia/Tashkent')::date,'YYYY-MM-DD');
+begin
+  perform set_config('request.jwt.claims', '{"email":"stress-s-c1@example.invalid","role":"authenticated"}', true);
+  begin perform public.seller_add_expense('вода', 1000, null); insert into r values('seller_c1_expense','ПРОШЛО!'); exception when others then insert into r values('seller_c1_expense (норма: вносятся в Billz)', sqlerrm); end;
+  perform set_config('request.jwt.claims', '{"email":"stress-s-pr@example.invalid","role":"authenticated"}', true);
+  begin perform public.seller_add_expense('вода', 1000, null); insert into r values('seller_premium_expense (норма: проходит)','принято'); exception when others then insert into r values('seller_premium_expense', sqlerrm); end;
+  perform set_config('request.jwt.claims', '{"email":"stress-c-c1@example.invalid","role":"authenticated"}', true);
+  begin perform public.cashier_put_entry('stressbz1', jsonb_build_object('branch','C1','type','exp','cat','op','name','вода тест','amount',1000,'date',d)); insert into r values('cashier_c1_put_entry','ПРОШЛО!'); exception when others then insert into r values('cashier_c1_put_entry (норма: вносятся в Billz)', sqlerrm); end;
+  begin perform public.cashier_put_entry('bzx_c1_20261201_test', jsonb_build_object('branch','C1','type','exp','cat','op','name','вода тест','amount',1000,'date',d)); insert into r values('cashier_edit_bzx','ПРОШЛО!'); exception when others then insert into r values('cashier_edit_bzx (норма: пришла из Billz)', sqlerrm); end;
+  begin perform public.cashier_del_entry('bzx_c1_20261201_test'); insert into r values('cashier_del_bzx','ПРОШЛО!'); exception when others then insert into r values('cashier_del_bzx (норма: отказ)', sqlerrm); end;
+end $$;
+select * from r;
+rollback;

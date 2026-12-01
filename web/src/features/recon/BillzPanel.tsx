@@ -11,14 +11,18 @@ import { Chip } from "@/components/Tile";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "@/lib/useMedia";
 import type { Data } from "@/lib/types";
+import { useAccess } from "@/lib/access";
+import { useMutations } from "@/lib/useData";
+import { Sel } from "../sales/parts";
 import { ord } from "./parts";
-import { BZP, bzNext, bzOf, bzRun, bzState, dS, fmt, pl } from "./logic";
+import { BZP, bzNext, bzOf, bzRun, bzState, dS, fmt, pl, syncDoc } from "./logic";
+import { billzExpCats, billzExpDays, billzExpFrom, billzExpMap, type BillzExpDay } from "./billzExp";
 
 type SC = { d: string; billz: number; kassa: number; ok: boolean };
 type SD = { n: string; s: string; prev: number; sold: number; exp: number; now: number; d: number; k: string };
 
 export function BillzPanel({ d, i = 0 }: { d: Data; i?: number }) {
-  const qc = useQueryClient(), phone = useIsPhone();
+  const qc = useQueryClient(), phone = useIsPhone(), { isAdmin } = useAccess(), mu = useMutations();
   const [p, setP] = useState("Сергели"), [busy, setBusy] = useState<Record<string, boolean>>({});
   const s = bzOf(d, p), st = bzState(d, p), last = s && (s.ok ? s : s.lastOk), b = !!busy[p];
   const sc: SC[] = last?.salesCheck || [], att = last?.attention || [], sk = last?.stock || null, sl = last?.sales || null;
@@ -29,6 +33,15 @@ export function BillzPanel({ d, i = 0 }: { d: Data; i?: number }) {
     if (r && r.ok === false) toast.error(`Billz ${p}: ${r.error}`); else toast.success(`Billz ${p}: загрузка выполнена`);
     qc.invalidateQueries({ queryKey: ["bz"] }); qc.invalidateQueries({ queryKey: ["kassa-data"] });
   };
+  const from = billzExpFrom(d, p), xd = billzExpDays(d, p), xRows = xd.reduce((a, x) => a + x.rows, 0), xSum = xd.reduce((a, x) => a + x.billz, 0);
+  const xErr = syncDoc(d, "billz-collect")?.expenses?.errors || [];
+  const cats = isAdmin ? billzExpCats(d) : [], catMap = billzExpMap(d);
+  const xCols: RowColumn<BillzExpDay>[] = [
+    { key: "d", title: "День", main: true, cell: (x) => dS(x.d) },
+    { key: "b", title: "Из Billz", align: "right", cell: (x) => fmt(x.billz) },
+    { key: "m", title: "Вручную", align: "right", cell: (x) => fmt(x.manual) },
+    { key: "s", title: "", sub: true, cell: (x) => (x.manual > 0 && from && x.d >= from ? <Chip tone="warn">{"вручную: " + fmt(x.manual)}</Chip> : <Chip tone="plus">сходится</Chip>) },
+  ];
   const scCols: RowColumn<SC>[] = [
     { key: "d", title: "День", main: true, cell: (x) => dS(x.d) },
     { key: "b", title: "Billz", align: "right", cell: (x) => fmt(x.billz) },
@@ -71,6 +84,24 @@ export function BillzPanel({ d, i = 0 }: { d: Data; i?: number }) {
               : sk && !sk.baseline ? <p className="mt-2 text-[13px] text-muted-foreground">Остатки сходятся с продажами ✓</p> : null}
           </div>
         </div>)}
+      <div className="grid min-w-0 gap-1">
+        <b>Расходы дня</b>
+        <p className="text-[13px] text-muted-foreground">{from ? `с ${dS(from)} расходы приходят из Billz · за 7 дней: ${xRows} ${pl(xRows, "строка", "строки", "строк")} на ${fmt(xSum)} сум` : "Расходы из Billz ещё не приходили: внесите расход в Billz (Финансы → Расход, тип «Сквозной»), он появится после загрузки."}</p>
+        {xErr.length > 0 && <div className="rounded-2xl bg-warn-soft px-3 py-2 text-[13px] font-semibold text-warn">Ошибки загрузки расходов: {xErr.join("; ")}</div>}
+        {from && <div className="mt-1"><RowCards dense columns={xCols} rows={xd} rowKey={(x) => x.d} /></div>}
+        {isAdmin && <details className="mt-2 rounded-2xl border border-input px-3 py-2">
+          <summary className="cursor-pointer text-[13.5px] font-semibold">Статьи Billz → категории Кассы</summary>
+          <div className="mt-2 grid gap-2">
+            {cats.length === 0 && <p className="text-[13px] text-muted-foreground">Статей из Billz пока нет.</p>}
+            {cats.map((c) => (
+              <div key={c.name} className="flex items-center justify-between gap-3">
+                <span className="min-w-0 text-[13.5px]"><span className="block truncate" title={c.name}>{c.name}</span><span className="block truncate text-xs text-muted-foreground">{c.top || "—"} · {c.n} {pl(c.n, "строка", "строки", "строк")}</span></span>
+                <Sel label={"Категория: " + c.name} className="w-40 shrink-0" value={c.cat} onChange={(v) => { mu.putDoc("settings", "billzExpCat", { ...catMap, [c.name]: v }).then(() => toast.success("Карта сохранена")).catch(() => toast.error("Не удалось сохранить")); }} options={[{ v: "op", l: "Операционный" }, { v: "oth", l: "Прочий" }]} />
+              </div>))}
+            <p className="text-[12.5px] text-muted-foreground">Новые записи из Billz получат категорию по этой карте при следующей загрузке; уже записанные не меняются.</p>
+          </div>
+        </details>}
+      </div>
       {att.length > 0 && <div className="rounded-2xl bg-warn-soft px-3 py-2 text-[13px] font-semibold text-warn">Требует внимания: {att.join("; ")}</div>}
     </Card>
   );

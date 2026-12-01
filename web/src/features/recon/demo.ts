@@ -67,3 +67,16 @@ export function demoExtra(): Row[] {
   out.push({ col: "sync", id: "billz-collect", data: { ok: true, at: now - 5 * 3600e3 } });
   return out;
 }
+
+/** Расходы дня C1 из Billz, карта статей и итог сбора. Отдельно от demoExtra: сверки разделов считаются на данных без них (подключается в lib/demoAll.ts) */
+export function demoBillzExp(): Row[] {
+  const out: Row[] = [];
+  const T = iso(tash()), now = Date.now();
+  // расходы дня C1 из Billz (записи Кассы с by:"billz") и карта «подстатья → категория»
+  const day = (k: number) => iso(new Date(Date.parse(T + "T00:00:00Z") - k * 864e5));
+  const X: [number, string, string, number][] = [[1, "Мастеру за установку линз", "Мастера", 120000], [1, "Вода", "Хозяйственные", 40000], [2, "Такси", "Транспорт", 55000], [3, "ПРОЧИЕ РАСХОДЫ", "Прочие", 80000]];
+  X.forEach(([k, sub, top, amount], j) => out.push({ col: "entries", id: "bzx_c1_" + day(k).replace(/-/g, "") + "_demo" + j, data: { type: "exp", cat: sub.startsWith("ПРОЧИЕ") ? "oth" : "op", name: sub, amount, date: day(k), branch: "C1", source: "day", by: "billz", note: "Billz: " + top, bz: { cat: top, sub, top }, createdAt: now - k * 864e5 } }));
+  out.push({ col: "settings", id: "billzExpCat", data: { "ПРОЧИЕ РАСХОДЫ": "oth", "Вода": "op" } });
+  out.push({ col: "sync", id: "billz-collect", data: { ok: true, at: now - 5 * 3600e3, expenses: { from: day(7), to: T, days: 7, rows: X.length, sum: X.reduce((t, x) => t + x[3], 0), byPt: { "C1": X.reduce((t, x) => t + x[3], 0) }, removed: 0 } } });
+  return out;
+}

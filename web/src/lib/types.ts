@@ -71,6 +71,9 @@ export interface Entry {
   fact?: number;
   branch?: string;
   source?: string;
+  by?: string;         // billz — запись пришла из Billz
+  note?: string;
+  bz?: { cat?: string; sub?: string | null; top?: string };
   createdAt?: number;
 }
 export interface Template { id: string; type?: "exp" | "inc"; name: string; amount?: number; cat?: string; branch?: string; fund?: string; tag?: string; order?: number }
