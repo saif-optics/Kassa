@@ -8,7 +8,7 @@ import { uiZ } from "@/lib/useMedia";
 const bez = (e: readonly number[]) => `cubic-bezier(${e.join(",")})`;
 
 export function FlowPill({ containerRef, activeKey, axis, className }: { containerRef: RefObject<HTMLElement | null>; activeKey: string; axis: "y" | "x"; className?: string }) {
-  const [pos, setPos] = useState<{ a: number; b: number } | null>(null); // a — начало, b — отступ от конца
+  const [pos, setPos] = useState<{ a: number; b: number; t?: number; u?: number } | null>(null); // a — начало, b — отступ от конца; t, u — сверху и снизу (только при переносе рядов)
   const [anim, setAnim] = useState(false);
   const prev = useRef<number | null>(null), dir = useRef(1), first = useRef(true);
   const reduce = useReducedMotion();
@@ -18,7 +18,10 @@ export function FlowPill({ containerRef, activeKey, axis, className }: { contain
     if (!c || !el) return null;
     // экранные пиксели → пиксели увеличенного body (размер текста)
     const cr = c.getBoundingClientRect(), r = el.getBoundingClientRect(), z = uiZ();
-    return axis === "y" ? { a: (r.top - cr.top) / z, b: (cr.bottom - r.bottom) / z } : { a: (r.left - cr.left) / z, b: (cr.right - r.right) / z };
+    if (axis === "y") return { a: (r.top - cr.top) / z, b: (cr.bottom - r.bottom) / z };
+    // ось x: если кнопки перенеслись на несколько рядов, пилюля занимает ряд своей кнопки
+    const wrapped = c.clientHeight - el.offsetHeight > 14;
+    return { a: (r.left - cr.left) / z, b: (cr.right - r.right) / z, ...(wrapped ? { t: (r.top - cr.top - c.clientTop) / z, u: (cr.bottom - r.bottom - c.clientTop) / z } : {}) };
   };
   useLayoutEffect(() => {
     const p = measure();
@@ -49,6 +52,6 @@ export function FlowPill({ containerRef, activeKey, axis, className }: { contain
   const fwd = dir.current > 0; // вперёд: передний край — конец (bottom/right)
   const fast = `${DUR.base}s ${bez(EASE.out)}`, slow = `${DUR.slow}s ${bez(EASE.inOut)}`;
   const transition = anim ? (fwd ? `${s} ${slow}, ${e} ${fast}` : `${s} ${fast}, ${e} ${slow}`) : "none";
-  const style = axis === "y" ? { top: pos.a, bottom: pos.b, left: 0, right: 0 } : { left: pos.a, right: pos.b, top: 0, bottom: 0 };
+  const style = axis === "y" ? { top: pos.a, bottom: pos.b, left: 0, right: 0 } : { left: pos.a, right: pos.b, top: pos.t ?? 0, bottom: pos.u ?? 0 };
   return <span aria-hidden="true" className={cn("pointer-events-none absolute z-0 rounded-full bg-primary/12 ring-1 ring-primary/18", className)} style={{ ...style, transition }} />;
 }

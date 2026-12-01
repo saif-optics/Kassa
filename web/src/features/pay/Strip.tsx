@@ -21,7 +21,7 @@ function Frame({ tone, accent, icon: Icon, label, value, dash, chip }: { tone?: 
         </div>
         <div className="flex items-end justify-between gap-2">
           {dash ? <span className="pz-v">—</span> : <Num v={value} />}
-          <span className="pz-s min-w-0 truncate text-right @max-[639px]/main:hidden">{chip}</span>
+          <span className="pz-s min-w-0 line-clamp-2 text-right @max-[639px]/main:hidden">{chip}</span>
         </div>
       </div>
     </section>

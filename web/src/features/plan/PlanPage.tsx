@@ -99,7 +99,7 @@ export function PlanPage({ d }: { d: Data }) {
             <Cap sp={2} sm={6} sd={5} tone={HERO[cls]} label={`Продано за месяц · ${Math.round(S.pct * 100)}% плана`}>
               <div className="flex min-w-0 items-center gap-4" {...hint(`${pctF(S.pct)} плана выполнено`)}>
                 <Ring p={S.pct} size={64} />
-                <div className="min-w-0"><div className="pz-vh max-w-full truncate">{fmt(K.fact)}</div><div className="pz-s mt-1.5 truncate !text-white/90">из {fmt(total)} · осталось {fmt(S.need)} · {planStatus(K, S).toLowerCase()}</div></div>
+                <div className="min-w-0"><div className="pz-vh max-w-full truncate">{fmt(K.fact)}</div><div className="pz-s mt-1 line-clamp-2 !leading-tight !text-white/90">из {fmt(total)} · осталось {fmt(S.need)} · {planStatus(K, S).toLowerCase()}</div></div>
               </div>
             </Cap>
             <Cap sp={1} sm={2} sd={2} glow="brand" icon={TrendingUp} label="Текущий темп">

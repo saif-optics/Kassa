@@ -123,7 +123,7 @@ function HomeFull({ d }: { d: Data }) {
           </Tile></Item>
           {adm && <Item c={C.rs}><Tile i={nx()} to={{ tab: "report" }} label="отчёт по расчётному счёту" icon={Landmark} tone="info">
             <TileLabel>Расчётный счёт</TileLabel>
-            <TileBody>{t.rs.value != null ? <TileValue count={t.rs.value} compact /> : <TileValue>—</TileValue>}
+            <TileBody>{t.rs.value != null ? <TileValue count={t.rs.value} compact /> : <TileValue className="text-base font-semibold tracking-normal @min-[640px]/main:text-base">нет данных в выписке</TileValue>}
               <TileSub>{t.rs.nextPay ? <Chip tone="warn" className="min-w-0 shrink"><span className="truncate">{t.rs.nextPay.name} · {t.rs.nextPay.days <= 0 ? "сегодня" : `${t.rs.nextPay.days} дн.`}</span></Chip>
                 : t.rs.value == null ? <span>выписки пока нет</span> : <span>платежей впереди нет</span>}</TileSub></TileBody>
           </Tile></Item>}

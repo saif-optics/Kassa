@@ -14,9 +14,9 @@ import { fmt, fmtM, pctF, pl } from "../analytics/util";
 import type { LG } from "./logic";
 import { Ring } from "./Strip";
 
-/** цвета видов — по месту в списке «по количеству» (не меняются при переключении), «Тип не указан» — серый */
-const PAL = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--minus)"];
-export const kindColor = (k: string, i: number) => (k === "Тип не указан" ? "var(--chart-5)" : PAL[i % PAL.length]);
+/** полосы видов: лидер списка «по количеству» — акцент, остальные — нейтральные, «Тип не указан» — самый тусклый (не меняются при переключении) */
+const NEUTRAL = "color-mix(in srgb, var(--muted-foreground) 55%, transparent)", DIM = "color-mix(in srgb, var(--muted-foreground) 28%, transparent)";
+export const kindColor = (k: string, lead: string | undefined) => (k === "Тип не указан" ? DIM : k === lead ? "var(--chart-1)" : NEUTRAL);
 const ISO = "[&>.pz-in]:isolate";
 const PH = "@min-[640px]/main:hidden"; // только телефон
 const PAD = "@min-[1060px]/main:[&>.pz-in]:!py-3"; // ряд пазла невысокий: уже вертикальные поля
@@ -52,7 +52,7 @@ export function Kinds({ items, pos, names }: { items: LG[]; pos: Pos; names: str
       </div>
       <Scroll>
         {L.map((o) => {
-          const col = kindColor(o.k, names.indexOf(o.k)), avg = o.u ? o.r / o.u : 0;
+          const col = kindColor(o.k, names.find((n) => n !== "Тип не указан")), avg = o.u ? o.r / o.u : 0;
           return (
             <div key={o.k} className={cn("grid items-center gap-x-3 gap-y-1 border-t border-foreground/8 py-1.5 first:border-t-0 @min-[640px]/main:min-h-8 @min-[640px]/main:py-0", cols)}>
               <b className="truncate text-[14px] font-semibold">{o.k}</b>

@@ -1,4 +1,5 @@
 // Анализ расходов месяца и Б/Ч по дням (Recharts) — содержимое блоков бенто Кассы.
+import { useLayoutEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Row, RowCell, RowName, Rows } from "@/components/Rows";
 import { TileLabel } from "@/components/Tile";
@@ -26,11 +27,24 @@ export function Split({ c }: { c: Kassa }) {
 const MAXA = 6;
 /** «Расходы с Б/Ч по статьям»: до 6 статей с полосой доли, внизу итог; список прокручивается внутри блока */
 export function Articles({ a }: { a: ReturnType<typeof analysis> }) {
+  const box = useRef<HTMLDivElement>(null), [cut, setCut] = useState(0); // cut — сколько статей не влезло (скрыты целиком, без обрезанных строк)
+  useLayoutEffect(() => {
+    const el = box.current; if (!el) return;
+    const fit = () => {
+      const rows = [...el.querySelectorAll<HTMLElement>(":scope > .grid")];
+      rows.forEach((r) => { r.style.display = ""; });
+      const lim = el.getBoundingClientRect().bottom + 5; let hid = 0;
+      rows.forEach((r) => { if (r.offsetParent && r.getBoundingClientRect().bottom > lim) { r.style.display = "none"; hid++; } });
+      setCut(hid);
+    };
+    fit(); const ro = new ResizeObserver(fit); ro.observe(el);
+    return () => ro.disconnect();
+  }, [a]);
   if (!a.arts.length) return <p className="py-6 text-center text-muted-foreground">Нет мелких расходов</p>;
-  const max = a.arts[0][1].v || 1, L = a.arts.slice(0, MAXA);
+  const max = a.arts[0][1].v || 1, L = a.arts.slice(0, MAXA), more = Math.max(0, a.arts.length - MAXA) + cut;
   return (
     <Rows cols="1fr 110px" phone="1fr auto" className="min-h-0 flex-1">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={box} className="min-h-0 flex-1 overflow-y-auto">
         {L.map(([k, o], j) => (
           <Row key={k} className={cn("@max-[1599px]/main:min-h-9", j > 2 && "@max-[639px]/main:hidden")}>
             <div className="min-w-0 py-1"><RowName title={<>{k}<span className="text-muted-foreground @min-[1600px]/main:hidden"> · {o.n} {pl(o.n, "раз", "раза", "раз")}</span></>} sub={<span className="@max-[1599px]/main:hidden">{o.n} {pl(o.n, "раз", "раза", "раз")}</span>} />
@@ -39,7 +53,7 @@ export function Articles({ a }: { a: ReturnType<typeof analysis> }) {
           </Row>))}
         {L.length < MAXA && <div className="mt-3 border-t border-foreground/8 pt-3 @max-[1599px]/main:hidden"><ArticlesMore a={a} /></div>}
       </div>
-      <Row bold className="mt-auto flex-none border-foreground/20"><span>Итого с Б/Ч{a.arts.length > MAXA ? ` · ещё ${a.arts.length - MAXA}` : ""}</span><RowCell right>{fmt(a.sSmall)}</RowCell></Row>
+      <Row bold className="mt-auto flex-none border-foreground/20 @max-[1599px]/main:min-h-9"><span>Итого с Б/Ч{more ? ` · ещё ${more}` : ""}</span><RowCell right>{fmt(a.sSmall)}</RowCell></Row>
     </Rows>
   );
 }

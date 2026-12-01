@@ -45,7 +45,19 @@ function useWide(ref: React.RefObject<HTMLElement | null>) {
 function Chart({ L }: { L: RsDay[] }) {
   const phone = useIsPhone(), reduce = useReducedMotion();
   const rows = L.filter((x) => x.e != null || x.out || x.in);
-  if (rows.length < 2) return <p className="text-[13px] text-muted-foreground">Для графика нужно хотя бы два дня с выпиской.</p>;
+  if (rows.length < 2) {
+    const x = rows[0];
+    return (
+      <div className="flex min-h-[120px] flex-col justify-start gap-2">
+        <p className="text-[13px] text-muted-foreground">Для графика нужно хотя бы два дня с выпиской.</p>
+        {x && <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-foreground/8 pt-2 text-[13.5px]">
+          <b>{dShort(x.d)}</b>
+          <span>поступило <b className="num text-plus">{x.in != null && x.in > 0.5 ? "+" + fmt(x.in) : "—"}</b></span>
+          <span>списано <b className="num text-minus">{x.out ? "−" + fmt(x.out) : "—"}</b></span>
+          <span>остаток <b className="num">{x.e != null ? fmt(x.e) : "—"}</b></span>
+        </div>}
+      </div>);
+  }
   const data = rows.map((x) => ({ d: x.d.slice(8), full: dShort(x.d), in: x.in != null && x.in > 0 ? x.in : 0, out: -x.out, e: x.e }));
   return (
     <div className="h-[260px] min-h-[200px] w-full max-w-full @min-[1024px]/main:h-auto @min-[1024px]/main:flex-1" role="img" aria-label="Движение по счёту">
@@ -164,7 +176,7 @@ export function RsView({ d, BM, m, pick }: { d: Data; BM: ReturnType<typeof rsBy
       <Bento>
         <Item c="col-span-2 @min-[640px]/main:col-span-6 @min-[1024px]/main:col-span-4"><Tile i={nx()} hero icon={Wallet}>
           <TileLabel>{"Остаток на " + (C.endD ? dShort(C.endD) : "конец")}</TileLabel>
-          <TileBody>{C.end != null ? <TileValue count={C.end} className={VAL_HERO} /> : <TileValue>—</TileValue>}<TileSub>по последней выписке</TileSub></TileBody>
+          <TileBody>{C.end != null ? <TileValue count={C.end} className={VAL_HERO} /> : <TileValue className="text-base font-semibold tracking-normal @min-[640px]/main:text-base">нет данных в выписке</TileValue>}<TileSub>по последней выписке</TileSub></TileBody>
         </Tile></Item>
         <Item c="col-span-1 @min-[640px]/main:col-span-3"><Tile i={nx()} to={() => showDays("in")} label="дни с поступлениями" icon={ArrowDownToLine} tone="plus" glow="plus">
           <TileLabel>{"Поступило " + lbl}</TileLabel>

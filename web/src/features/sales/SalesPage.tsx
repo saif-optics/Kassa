@@ -244,7 +244,7 @@ export function SalesPage({ d }: { d: Data }) {
       <PageHead title="Продажи" sub={sub}
         actions={phone ? undefined : <>{periods}{showForm && <Button size="lg" className="h-10 rounded-full px-5 text-[15px]" onClick={focusSale}><Plus />Продажа</Button>}{expMode && (!showForm || (lim && expMode !== "view")) && <Button size="lg" className="h-10 rounded-full px-5 text-[15px]" onClick={() => setEOpen(true)}>{expMode === "view" ? "Расходы дня" : "Расход дня"}</Button>}</>} />
       {phone && <Segments aria-label="Раздел продаж" items={tabs} value={tab} onChange={setTab} className="w-full [&>div]:w-full [&_button]:flex-1" />}
-      {phone && tab === "overview" && <div className="flex items-center gap-2"><Segments aria-label="Период" className="min-w-0 flex-1 [&>div]:w-full" items={PRESETS.map(([key, label]) => ({ key, label }))} value={F.preset === "custom" ? "" : F.preset} onChange={setPreset} />
+      {phone && tab === "overview" && <div className="flex flex-wrap items-center gap-2"><Segments aria-label="Период" className="min-w-0 flex-1 [&>div]:w-full" items={PRESETS.map(([key, label]) => ({ key, label }))} value={F.preset === "custom" ? "" : F.preset} onChange={setPreset} />
         <Button type="button" variant="secondary" className="h-10 shrink-0 gap-1.5 rounded-full px-3.5" onClick={() => setFOpen(true)}><SlidersHorizontal className="size-4" />Фильтры</Button></div>}
 
       {lim ? <Pack mode={mode} groups={limGroups} nodes={limNodes} className={LIM_ROWS} /> : <div className={GRID}>

@@ -67,7 +67,7 @@ export function Strip({ T }: { T: TabIn }) {
       <><span className="pz-lbl">План</span>
         {none ? <span className="pz-v" style={{ fontSize: "clamp(14px,1.4cqw,22px)" }}>План не задан</span> : (
           <div className="min-w-0" title={c5.d}>
-            <div className="flex items-baseline justify-between gap-2"><span className="pz-v">{Math.round(pct * 100)}%</span><span className="pz-s truncate">{pp ? <><span className="@max-[1499px]/main:hidden">{mln(pf).replace(" млн", "")} </span>из {mln(pp)}</> : ""}</span></div>
+            <div className="flex items-baseline justify-between gap-2"><span className="pz-v">{Math.round(pct * 100)}%</span><span className="pz-s line-clamp-2 text-right">{pp ? <><span className="@max-[1499px]/main:hidden">{mln(pf).replace(" млн", "")} </span>из {mln(pp)}</> : ""}</span></div>
             <Bar v={pct} color={TONE_VAR[pct >= 1 ? "plus" : pct >= 0.85 ? "warn" : "minus"]} h={7} className="mt-2 max-sm:!h-1.5" />
           </div>
         )}</>

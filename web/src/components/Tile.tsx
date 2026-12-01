@@ -9,7 +9,9 @@ import { goProps, type Dest } from "@/lib/go";
 import { Glow, IconBox, SparkArea, type Tone } from "./TileDeco";
 import type { LucideIcon } from "lucide-react";
 
-const OnHero = createContext(false);
+/** «1018 млн» → «1 018 млн»: пробел тысяч в числовой части готовой строки fmtM (только вид, расчёт не меняется) */
+export const spaceM = (s: string) => s.replace(/^([−-]?)(\d{4,})/, (_, g: string, n: string) => g + Number(n).toLocaleString("ru-RU"));
+const OnHero =createContext(false);
 const HasIcon = createContext(false);
 
 /** to + label — плитка-ссылка: курсор, подъём при наведении, Enter, подпись «Открыть …» */
@@ -40,7 +42,7 @@ export function TileLabel({ children, className }: { children: React.ReactNode; 
 export function TileValue({ children, count, format = "sum", suffix, compact, className }: { children?: React.ReactNode; count?: number; format?: "sum" | "mln"; suffix?: string; compact?: boolean; className?: string }) {
   const hero = useContext(OnHero);
   const v = useCountUp(count ?? 0);
-  const fmtOf = (n: number) => (format === "mln" ? fmtM(n) : fmt(n)) + (suffix ?? "");
+  const fmtOf = (n: number) => (format === "mln" ? spaceM(fmtM(n)) : fmt(n)) + (suffix ?? "");
   const body = count == null ? children : fmtOf(v);
   // длину считаем по конечному значению, чтобы размер не прыгал во время досчёта
   const full = count == null ? children : fmtOf(count);
@@ -51,7 +53,7 @@ export function TileValue({ children, count, format = "sum", suffix, compact, cl
   const fit = (t: React.ReactNode, n = len) => <span style={n > 6 ? { fontSize: `max(14px, min(1em, ${(150 / n).toFixed(1)}cqw))` } : undefined}>{t}</span>;
   // compact: на телефоне короткая запись «52,9 млн», от 640 px полная
   if (compact && count != null) return <>
-    <span className={cn(cls, "@min-[640px]/main:hidden")}>{fit(fmtM(v), fmtM(count).length)}</span>
+    <span className={cn(cls, "@min-[640px]/main:hidden")}>{fit(spaceM(fmtM(v)), spaceM(fmtM(count)).length)}</span>
     <span className={cn(cls, "hidden @min-[640px]/main:block")}>{fit(body)}</span>
   </>;
   return <span className={cls}>{fit(body)}</span>;
@@ -59,7 +61,7 @@ export function TileValue({ children, count, format = "sum", suffix, compact, cl
 
 export const TileSub = ({ children, className }: { children: React.ReactNode; className?: string }) => {
   const hero = useContext(OnHero);
-  return <span className={cn("mt-1.5 flex min-w-0 flex-nowrap items-center gap-2 text-[13px] leading-6 @min-[640px]/main:text-sm [&>span]:min-w-0 [&>span]:truncate", hero ? "text-white/85" : "text-muted-foreground", className)}>{children}</span>;
+  return <span className={cn("mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 text-[13px] leading-6 @min-[640px]/main:text-sm [&>span]:max-h-12 [&>span]:min-w-0 [&>span]:overflow-hidden", hero ? "text-white/85" : "text-muted-foreground", className)}>{children}</span>;
 };
 
 export type ChipTone = "plus" | "minus" | "warn" | "info" | "muted";
