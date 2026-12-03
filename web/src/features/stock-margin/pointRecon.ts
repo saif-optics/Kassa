@@ -3,7 +3,7 @@
 import { NODET, isContact, isLens, unitPrice, type BItem, type Ctx, type S, type StockPart } from "../analytics/cost";
 import { normS } from "../analytics/util";
 
-export const RECON_PTS = ["Яшнабад", "Сергели", "C1"];
+export const RECON_PTS = ["Яшнабад", "Сергели", "C1", "Премиум"];
 export type Kind = "sku" | "name" | "cat" | "manual" | "approx" | "pick" | "none" | "skip";
 export interface PtLine { it: BItem; loaded: number; sold: number; left: number }
 /** s = null только у «neg», если списанных продаж не нашлось (на деле не бывает: берётся последняя списанная) */
