@@ -3,15 +3,27 @@ import { motion } from "motion/react";
 import { Line, LineChart } from "recharts";
 import { DUR, EASE } from "@/lib/motion";
 
-/** полоса выполнения; mk — черта «где нужно быть сегодня» (0..1) */
-export function Bar({ v, mk, color, h = 10 }: { v: number; mk?: number | null; color: string; h?: number }) {
+/** полоса выполнения; mk — черта «где нужно быть сегодня» (0..1);
+ *  be — риска безубыточности (0..1 от плана; over — выше плана, риска в конце) и подпись «безубыток» справа от полосы того же цвета:
+ *  подпись не стоит над риской, поэтому не налезает на края и на другие подписи при любом положении риски, а высота карточки не растёт */
+export function Bar({ v, mk, color, h = 10, be }: { v: number; mk?: number | null; color: string; h?: number; be?: { at: number; over?: boolean; color: string } | null }) {
   const w = Math.min(100, Math.max(0, v * 100));
-  return (
-    <div className="relative" style={{ height: h }}>
+  const bar = (
+    <div className={be ? "relative min-w-0 flex-1" : "relative"} style={{ height: h }}>
       <div className="absolute inset-0 overflow-hidden rounded-full bg-muted">
         <motion.div className="h-full rounded-full" style={{ background: color }} initial={{ width: 0 }} animate={{ width: w + "%" }} transition={{ duration: DUR.slow, ease: EASE.out }} />
       </div>
       {mk != null && <span className="absolute -top-[3px] -bottom-[3px] w-[3px] -translate-x-1/2 rounded-full bg-foreground/70" style={{ left: Math.min(100, Math.max(0, mk * 100)) + "%" }} />}
+      {be && <span aria-hidden="true" className="absolute -top-[5px] -bottom-[5px] w-[2px] -translate-x-1/2" style={{ left: Math.min(100, Math.max(0, be.at * 100)) + "%", background: be.color }} />}
+    </div>
+  );
+  if (!be) return bar;
+  return (
+    <div className="flex items-center gap-2">
+      {bar}
+      <span className="flex shrink-0 items-center gap-1 text-[10.5px] leading-none font-semibold whitespace-nowrap" style={{ color: be.color }}>
+        <i aria-hidden="true" className="h-[11px] w-[2px]" style={{ background: be.color }} />{be.over ? "безубыток выше плана" : "безубыток"}
+      </span>
     </div>
   );
 }

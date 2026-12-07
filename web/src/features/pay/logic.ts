@@ -93,12 +93,59 @@ export function row(d: Data, it: PayItem, M: string, T = todayTash()): MonthRow 
   return { it, due, am, hits, mk, auto, man, paid, left, st };
 }
 export const monthRows = (d: Data, M: string, T = todayTash()) => list(d).map((it) => row(d, it, M, T)).filter((r): r is MonthRow => !!r).sort((a, b) => a.due.localeCompare(b.due) || b.am.a - a.am.a);
+/** сколько месяцев начислено по долгу, который копится: от from до min(текущий месяц по Ташкенту, to) включительно; from позже — 0 */
+export function accrueMonths(it: PayItem, T = todayTash()) {
+  if (!(+(it.accrue || 0) > 0) || !it.from) return 0;
+  const cm = T.slice(0, 7), end = it.to && it.to < cm ? it.to : cm;
+  if (it.from > end) return 0;
+  return (+end.slice(0, 4) - +it.from.slice(0, 4)) * 12 + (+end.slice(5, 7) - +it.from.slice(5, 7)) + 1;
+}
 export function debtOf(d: Data, it: PayItem, T = todayTash()) {
-  const total = +(it.totalUsd || 0) > 0 ? Math.round(+(it.totalUsd || 0) * (rateOf(it) || 0)) : +(it.total || 0);
+  const acc = Math.round(+(it.accrue || 0)) > 0 ? Math.round(+(it.accrue || 0)) : 0;
+  const base = +(it.totalUsd || 0) > 0 ? Math.round(+(it.totalUsd || 0) * (rateOf(it) || 0)) : +(it.total || 0);
+  const total = acc ? base + acc * accrueMonths(it, T) : base;
   let paid = +(it.paid0 || 0); (it.pays || []).forEach((p) => (paid += +p.amount || 0));
   const first = it.from || "2026-01", last = T.slice(0, 7);
   for (let M = first; M <= last; M = addM(M, 1)) { hitsOf(d, it, M).forEach((h) => (paid += h.a)); const mk = markOf(d, it, M); if (mk && mk.amount != null) paid += +mk.amount || 0; }
-  return { total, paid, left: total ? Math.max(0, total - paid) : null, pct: total ? Math.min(1, paid / total) : null };
+  // долг с начислением — всегда с суммой (даже если пока 0), без начисления — как раньше
+  return { total, paid, left: total || acc ? Math.max(0, total - paid) : null, pct: total ? Math.min(1, paid / total) : null };
+}
+
+/** имена групп кредиторов */
+export const GROUPS: Record<string, string> = { founder: "Учредителю" };
+export const groupName = (g: string) => GROUPS[g] || g;
+export interface DebtLine { key: string; name: string; left: number; n: number; rate?: number }
+/** «Должны всего»: остатки действующих долгов (kind debt) по кредиторам — группа одной строкой, без группы — по названию; долг без суммы не складывается */
+export function debtTotals(d: Data, T = todayTash()) {
+  let sum = 0, noSum = 0;
+  const by = new Map<string, DebtLine>();
+  for (const it of list(d)) {
+    if (it.kind !== "debt" || !isOn(it)) continue;
+    const x = debtOf(d, it, T);
+    if (x.left == null) { noSum++; continue; }
+    sum += x.left;
+    const key = it.group ? "g:" + it.group : "i:" + it.id, o = by.get(key) || { key, name: it.group ? groupName(it.group) : it.name, left: 0, n: 0 };
+    o.left += x.left; o.n++;
+    if (+(it.totalUsd || 0) > 0 && rateOf(it) > 0 && o.rate == null) o.rate = rateOf(it);
+    by.set(key, o);
+  }
+  return { sum, noSum, lines: [...by.values()].filter((l) => l.left > 0).sort((a, b) => b.left - a.left) };
+}
+
+/** «Нужно до конца месяца» — только текущий месяц по Ташкенту: остаток неоплаченных строк (и просроченных в этом месяце) со счёта и из общей кассы.
+ *  Не входят: источник «учредитель», платежи из наличных точки (local), долги без платежа в месяц (их нет в строках месяца).
+ *  Просрочка прошлых месяцев — отдельно: до пяти месяцев назад (как переключатель месяцев) и не раньше первой выписки. */
+export function needMonth(d: Data, T = todayTash()) {
+  const cm = T.slice(0, 7), take = (rows: MonthRow[]) => {
+    let bank = 0, cash = 0;
+    for (const r of rows) { if (r.left <= 0 || r.it.src === "founder" || r.it.local) continue; if (r.it.src === "bank") bank += r.left; else if (r.it.src === "cash") cash += r.left; }
+    return { bank, cash };
+  };
+  const cur = take(monthRows(d, cm, T));
+  const days = Object.keys(d.report).filter((x) => /^\d{4}-\d\d-\d\d$/.test(x)).sort(), firstRep = days.length ? days[0].slice(0, 7) : "";
+  let lateBank = 0, lateCash = 0;
+  for (let m = addM(cm, -2); m < cm; m = addM(m, 1)) { if (firstRep && m < firstRep) continue; const x = take(monthRows(d, m, T)); lateBank += x.bank; lateCash += x.cash; }
+  return { bank: cur.bank, cash: cur.cash, lateBank, lateCash };
 }
 /** итоги месяца для плиток */
 export function totals(rows: MonthRow[]) {

@@ -5,7 +5,8 @@ import type { Data, Sale } from "../../lib/types";
 /** строка продажи со всеми полями, которые нужны плану и Главной */
 export type SaleRow = Sale & { qty?: number; price?: number; cat?: string; product?: string; check?: string | number; cost?: number; batchKey?: string; batchId?: string };
 
-export interface PlanMonth { total: number; shares: Record<string, number> }
+/** be — выручка безубыточности точки за месяц (нет или 0 — не показываем) */
+export interface PlanMonth { total: number; shares: Record<string, number>; be?: Record<string, number> }
 export interface PlanCfg { months: Record<string, PlanMonth>; sellers: Record<string, string>; off: number[] }
 export interface PlanEnv { sales: SaleRow[]; points: string[]; cfg: PlanCfg; today: string }
 
@@ -170,10 +171,27 @@ export function planPoints(env: PlanEnv, K: PlanCalc, total: number): PointRow[]
   return rows;
 }
 
+// ---------- безубыточность точки ----------
+export interface PlanBe { p: string; be: number; fact: number; forecast: number; left: number; needDay: number; passed: boolean; fcPass: boolean; short: number; past: boolean; future: boolean; pt: number; mk: number | null; over: boolean }
+/** безубыточность точек месяца: факт и прогноз — те же, что у плана точки (planPoints/plStats); be читается из настроек месяца напрямую.
+ *  Отдельная функция: объекты planPoints/plStats не меняются (их сверяет plan-parity). */
+export function planBe(env: PlanEnv, m: string, K: PlanCalc = plCalc(env, m)): Record<string, PlanBe> {
+  const raw = env.cfg.months?.[m]?.be, out: Record<string, PlanBe> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [p, v] of Object.entries(raw)) {
+    const be = Math.round(+v || 0); if (!(be > 0)) continue;
+    const l = K.list.filter((s) => s.point === p), fact = sumOf(l), fb = sumOf(l.filter((s) => s.date < K.today));
+    const st = plStats(env, be, fact, fb, K.work, K.done, K.left, K.past, p), pt = (K.c.total * (K.shares[p] || 0)) / 100;
+    out[p] = { p, be, fact, forecast: st.forecast, left: st.need, needDay: st.needDay, passed: fact >= be, fcPass: st.forecast >= be, short: Math.max(0, be - st.forecast),
+      past: K.past, future: K.future, pt, mk: pt > 0 ? Math.min(1, be / pt) : null, over: pt > 0 && be > pt };
+  }
+  return out;
+}
+
 // ---------- сохранение плана ----------
 /** Проверка и сборка документа settings/plan: сумма долей должна быть 100%, если задан план месяца.
  *  Остальные месяцы и поля документа сохраняются как есть. */
-export function buildPlanDoc(raw: Record<string, unknown> | undefined, cfg: PlanCfg, month: string, totalText: string, shareText: Record<string, string>, sellerText: Record<string, string>):
+export function buildPlanDoc(raw: Record<string, unknown> | undefined, cfg: PlanCfg, month: string, totalText: string, shareText: Record<string, string>, sellerText: Record<string, string>, beText?: Record<string, string>):
   { ok: true; doc: Record<string, unknown> } | { ok: false; msg: string } {
   const total = parseAmt(totalText) || 0, shares: Record<string, number> = {};
   let sum = 0;
@@ -182,6 +200,14 @@ export function buildPlanDoc(raw: Record<string, unknown> | undefined, cfg: Plan
   Object.entries(sellerText).forEach(([p, t]) => { sellers[p] = String(t).trim(); });
   if (total && Math.abs(sum - 100) > 0.5) return { ok: false, msg: `Сумма долей ${String(Math.round(sum * 10) / 10).replace(".", ",")}% — должна быть 100%` };
   const months = JSON.parse(JSON.stringify(cfg.months || {})) as PlanCfg["months"];
-  months[month] = { total, shares };
+  // месяц сливается со старым: be и прочие поля месяца не теряются
+  const prev = (months[month] || {}) as Partial<PlanMonth> & Record<string, unknown>, next: Record<string, unknown> = { ...prev, total, shares };
+  if (beText) {
+    // пустое поле или 0 — точка убирается из be; пустой be удаляется
+    const be: Record<string, number> = { ...(prev.be || {}) };
+    Object.entries(beText).forEach(([p, t]) => { const v = parseAmt(t); if (isNaN(v) || v <= 0) delete be[p]; else be[p] = v; });
+    if (Object.keys(be).length) next.be = be; else delete next.be;
+  }
+  months[month] = next as unknown as PlanMonth;
   return { ok: true, doc: { ...(raw || {}), months, sellers, off: cfg.off || [0] } };
 }

@@ -16,9 +16,9 @@ import { todayTash } from "../kassa/logic";
 import { Piece, Puzzle, RowHCtx, useFillRow } from "../analytics/Puzzle";
 import { Ring, Spark } from "./parts";
 import { DaysChart, WeeksTable, mln1 } from "./Charts";
-import { Points } from "./Points";
+import { BeText, Points } from "./Points";
 import { PlanSettings } from "./Settings";
-import { dShort, fmt, fmtM, monthEnd, monthTitle, pctF, plCls, plural, planDayBars, planMonth, planMonths, planPoints, planStatus, planWeeks, sumOf, planEnv } from "./logic";
+import { dShort, fmt, fmtM, monthEnd, monthTitle, pctF, plCls, plural, planBe, planDayBars, planMonth, planMonths, planPoints, planStatus, planWeeks, sumOf, planEnv } from "./logic";
 
 /** статус плана → цвет героя полосы: с запасом — зелёный, в пределах — бренд, отстаём — коралл */
 const HERO = { ok: "g", mid: "b", bad: "c" } as const;
@@ -48,6 +48,7 @@ export function PlanPage({ d }: { d: Data }) {
   const ms = useMemo(() => planMonths(env), [env]);
   const [sel, setSel] = useState(""), month = sel && ms.includes(sel) ? sel : today.slice(0, 7);
   const { K, total, S } = useMemo(() => planMonth(env, month), [env, month]);
+  const be = useMemo(() => planBe(env, month, K), [env, month, K]); // безубыточность точек (только если задана в плане месяца)
   const [open, setOpen] = useState(() => !planMonth(env, today.slice(0, 7)).total); // форма открыта сразу, если план текущего месяца ещё не задан
   const view = useMemo(() => {
     if (!total || !S) return null;
@@ -92,7 +93,8 @@ export function PlanPage({ d }: { d: Data }) {
         </>} />
 
       {!total || !S || !view ? (
-        <Card i={0} title="План не задан"><p className="text-[13.5px] text-muted-foreground">План на {monthTitle(month).split(" ")[0]} не задан — откройте «Настроить план» внизу и впишите сумму.</p></Card>
+        <Card i={0} title="План не задан"><p className="text-[13.5px] text-muted-foreground">План на {monthTitle(month).split(" ")[0]} не задан — откройте «Настроить план» внизу и впишите сумму.</p>
+          {Object.values(be).length > 0 && <div className="mt-3 flex flex-col gap-2">{Object.values(be).map((b) => <div key={b.p} className="flex min-w-0 flex-col gap-0.5"><b className="text-[13.5px]">{b.p}</b><BeText b={b} /></div>)}</div>}</Card>
       ) : (
         <RowHCtx.Provider value={rh}>
           <motion.div ref={stripRef} {...land(0)} className="pz-strip">
@@ -131,7 +133,7 @@ export function PlanPage({ d }: { d: Data }) {
               <NeedPiece y={3} label="Нужно в неделю" icon={CalendarDays} K={K}
                 done={S.needDay <= 0} value={fmt(S.needWeek) + " сум"} sub="6 рабочих дней, пн–сб" />
               <section className="pz-i !bg-transparent !shadow-none ![--bg:var(--background)]" style={{ "--x": 8, "--y": 0, "--w": 4, "--h": 4, "--mw": 6, "--mh": "0px", "--pw": 2, "--pmh": "0px" } as CSSProperties}>
-                <div className="pz-in !p-0"><Points rows={view.points} K={K} points={env.points} month={month} /></div>
+                <div className="pz-in !p-0"><Points rows={view.points} K={K} points={env.points} month={month} be={be} /></div>
               </section>
             </Puzzle>
           </motion.div>

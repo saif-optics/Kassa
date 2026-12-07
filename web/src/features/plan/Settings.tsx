@@ -1,4 +1,4 @@
-// «Настроить план»: сумма месяца, доли точек, продавцы. Сохраняет settings/plan в том же формате, что рабочий сайт.
+// «Настроить план»: сумма месяца, доли точек, продавцы, безубыточность точек. Сохраняет settings/plan в том же формате, что рабочий сайт.
 import { useState } from "react";
 import { Save, Wand2 } from "lucide-react";
 import { toast } from "sonner";
@@ -27,13 +27,14 @@ export function PlanSettings({ i = 0, d, env, cfg, month, K, open, setOpen }: { 
   const [total, setTotal] = useState(K.c.total ? fmt(K.c.total) : "");
   const [sh, setSh] = useState<Record<string, string>>(() => Object.fromEntries(env.points.map((p) => [p, comma(K.shares[p])])));
   const [sel, setSel] = useState<Record<string, string>>(() => Object.fromEntries(env.points.map((p) => [p, cfg.sellers[p] || ""])));
+  const [be, setBe] = useState<Record<string, string>>(() => Object.fromEntries(env.points.map((p) => { const v = cfg.months?.[month]?.be?.[p]; return [p, v && +v > 0 ? fmt(+v) : ""]; })));
   const [msg, setMsg] = useState<{ t: string; bad?: boolean }>({ t: "" });
   const [busy, setBusy] = useState(false);
 
   const fillAuto = () => { const a = plPrevShares(env, month); setSh(Object.fromEntries(env.points.map((p) => [p, comma(a[p])]))); setMsg({ t: "Доли подставлены — нажмите «Сохранить план»" }); };
   const sumShares = env.points.reduce((a, p) => a + (parseFloat(String(sh[p] ?? "").replace(",", ".")) || 0), 0);
   const save = async () => {
-    const r = buildPlanDoc((d.rows.settings || {}).plan as Record<string, unknown> | undefined, cfg, month, total, sh, sel);
+    const r = buildPlanDoc((d.rows.settings || {}).plan as Record<string, unknown> | undefined, cfg, month, total, sh, sel, be);
     if (!r.ok) { setMsg({ t: r.msg, bad: true }); return; }
     setBusy(true);
     try { await mu.putDoc("settings", "plan", r.doc); setMsg({ t: "Сохранено" }); toast.success("План сохранён"); }
@@ -44,12 +45,13 @@ export function PlanSettings({ i = 0, d, env, cfg, month, K, open, setOpen }: { 
   const cols: RowColumn<string>[] = [
     { key: "p", title: "Точка", main: true, cell: (p) => p },
     { key: "s", title: "Продавец", sub: phone, cell: (p) => <Stop><Input value={sel[p] ?? ""} placeholder="Имя продавца" aria-label={p + " · продавец"} className="h-8 w-44 sm:w-60" onChange={(e) => setSel((s) => ({ ...s, [p]: e.target.value }))} /></Stop> },
+    { key: "b", title: "Безубыточность, сум", sub: phone, cell: (p) => <Stop><Input value={be[p] ?? ""} inputMode="numeric" autoComplete="off" placeholder={phone ? "Безубыточность, сум" : "не задана"} aria-label={p + " · безубыточность, сум"} className="num h-8 w-36 sm:w-40" onChange={(e) => { const v = parseAmt(e.target.value); setBe((s) => ({ ...s, [p]: isNaN(v) ? "" : fmt(v) })); }} /></Stop> },
     { key: "h", title: "Доля, %", align: "right", width: "120px", cell: (p) => <Stop><Input value={sh[p] ?? ""} inputMode="decimal" aria-label={p + " · доля, %"} className="num ml-auto h-8 w-20 text-right" onChange={(e) => setSh((s) => ({ ...s, [p]: e.target.value }))} /></Stop> },
   ];
 
   return (
     <div id="plan-settings" className="scroll-mt-4">
-      <Card i={i} title="Настроить план" note="сумма месяца, доли, продавцы" action={{ label: open ? "Свернуть" : "Развернуть", onClick: () => setOpen((o) => !o) }}>
+      <Card i={i} title="Настроить план" note="сумма месяца, доли, продавцы, безубыточность" action={{ label: open ? "Свернуть" : "Развернуть", onClick: () => setOpen((o) => !o) }}>
         <AnimatePresence initial={false}>
           {open && (
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: DUR.base, ease: EASE.out }} className="overflow-hidden">

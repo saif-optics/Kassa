@@ -1,4 +1,5 @@
-// Раздел «Платежи»: пазл — полоса итогов, список по неделям с рукавом, правая колонка блоков; настройка и редактор — в боковых листах.
+// Раздел «Платежи»: пазл — полоса итогов, список по неделям с рукавом, правая колонка блоков, календарь с прогнозом;
+// ниже — «Долги и деньги» и зарплаты (высота по содержимому); настройка и редактор — в боковых листах.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { CalendarPlus, FileSpreadsheet, Pencil, Plus } from "lucide-react";
@@ -16,6 +17,7 @@ import { MN, addM, baseAmount, dDiff, dLong, debtOf, dim, fmt, isOn, list, mName
 import { MonthList } from "./MonthList";
 import { PayStrip } from "./Strip";
 import { ByCat, Debts, Soon, Source } from "./Side";
+import { Money } from "./Money";
 import { Settings } from "./Settings";
 import { Editor } from "./Editor";
 import { Salary } from "./Salary";
@@ -150,15 +152,16 @@ export function PayPage({ d }: { d: Data }) {
               </div>
             </Piece>
             <Soon rows={rows} T={T} cur={cur} onOpen={onOpen} onToggle={onToggle} />
-            <Debts debts={debts} onEdit={setEdit} onAdd={() => addNew("debt")} />
+            <Debts debts={debts} points={d.points} onEdit={setEdit} onAdd={() => addNew("debt")} />
             <ByCat rows={rows} />
             <Source rows={rows} mi={mi} />
             <PayCalendar d={d} M={M} T={T} rows={rows} fc={fc} sel={selDay} setSel={setSel} onPlan={planOn} onOpen={onOpen} />
           </Puzzle>
         </motion.div>
-        {/* зарплаты — отдельным блоком: высота по содержимому, растёт вниз */}
+        {/* «Долги и деньги» и зарплаты — отдельным блоком: высота по содержимому, растёт вниз (все кредиторы видны без прокрутки) */}
         <motion.div {...fade} className="mt-3.5">
           <Puzzle flow className="auto-rows-auto!">
+            <Money d={d} T={T} start={start} />
             <Salary d={d} M={M} rows={salRows} T={T} mi={mi} open={sOpen} setOpen={setSOpen} onAdj={onAdj} onEdit={setEdit} onToggle={onToggle} onPlan={onPlan} onPaid={onPaid} onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} />
           </Puzzle>
         </motion.div>

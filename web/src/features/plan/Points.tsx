@@ -1,12 +1,13 @@
 // «Точки и продавцы»: карточки по одной на ряд пазла — аватар, место, продано и план, полоска, выполнено/прогноз/оправа+линзы, чеки.
 // Нужно в день/неделю и скидки: на телефоне и планшете — второй строкой в карточке, на компьютере — по кнопке ▾ (поверх карточки).
+// Безубыточность (если задана в плане месяца): риска на полосе и строка под ней; на компьютере строка встаёт вместо «чеков», чеки — по кнопке ▾.
 import { useState } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { goProps } from "@/lib/go";
 import { cn } from "@/lib/utils";
 import { Scroll } from "../analytics/Puzzle";
 import { Bar } from "./parts";
-import { fmt, pctF, plColor, type PlanCalc, type PointRow } from "./logic";
+import { fmt, fmtM, pctF, plColor, type PlanBe, type PlanCalc, type PointRow } from "./logic";
 
 const PCOL = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 export const pointColor = (points: string[], p: string) => { const i = points.indexOf(p); return PCOL[(i < 0 ? points.length : i) % PCOL.length]; };
@@ -18,8 +19,27 @@ const Cell = ({ k, v, color }: { k: string; v: string; color?: string }) => (
   <div className="min-w-0"><span className="block truncate text-[11px] leading-tight text-muted-foreground">{k}</span><b className="num block whitespace-nowrap text-[13.5px]" style={color ? { color } : undefined}>{v}</b></div>
 );
 
-function Card({ r, K, col, rank, dest }: { r: PointRow; K: PlanCalc; col: string; rank: boolean; dest: { tab: string; params: Record<string, string> } }) {
+/** строка безубыточности точки: пройдена / сколько осталось и что говорит прогноз; прошлый месяц — итог, будущий — «не начался» */
+export function BeText({ b, className }: { b: PlanBe; className?: string }) {
+  const X = fmtM(b.be), ok = "text-plus", bad = "text-minus";
+  let l1: React.ReactNode, l2: React.ReactNode = null;
+  if (b.future) l1 = <span className="text-muted-foreground">Безубыточность {X} · месяц не начался</span>;
+  else if (b.passed) l1 = <span className={ok}>Безубыточность {X} пройдена ✓</span>;
+  else if (b.past) l1 = <span className={bad}>Безубыточность {X} не пройдена на {fmtM(b.be - b.fact)}</span>;
+  else {
+    l1 = <span>До безубыточности <b>{fmtM(b.left)}</b> · нужно <b>{fmtM(b.needDay)}</b> в день</span>;
+    l2 = b.fcPass ? <span className={ok}>по прогнозу: пройдём</span> : <span className={bad}>по прогнозу: не дотянем на {fmtM(b.short)}</span>;
+  }
+  return (
+    <div className={cn("num flex min-w-0 flex-col text-[12px] leading-[1.15]", className)} title={`Безубыточность ${fmt(b.be)} · продано ${fmt(b.fact)} · прогноз ${fmt(b.forecast)}`}>
+      <span className="truncate">{l1}</span>{l2 && <span className="truncate">{l2}</span>}
+    </div>
+  );
+}
+
+function Card({ r, K, col, rank, dest, be }: { r: PointRow; K: PlanCalc; col: string; rank: boolean; dest: { tab: string; params: Record<string, string> }; be?: PlanBe }) {
   const [open, setOpen] = useState(false);
+  const checks = <div className="num truncate text-[12px] text-muted-foreground">чеков · средний чек <b className="text-foreground">{r.n} · {fmt(r.avg)}</b></div>;
   const fc = r.pt ? plColor(K.past ? r.st.pct : r.st.fpct) : "var(--primary)";
   const extra = (
     <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
@@ -27,12 +47,13 @@ function Card({ r, K, col, rank, dest }: { r: PointRow; K: PlanCalc; col: string
       <Cell k="Нужно в неделю" v={r.pt && !K.past ? fmt(r.st.needWeek) : "—"} />
       <Cell k="Скидки" v={fmt(r.disc)} />
       <Cell k="Доля скидок" v={pctF(r.dp)} />
+      {be && <div className="col-span-2 @max-[1059px]/main:hidden">{checks}</div>}
     </div>
   );
   return (
     <section {...goProps(dest, `продажи точки ${r.p}`)}
       className="pz-i cursor-pointer outline-none transition-[translate,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/50 @min-[1060px]/main:h-[var(--rh)] @min-[1060px]/main:shrink-0 @min-[1060px]/main:hover:-translate-y-0.5 @min-[1060px]/main:hover:shadow-lg">
-      <div className="pz-in justify-between !gap-1 !py-2.5">
+      <div className={cn("pz-in justify-between !gap-1 !py-2.5", be && "@min-[1060px]/main:!gap-[3px] @min-[1060px]/main:!py-2")}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-bold" style={{ background: `color-mix(in srgb, ${col} 20%, transparent)`, color: col }}>{(r.seller || r.p).charAt(0)}</span>
@@ -44,13 +65,14 @@ function Card({ r, K, col, rank, dest }: { r: PointRow; K: PlanCalc; col: string
           </div>
         </div>
         <div className="flex items-baseline justify-between gap-2"><b className="num text-[21px] leading-none font-extrabold">{fmt(r.f)}</b><span className="num truncate text-[12.5px] text-muted-foreground">{r.pt ? "из " + fmt(r.pt) : "план не задан"}</span></div>
-        <Bar v={r.pt ? r.st.pct : 0} mk={r.pt && !K.past && !K.future ? r.st.sched / r.pt : null} color={fc} h={8} />
+        <Bar v={r.pt ? r.st.pct : 0} mk={r.pt && !K.past && !K.future ? r.st.sched / r.pt : null} color={fc} h={8}
+          be={be && be.mk != null ? { at: be.mk, over: be.over, color: be.passed ? "var(--plus)" : "var(--foreground)" } : null} />
         <div className="grid grid-cols-3 gap-2">
           <Cell k="выполнено" v={r.pt ? pctF(r.st.pct) : "—"} color={r.pt ? fc : undefined} />
           <Cell k="прогноз" v={r.pt ? pctF(r.st.fpct) : "—"} />
           <Cell k="оправа + линзы" v={r.fl == null ? "—" : pctF(r.fl)} />
         </div>
-        <div className="num truncate text-[12px] text-muted-foreground">чеков · средний чек <b className="text-foreground">{r.n} · {fmt(r.avg)}</b></div>
+        {be ? <><BeText b={be} /><div className="@min-[1060px]/main:hidden">{checks}</div></> : checks}
         <div className="mt-1 border-t border-border pt-2 @min-[1060px]/main:hidden">{extra}</div>
       </div>
       {open && <div className="absolute inset-0 z-10 flex flex-col justify-center gap-3 rounded-[inherit] bg-[var(--bg)] p-4 @max-[1059px]/main:hidden" onClick={(e) => e.stopPropagation()}>
@@ -61,14 +83,14 @@ function Card({ r, K, col, rank, dest }: { r: PointRow; K: PlanCalc; col: string
   );
 }
 
-export function Points({ rows, K, points, month }: { rows: PointRow[]; K: PlanCalc; points: string[]; month: string }) {
+export function Points({ rows, K, points, month, be = {} }: { rows: PointRow[]; K: PlanCalc; points: string[]; month: string; be?: Record<string, PlanBe> }) {
   if (!rows.length) return <div className="grid h-full place-items-center rounded-[var(--pr)] bg-[var(--piece)] p-6 text-center text-muted-foreground">Нет точек с планом</div>;
   const ranked = rows.filter((r) => r.pt).length > 1;
   const monthEnd = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).toISOString().slice(0, 10); // последний день месяца плана
   return (
     <Scroll>
       <div className="flex flex-col gap-[var(--pg)]">
-        {rows.map((r) => <Card key={r.p} r={r} K={K} col={pointColor(points, r.p)} rank={ranked} dest={{ tab: "sales", params: { point: r.p, from: month + "-01", to: monthEnd } }} />)}
+        {rows.map((r) => <Card key={r.p} r={r} K={K} col={pointColor(points, r.p)} rank={ranked} be={be[r.p]} dest={{ tab: "sales", params: { point: r.p, from: month + "-01", to: monthEnd } }} />)}
       </div>
     </Scroll>
   );

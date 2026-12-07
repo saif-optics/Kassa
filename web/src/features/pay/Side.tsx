@@ -3,8 +3,9 @@ import { Check } from "lucide-react";
 import { Bar, Chip, Piece, Scroll } from "../analytics/Puzzle";
 import { Glow, TONE_VAR } from "@/components/TileDeco";
 import type { PayItem } from "@/lib/types";
-import { CATS, dDiff, dLong, fmt, type MonthRow } from "./logic";
-import { fmtM } from "../plan/logic";
+import { CATS, dDiff, dLong, fmt, groupName, type MonthRow } from "./logic";
+import { fmtM, monthTitle } from "../plan/logic";
+import { pointColor } from "../analytics/base";
 
 const dotCol = (r: MonthRow) => (r.st === "late" ? "var(--minus)" : r.st === "today" || r.st === "part" ? "var(--warn)" : "var(--muted-foreground)");
 const empty = (t: string) => <p className="text-[13px] text-muted-foreground">{t}</p>;
@@ -38,19 +39,51 @@ export function Soon({ rows, T, cur, onOpen, onToggle }: SoonP) {
 }
 
 export type DebtRow = { it: PayItem; total: number; paid: number; left: number | null; pct: number | null };
-export function Debts({ debts, onEdit, onAdd }: { debts: DebtRow[]; onEdit: (id: string) => void; onAdd: () => void }) {
+/** подпись долга, который копится: «+1 млн в месяц с мар 2026» */
+export const accrueText = (it: PayItem) => (+(it.accrue || 0) > 0 ? `+${fmtM(+(it.accrue || 0))} в месяц${it.from ? " с " + monthTitle(it.from) : ""}` : "");
+
+function DebtLine({ d, onEdit }: { d: DebtRow; onEdit: (id: string) => void }) {
+  const acc = accrueText(d.it);
+  return (
+    <button type="button" onClick={() => onEdit(d.it.id)} className="flex flex-col gap-1 text-left outline-none hover:brightness-110">
+      <span className="flex items-baseline justify-between gap-3"><b className="truncate text-[14px] font-semibold">{d.it.name}</b><b className="num shrink-0 text-[15px]">{d.left == null ? "сумма не указана" : fmt(d.left)}</b></span>
+      {acc && <small className="num truncate text-xs text-muted-foreground">{acc}</small>}
+      <span className="flex items-center gap-3">{d.total > 0 ? <Bar v={d.pct || 0} color={TONE_VAR.brand} h={6} className="flex-1" /> : <span className="flex-1" />}
+        <small className="shrink-0 text-xs text-muted-foreground" title={`погашено ${fmt(d.paid)}`}>{fmtM(d.paid)}{d.total ? ` из ${fmtM(d.total)} · ${Math.round((d.pct || 0) * 100)}%` : " погашено"}</small></span>
+    </button>
+  );
+}
+
+/** долги одного кредитора (group): заголовок с общим остатком и строки по точкам цветом точки */
+function DebtGroup({ name, rows, points, onEdit }: { name: string; rows: DebtRow[]; points: string[]; onEdit: (id: string) => void }) {
+  const left = rows.reduce((s, r) => s + (r.left || 0), 0), none = rows.every((r) => r.left == null);
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="flex items-baseline justify-between gap-3"><b className="truncate text-[14px] font-semibold">{name}</b><b className="num shrink-0 text-[15px]">{none ? "сумма не указана" : fmt(left)}</b></span>
+      {rows.map((r) => {
+        const p = r.it.point && r.it.point !== "Общее" ? r.it.point : "", acc = accrueText(r.it);
+        return (
+          <button key={r.it.id} type="button" onClick={() => onEdit(r.it.id)} title={r.it.name} className="flex min-h-7 items-center justify-between gap-3 pl-3 text-left text-[13px] outline-none hover:brightness-110 max-sm:min-h-10">
+            <span className="flex min-w-0 items-center gap-1.5">{p && <i className="size-2 shrink-0 rounded-full" style={{ background: pointColor(points, p) }} />}
+              <span className="truncate" style={p ? { color: pointColor(points, p) } : undefined}>{p || r.it.name}</span>{acc && <small className="num truncate text-xs text-muted-foreground">{acc}</small>}</span>
+            <span className="num shrink-0 font-semibold">{r.left == null ? "—" : fmt(r.left)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Debts({ debts, points, onEdit, onAdd }: { debts: DebtRow[]; points: string[]; onEdit: (id: string) => void; onAdd: () => void }) {
+  // строки одной группы — вместе, на месте первой из них; без группы — как раньше
+  const out: { key: string; group?: string; rows: DebtRow[] }[] = [];
+  debts.forEach((d) => { const g = d.it.group; const o = g ? out.find((x) => x.group === g) : undefined; if (o) o.rows.push(d); else out.push({ key: g ? "g:" + g : d.it.id, group: g, rows: [d] }); });
   return (
     <Piece d={[7, 1, 5, 1]} m={[3, 230]} f={[2, 0]} title="Долги"
       right={<button type="button" onClick={onAdd} className="text-[13px] font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/50 max-sm:-my-3 max-sm:py-3">+ долг</button>}>
       <Scroll>
         <div className="flex flex-col gap-3">
-          {debts.map((d) => (
-            <button key={d.it.id} type="button" onClick={() => onEdit(d.it.id)} className="flex flex-col gap-1 text-left outline-none hover:brightness-110">
-              <span className="flex items-baseline justify-between gap-3"><b className="truncate text-[14px] font-semibold">{d.it.name}</b><b className="num shrink-0 text-[15px]">{d.left == null ? "сумма не указана" : fmt(d.left)}</b></span>
-              <span className="flex items-center gap-3">{d.total > 0 ? <Bar v={d.pct || 0} color={TONE_VAR.brand} h={6} className="flex-1" /> : <span className="flex-1" />}
-                <small className="shrink-0 text-xs text-muted-foreground" title={`погашено ${fmt(d.paid)}`}>{fmtM(d.paid)}{d.total ? ` из ${fmtM(d.total)} · ${Math.round((d.pct || 0) * 100)}%` : " погашено"}</small></span>
-            </button>
-          ))}
+          {out.map((x) => x.group ? <DebtGroup key={x.key} name={groupName(x.group)} rows={x.rows} points={points} onEdit={onEdit} /> : <DebtLine key={x.key} d={x.rows[0]} onEdit={onEdit} />)}
           {!debts.length && empty("Долгов нет.")}
         </div>
       </Scroll>
