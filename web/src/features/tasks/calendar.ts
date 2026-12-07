@@ -52,15 +52,17 @@ export function passFilter(s: Scoped, f: Filt, users: { email: string; point: st
 }
 
 // ===== метки дня =====
-export type Tone = "coral" | "brand" | "muted" | "violet" | "green";
+export type Tone = "coral" | "brand" | "muted" | "violet" | "green" | "amber";
 /** цвета меток — только переменные темы */
-export const TONE_COL: Record<Tone, string> = { coral: "var(--minus)", brand: "var(--chart-1)", muted: "var(--chart-5)", violet: "var(--chart-2)", green: "var(--plus)" };
+export const TONE_COL: Record<Tone, string> = { coral: "var(--minus)", brand: "var(--chart-1)", muted: "var(--chart-5)", violet: "var(--chart-2)", green: "var(--plus)", amber: "var(--warn)" };
 export interface CalItem { key: string; kind: "task" | "event"; title: string; tone: Tone; done: boolean; time: string | null; task?: Task; event?: CalEvent }
 
-export const isOver = (t: Task, today: string) => t.status !== "done" && !!t.due && t.due < today;
-export const taskTone = (t: Task, today: string): Tone => (t.status === "done" ? "green" : isOver(t, today) || t.priority === "high" ? "coral" : t.priority === "low" ? "muted" : "brand");
+/** открытое задание (не сдано и не принято) со сроком в прошлом */
+export const isOver = (t: Task, today: string) => t.status !== "done" && t.status !== "closed" && !!t.due && t.due < today;
+/** цвет метки: принято — зелёный, ждёт проверки — жёлтый, просрочено и важное — коралл */
+export const taskTone = (t: Task, today: string): Tone => (t.status === "closed" ? "green" : t.status === "done" ? "amber" : isOver(t, today) || t.priority === "high" ? "coral" : t.priority === "low" ? "muted" : "brand");
 const eventTime = (e: CalEvent) => (e.all_day ? "весь день" : e.start_time ? e.start_time + (e.end_time && (!e.ends_on || e.ends_on === e.starts_on) ? "–" + e.end_time : "") : null);
-const taskItem = (t: Task, today: string): CalItem => ({ key: "t" + t.id, kind: "task", title: t.title, tone: taskTone(t, today), done: t.status === "done", time: t.due_time || null, task: t });
+const taskItem = (t: Task, today: string): CalItem => ({ key: "t" + t.id, kind: "task", title: t.title, tone: taskTone(t, today), done: t.status === "closed", time: t.due_time || null, task: t });
 const eventItem = (e: CalEvent): CalItem => ({ key: "e" + e.id, kind: "event", title: e.title, tone: "violet", done: false, time: eventTime(e), event: e });
 const rank = (c: CalItem) => (c.kind === "event" ? 1 : c.done ? 2 : 0);
 const order = (a: CalItem, b: CalItem) => rank(a) - rank(b) || (a.time || "99").localeCompare(b.time || "99") || a.title.localeCompare(b.title, "ru");
@@ -81,7 +83,7 @@ export function itemsByDay(tasks: Task[], events: CalEvent[], from: string, to: 
 export function dayList(tasks: Task[], events: CalEvent[], day: string, today: string): CalItem[] {
   const ts = tasks.filter((t) => t.due === day || (day === today && isOver(t, today)));
   const over = (t: Task) => (isOver(t, today) ? 0 : 1);
-  ts.sort((a, b) => over(a) - over(b) || +(a.status === "done") - +(b.status === "done") || (a.due_time || "99").localeCompare(b.due_time || "99") || a.title.localeCompare(b.title, "ru"));
+  ts.sort((a, b) => over(a) - over(b) || +(a.status === "closed") - +(b.status === "closed") || (a.due_time || "99").localeCompare(b.due_time || "99") || a.title.localeCompare(b.title, "ru"));
   const es = events.filter((e) => e.starts_on <= day && (e.ends_on || e.starts_on) >= day).map(eventItem).sort(order);
   return [...ts.map((t) => taskItem(t, today)), ...es];
 }

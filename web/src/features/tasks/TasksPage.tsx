@@ -1,8 +1,8 @@
 // Раздел «Задания»: календарь месяца и список заданий и событий. Каждый видит своё: все / его точка / лично он;
-// владелец и админ — всё, с фильтрами по точке и исполнителю. Создают и ведут задания только owner/admin,
-// продавец и кассир комментируют и сообщают о проблеме.
+// владелец и админ — всё, с фильтрами по точке и исполнителю. Создают, принимают и возвращают задания только owner/admin;
+// ответственный берёт в работу и сдаёт с фото, продавец и кассир комментируют и сообщают о проблеме (тип, срочность, фото, памятка).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, CalendarPlus, CircleAlert, Clock, ListChecks, Plus, TriangleAlert, UserCheck } from "lucide-react";
+import { CalendarDays, CalendarPlus, CircleAlert, Clock, Hourglass, ListChecks, Plus, Settings2, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Segments } from "@/components/Segments";
 import { Chip, Tile, TileLabel, TileSub, TileValue } from "@/components/Tile";
 import { DUR, EASE } from "@/lib/motion";
 import { useAccess } from "@/lib/access";
+import { clearHashParams, useHashParams } from "@/lib/go";
 import { useIsPhone, useNarrowMain, uiZ } from "@/lib/useMedia";
 import { RowHCtx } from "@/features/analytics/Puzzle";
 import type { Data } from "@/lib/types";
@@ -25,7 +26,8 @@ import { EventDetail, TaskDetail } from "./details";
 import { EventSheet, TaskSheet } from "./forms";
 import { ListView } from "./ListView";
 import { FormShell, ProblemForm } from "./parts";
-import { TASK_POINTS, errMsg, taskStats, todayTash, useEvents, useTaskActions, useTasks, type Task } from "./logic";
+import { TypesSheet } from "./TypesSheet";
+import { TASK_POINTS, errMsg, problemTypes, taskStats, todayTash, useEvents, useTaskActions, useTasks, type Task } from "./logic";
 
 const ROW = "flex flex-col gap-1.5 @min-[1060px]/main:flex-row @min-[1060px]/main:items-end @min-[1060px]/main:justify-between @min-[1060px]/main:gap-3"; // значение и пояснение: на узких плитках друг под другом
 const VIEWKEY = "kassa-web.tasks.view";
@@ -41,12 +43,13 @@ function Flt({ value, onChange, items, label }: { value: string; onChange: (v: s
   );
 }
 
-export function TasksPage(_: { d: Data }) {
+export function TasksPage({ d }: { d: Data }) {
   const a = useAccess(), admin = a.isAdmin, today = todayTash(), phone = useIsPhone(), narrow = useNarrowMain();
   const [view, setViewS] = useState<View>(readView), [ym, setYmS] = useState(ymOf(today)), [sel, setSel] = useState(today);
   const [filt, setFilt] = useState({ point: "all", user: "all" });
   const [taskForm, setTaskForm] = useState<string | null>(null), [eventForm, setEventForm] = useState<string | null>(null), [problem, setProblem] = useState(false);
-  const [openTask, setOpenTask] = useState<string | null>(null), [openEvent, setOpenEvent] = useState<string | null>(null);
+  const [openTask, setOpenTask] = useState<string | null>(null), [openEvent, setOpenEvent] = useState<string | null>(null), [setup, setSetup] = useState(false);
+  const types = useMemo(() => problemTypes(d.rows.settings?.problem_types), [d]);
 
   const g = useMemo(() => gridRange(ym), [ym]);
   const ew = useMemo(() => {
@@ -62,7 +65,15 @@ export function TasksPage(_: { d: Data }) {
   const on = admin && (filt.point !== "all" || filt.user !== "all");
   const tasks = useMemo(() => (q.data?.tasks || []).filter((t) => !on || passFilter(t, filt, lite)), [q.data, on, filt, lite]);
   const events = useMemo(() => (eq.data?.events || []).filter((e) => !on || passFilter(e, filt, lite)), [eq.data, on, filt, lite]);
-  const comments = q.data?.comments || [];
+  const comments = q.data?.comments || [], files = q.data?.files || [];
+  // переход из колокольчика: #tasks?task=<id> — открыть карточку один раз, когда задания загружены, и убрать параметр
+  // из адреса (иначе закрытая карточка открывается снова при каждом обновлении заданий). Новый переход — новый hp.
+  const hp = useHashParams(), linkTask = hp.get("task"), linkDone = useRef<URLSearchParams | null>(null);
+  useEffect(() => {
+    if (!linkTask || !q.data || linkDone.current === hp) return;
+    linkDone.current = hp; clearHashParams();
+    if (q.data.tasks.some((t) => t.id === linkTask)) setOpenTask(linkTask);
+  }, [hp, linkTask, q.data]);
 
   const st = taskStats(tasks, today);
   const byDay = useMemo(() => itemsByDay(tasks, events, g.from, g.to, today), [tasks, events, g, today]);
@@ -71,7 +82,8 @@ export function TasksPage(_: { d: Data }) {
 
   const setView = (k: string) => { setViewS(k as View); try { localStorage.setItem(VIEWKEY, k); } catch { /* нет хранилища */ } };
   const setYm = (m: string) => { setYmS(m); setSel(m === ymOf(today) ? today : m + "-01"); };
-  const toggle = async (t: Task) => { try { await act.setStatus(t.id, t.status === "done" ? "new" : "done"); } catch (e) { toast.error(errMsg(e)); } };
+  // галочка у админа — «Принять» сданное задание или проблему с точки (rpc tasks_verify)
+  const toggle = async (t: Task) => { try { await act.verify(t.id, true); toast.success("Принято"); } catch (e) { toast.error(errMsg(e)); } };
   const open = (it: CalItem) => { if (it.kind === "event" && it.event) setOpenEvent(it.event.id); else if (it.task) setOpenTask(it.task.id); };
   const tOpen = (q.data?.tasks || []).find((t) => t.id === openTask) || null, eOpen = (eq.data?.events || []).find((e) => e.id === openEvent) || null;
 
@@ -96,11 +108,14 @@ export function TasksPage(_: { d: Data }) {
   const violet = "bg-[color-mix(in_srgb,var(--chart-2)_16%,transparent)] text-chart-2 hover:bg-[color-mix(in_srgb,var(--chart-2)_24%,transparent)]";
   const evTitle = eventsOk ? "Новое событие" : "События появятся после обновления базы";
 
+  const gear = <Button variant="secondary" size="icon-lg" className="size-10 rounded-full" aria-label="Настройки заданий" title="Настройки заданий: памятка по проблемам" onClick={() => setSetup(true)}><Settings2 /></Button>;
   const actions = admin ? (phone ? <>
+    {gear}
     <Button variant="secondary" size="icon-lg" className={`size-10 rounded-full ${violet}`} aria-label="Новое событие" title={evTitle} disabled={!eventsOk} onClick={() => setEventForm(sel)}><CalendarPlus /></Button>
     <Button size="icon-lg" className="size-10 rounded-full" aria-label="Новое задание" onClick={() => setTaskForm(sel)}><Plus /></Button>
   </> : <>
     {filters}
+    {gear}
     <Button variant="secondary" size="lg" className={`h-10 rounded-full px-4 ${violet}`} title={evTitle} disabled={!eventsOk} onClick={() => setEventForm(sel)}><CalendarDays />Событие</Button>
     <Button size="lg" className="h-10 rounded-full px-4" onClick={() => setTaskForm(sel)}><Plus />Задание</Button>
   </>) : (
@@ -115,7 +130,7 @@ export function TasksPage(_: { d: Data }) {
   const names = st.overNames.slice(0, 2).join(", ") + (st.overNames.length > 2 ? "…" : "");
   const body = q.isLoading ? <div className="grid gap-3"><Skeleton className="h-[420px] rounded-3xl" /></div>
     : q.error ? <p role="alert" className="glass rounded-3xl p-6 text-minus">Не удалось загрузить задания: {errMsg(q.error)}<Button variant="secondary" className="mt-3 block rounded-full" onClick={() => q.refetch()}>Повторить</Button></p>
-    : view === "list" ? <ListView tasks={tasks} events={events} eventsOk={eventsOk} comments={comments} w={w} today={today} act={act} onOpenEvent={(e) => setOpenEvent(e.id)} />
+    : view === "list" ? <ListView tasks={tasks} events={events} eventsOk={eventsOk} comments={comments} files={files} w={w} today={today} act={act} onOpenEvent={(e) => setOpenEvent(e.id)} />
     : phone || narrow ? <CalendarPhone P={P} />
     : <div ref={bodyRef}><RowHCtx.Provider value={rh}><CalendarPuzzle P={P} /></RowHCtx.Provider></div>;
 
@@ -139,19 +154,22 @@ export function TasksPage(_: { d: Data }) {
           <div className={ROW}><TileValue count={st.dueToday} />
             <TileSub className="mt-0">{st.dueTodayHigh ? <Chip tone="warn">{st.dueTodayHigh} {pl(st.dueTodayHigh, "важное", "важных", "важных")}</Chip> : <span>{st.dueToday ? "ничего срочного" : "на сегодня пусто"}</span>}</TileSub></div>
         </Tile>
-        {!phone && <Tile i={nx()} icon={UserCheck} tone="plus" glow="plus">
-          <TileLabel>Выполнено за неделю</TileLabel>
-          <div className={ROW}><TileValue count={st.doneWeek} /><TileSub className="mt-0"><span>из {st.base} · {st.pct}%</span></TileSub></div>
+        {/* на телефоне третья плитка — во всю ширину, чтобы не было дыры */}
+        <Tile i={nx()} icon={Hourglass} tone="warn" glow="warn" className={phone ? "col-span-2" : undefined} to={st.check ? () => setView("list") : undefined} label="задания, которые ждут проверки">
+          <TileLabel>Ждут проверки</TileLabel>
+          <div className={ROW}><TileValue count={st.check} className={st.check ? "text-warn" : undefined} />
+            <TileSub className="mt-0 min-w-0"><span>{st.check ? (admin ? "примите или верните" : "сданы владельцу") : "всё проверено"}</span><span className="num">за неделю {st.doneWeek} из {st.base} · {st.pct}%</span></TileSub></div>
           <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-muted"><motion.i className="block h-full bg-plus" initial={{ width: 0 }} animate={{ width: `${Math.min(100, st.pct)}%` }} transition={{ duration: DUR.slow, ease: EASE.out }} /></span>
-        </Tile>}
+        </Tile>
       </div>
 
-      {!admin && <FormShell open={problem} title="Сообщить о проблеме" onClose={() => setProblem(false)}><ProblemForm onSave={act.problem} onClose={() => setProblem(false)} /></FormShell>}
+      {!admin && <FormShell open={problem} title="Сообщить о проблеме" onClose={() => setProblem(false)}><ProblemForm types={types} onSave={act.problem} onClose={() => setProblem(false)} /></FormShell>}
       {body}
 
-      <TaskSheet open={taskForm !== null} onClose={() => setTaskForm(null)} day={taskForm || today} env={env} onSave={act.create} />
+      <TaskSheet open={taskForm !== null} onClose={() => setTaskForm(null)} day={taskForm || today} env={env} onSave={act.create} onBatch={act.createBatch} />
       <EventSheet open={eventForm !== null} onClose={() => setEventForm(null)} day={eventForm || today} env={env} onSave={act.createEvent} />
-      <TaskDetail t={tOpen} comments={comments.filter((c) => c.task_id === openTask)} w={w} today={today} act={act} onClose={() => setOpenTask(null)} />
+      <TaskDetail t={tOpen} comments={comments.filter((c) => c.task_id === openTask)} files={files.filter((f) => f.task_id === openTask)} w={w} today={today} act={act} onClose={() => setOpenTask(null)} />
+      {admin && <TypesSheet open={setup} onClose={() => setSetup(false)} types={types} />}
       <EventDetail e={eOpen} w={w} act={act} onClose={() => setOpenEvent(null)} />
     </div>
   );

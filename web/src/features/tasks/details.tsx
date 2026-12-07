@@ -7,11 +7,11 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Chip } from "@/components/Tile";
 import { useIsPhone } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
-import { Details } from "./parts";
+import { Details, ST_TONE } from "./parts";
 import { ScopeChip, type Who } from "./common";
 import { dueWords } from "./common";
 import { eventWhen } from "./calendar";
-import { KINDS, PRI, ST, errMsg, fmtD, type CalEvent, type Task, type TaskComment, type useTaskActions } from "./logic";
+import { KINDS, PRI, PTYPE_NAME, ST, errMsg, fmtD, type CalEvent, type Task, type TaskComment, type TaskFile, type useTaskActions } from "./logic";
 
 type Actions = ReturnType<typeof useTaskActions>;
 
@@ -27,20 +27,21 @@ function Shell({ open, onClose, title, hint, children }: { open: boolean; onClos
   );
 }
 
-export function TaskDetail({ t, comments, w, today, act, onClose }: { t: Task | null; comments: TaskComment[]; w: Who; today: string; act: Actions; onClose: () => void }) {
+export function TaskDetail({ t, comments, files, w, today, act, onClose }: { t: Task | null; comments: TaskComment[]; files: TaskFile[]; w: Who; today: string; act: Actions; onClose: () => void }) {
   const dw = t ? dueWords(t, today) : null;
   return (
-    <Shell open={!!t} onClose={onClose} title={t?.title || "Задание"} hint={t ? `${PRI[t.priority]} · ${ST[t.status]}` : undefined}>
+    <Shell open={!!t} onClose={onClose} title={t?.title || "Задание"} hint={t ? `${t.source === "seller" && t.urgent ? "Срочно" : PRI[t.priority]} · ${ST[t.status]}` : undefined}>
       {t && (
         <div className="flex flex-col gap-2 p-4 pb-0">
           <div className="flex flex-wrap items-center gap-1.5">
+            <Chip tone={ST_TONE[t.status]}>{ST[t.status]}</Chip>
             <ScopeChip s={t} w={w} />
             {t.due && <Chip tone={dw?.over ? "minus" : "muted"}>{dw?.over ? "Просрочено · " : "Срок "}{fmtD(t.due)}{t.due_time ? " " + t.due_time : ""}</Chip>}
-            {t.source === "seller" && <Chip tone="warn">от продавца</Chip>}
+            {t.source === "seller" && <Chip tone={t.urgent ? "minus" : "warn"}>{t.ptype ? PTYPE_NAME[t.ptype] : "от продавца"}{t.urgent ? " · срочно" : ""}</Chip>}
           </div>
         </div>
       )}
-      {t && <div className="px-4 pb-4"><Details t={t} comments={comments} admin={w.me.isAdmin} act={act} /></div>}
+      {t && <div className="px-4 pb-4"><Details key={t.id} t={t} comments={comments} files={files} w={w} act={act} /></div>}
     </Shell>
   );
 }

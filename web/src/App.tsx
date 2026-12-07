@@ -24,6 +24,7 @@ import { useIsPhone } from "@/lib/useMedia";
 import { Section, SectionBoundary, SectionSkeleton, prefetch, prefetchIdle } from "@/lib/sections";
 // экран входа — в основной части: без него вышедший пользователь не войдёт, и он не должен зависеть от догрузки отдельного файла
 import { Login } from "@/components/Login";
+import { Bell } from "@/components/Bell";
 
 // витрина общих компонентов — только в демо-режиме: ?demo#kit
 const KIT = () => isDemo && location.hash === "#kit";
@@ -170,6 +171,7 @@ function Shell({ email }: { email: string }) {
             {/* точки просмотра — маленькой подписью, только где хватает места */}
             {access.viewPoints.length > 0 && <span className="ml-1.5 hidden text-[11.5px] lg:inline">+ просмотр: {access.viewPoints.join(", ")}</span>}</span>}
           <div className="ml-auto flex items-center gap-2">
+            <Bell />
             <Clock />
             <Button variant="secondary" size="icon-lg" className="glass rounded-full" onClick={sz.next} aria-label={"Размер текста: " + SIZE_NAME[sz.size] + ". Нажмите, чтобы сменить"} title={"Размер текста: " + SIZE_NAME[sz.size]}><span className="font-semibold leading-none tracking-tight">А<span className={cn("align-baseline", sz.size === "s" ? "text-[0.7em]" : sz.size === "l" ? "text-[1.2em]" : "text-[0.85em]")}>а</span></span></Button>
             <Button variant="secondary" size="icon-lg" className="glass rounded-full" onClick={toggle} aria-label="Сменить тему">{dark ? <Sun /> : <Moon />}</Button>

@@ -1,4 +1,4 @@
-// Вид «Список»: задания группами — просрочено, сегодня, скоро, без срока, выполнено; внизу ближайшие события.
+// Вид «Список»: задания группами — просрочено, сегодня, скоро, без срока (проблемы и старые), ждут проверки, принято; внизу ближайшие события.
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -9,29 +9,31 @@ import { cn } from "@/lib/utils";
 import { TONE_COL, isOver, upcoming, type Tone } from "./calendar";
 import { DateTile, scopeWords, type Who } from "./common";
 import { eventWhen } from "./calendar";
-import { PRI, type CalEvent, type Priority, type Task, type TaskComment, type useTaskActions } from "./logic";
+import { PRI, type CalEvent, type Priority, type Task, type TaskComment, type TaskFile, type useTaskActions } from "./logic";
 import { TaskCard } from "./parts";
 
 const GROUPS: { key: string; title: string; tone: Tone }[] = [
   { key: "over", title: "Просрочено", tone: "coral" }, { key: "today", title: "Сегодня", tone: "brand" }, { key: "soon", title: "Скоро", tone: "violet" },
-  { key: "none", title: "Без срока", tone: "muted" }, { key: "done", title: "Выполнено", tone: "green" },
+  { key: "none", title: "Без срока", tone: "muted" }, { key: "check", title: "Ждут проверки", tone: "amber" }, { key: "closed", title: "Принято", tone: "green" },
 ];
 
-export function ListView({ tasks, events, eventsOk, comments, w, today, act, onOpenEvent }: {
-  tasks: Task[]; events: CalEvent[]; eventsOk: boolean; comments: TaskComment[]; w: Who; today: string; act: ReturnType<typeof useTaskActions>; onOpenEvent: (e: CalEvent) => void;
+export function ListView({ tasks, events, eventsOk, comments, files, w, today, act, onOpenEvent }: {
+  tasks: Task[]; events: CalEvent[]; eventsOk: boolean; comments: TaskComment[]; files: TaskFile[]; w: Who; today: string; act: ReturnType<typeof useTaskActions>; onOpenEvent: (e: CalEvent) => void;
 }) {
   const [pri, setPri] = useState("all"), [text, setText] = useState(""), [openId, setOpenId] = useState<string | null>(null);
   const byTask = useMemo(() => { const m = new Map<string, TaskComment[]>(); comments.forEach((c) => m.set(c.task_id, [...(m.get(c.task_id) || []), c])); return m; }, [comments]);
+  const filesBy = useMemo(() => { const m = new Map<string, TaskFile[]>(); files.forEach((f) => m.set(f.task_id, [...(m.get(f.task_id) || []), f])); return m; }, [files]);
   const list = useMemo(() => {
     const s = text.trim().toLowerCase();
     return tasks.filter((t) => (pri === "all" || t.priority === pri) && (!s || (t.title + " " + t.body + " " + (t.assignee || "")).toLowerCase().includes(s)));
   }, [tasks, pri, text]);
   const groups = useMemo(() => {
     const g = (k: string) => {
-      const pick = (t: Task) => (t.status === "done" ? "done" : isOver(t, today) ? "over" : !t.due ? "none" : t.due === today ? "today" : "soon");
+      const pick = (t: Task) => (t.status === "closed" ? "closed" : t.status === "done" ? "check" : isOver(t, today) ? "over" : !t.due ? "none" : t.due === today ? "today" : "soon");
       const rows = list.filter((t) => pick(t) === k);
       const key = (t: Task) => (t.due || "9999") + (t.due_time || "99");
-      return k === "done" ? rows.sort((a, b) => String(b.done_at).localeCompare(String(a.done_at))) : k === "none" ? rows : rows.sort((a, b) => key(a).localeCompare(key(b)));
+      const at = (t: Task) => String(t.verified_at || t.done_at || "");
+      return k === "closed" || k === "check" ? rows.sort((a, b) => (k === "check" ? at(a).localeCompare(at(b)) : at(b).localeCompare(at(a)))) : k === "none" ? rows.sort((a, b) => +!!b.urgent - +!!a.urgent || b.created_at.localeCompare(a.created_at)) : rows.sort((a, b) => key(a).localeCompare(key(b)));
     };
     return GROUPS.map((x) => ({ ...x, rows: g(x.key) })).filter((x) => x.rows.length);
   }, [list, today]);
@@ -52,7 +54,7 @@ export function ListView({ tasks, events, eventsOk, comments, w, today, act, onO
         <section key={g.key} aria-label={g.title} className="flex flex-col gap-2">
           <h2 className="flex items-center gap-2 px-1 text-[14px] font-bold"><i aria-hidden="true" className="size-2.5 rounded-full" style={{ background: TONE_COL[g.tone] }} />{g.title}<span className="num text-[13px] font-semibold text-muted-foreground">· {g.rows.length}</span></h2>
           <Fold id={`tasks.${g.key}`} rows={g.rows} className="flex flex-col gap-2">
-            {(sh) => <div className="flex flex-col gap-2">{sh.map((t, j) => <TaskCard key={t.id} t={t} i={j} w={w} comments={byTask.get(t.id) || []} admin={w.me.isAdmin} today={today} open={openId === t.id} onToggle={() => setOpenId(openId === t.id ? null : t.id)} act={act} />)}</div>}
+            {(sh) => <div className="flex flex-col gap-2">{sh.map((t, j) => <TaskCard key={t.id} t={t} i={j} w={w} comments={byTask.get(t.id) || []} files={filesBy.get(t.id) || []} today={today} open={openId === t.id} onToggle={() => setOpenId(openId === t.id ? null : t.id)} act={act} />)}</div>}
           </Fold>
         </section>
       ))}

@@ -67,7 +67,7 @@ export function planForPoints(data: Record<string, unknown>, pts: string[]) {
 
 // что видит ограниченная роль в демо — те же правила, что role_docs на сервере: продажи точек роли без себестоимости и фото
 // (у точек просмотра ещё без автора by), расходы дня точек роли при exp_view (записи Billz bzx_* — только основной точки),
-// шаблоны расхода основной точки, план суммой по точкам роли, настройки продаж без плана
+// шаблоны расхода основной точки, план суммой по точкам роли, настройки продаж без плана, памятка по проблемам (право tasks)
 function limitRows(rows: Row[], who: LimWho): Row[] {
   const main = who.point, pts = [main, ...who.view].filter((x, i, a): x is string => !!x && a.indexOf(x) === i), on = (k: string) => !!who.perms[k];
   const strip = (d: Record<string, unknown>, keys: string[]) => { const o = { ...d }; keys.forEach((k) => delete o[k]); return o; };
@@ -80,6 +80,7 @@ function limitRows(rows: Row[], who: LimWho): Row[] {
       out.push({ ...r, data: r.data.branch === main ? r.data : strip(r.data, ["by"]) });
     else if (r.col === "settings" && r.id === "sellerTpl" && on("exp_add") && main) out.push({ ...r, data: { [main]: (r.data as Record<string, unknown>)[main] || [] } });
     else if (r.col === "settings" && r.id === "plan" && on("plan_view") && pts.length) out.push({ ...r, data: planForPoints(r.data, pts) });
+    else if (r.col === "settings" && r.id === "problem_types" && on("tasks")) out.push(r); // памятка по проблемам — всем с «Заданиями»
   }
   return out;
 }

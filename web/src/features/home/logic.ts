@@ -157,14 +157,17 @@ export function homeData(d: Data, today: string, extra?: HomeExtra) {
   // Задания приходят отдельно (таблицы tasks, не docs): extra.tasks. Опоздания сотрудников (att_*) — пока не подключены.
   const alerts: AlertItem[] = [], taskAlerts: AlertItem[] = [];
   const full = !extra?.access || extra.access.isAdmin; // остальное — только деньги владельца, ограниченной роли не показываем
-  const tk = extra?.tasks || [], tkOpen = tk.filter((t) => t.status !== "done");
+  // открыто — не сдано и не принято (done — ждёт проверки владельца, closed — принято)
+  const tk = extra?.tasks || [], tkOpen = tk.filter((t) => t.status !== "done" && t.status !== "closed");
   const tkOver = tkOpen.filter((t) => t.due && String(t.due).slice(0, 10) < today);
   const answered = new Set((extra?.comments || []).filter((c) => c.author_label === "Владелец").map((c) => c.task_id));
-  const tkNew = tk.filter((t) => t.source === "seller" && t.status === "new"), tkNoAns = tkNew.filter((t) => !answered.has(t.id));
-  if (tkNoAns.length && full) taskAlerts.push({ tone: "warn", icon: "tasks", title: `Проблемы от продавцов без ответа: ${tkNoAns.length}`,
-    sub: tkNoAns.slice(0, 2).map((t) => t.title).join(", ") + (tkNoAns.length > 2 ? ` и ещё ${tkNoAns.length - 2}` : ""), go: { tab: "tasks" } });
-  if (tkOver.length) taskAlerts.push({ tone: "minus", icon: "tasks", title: `Просроченные задания: ${tkOver.length}`,
-    sub: tkOver.slice(0, 2).map((t) => t.title).join(", ") + (tkOver.length > 2 ? ` и ещё ${tkOver.length - 2}` : ""), go: { tab: "tasks" } });
+  const tkNew = tk.filter((t) => t.source === "seller" && t.status === "new"), tkNoAns = tkNew.filter((t) => !answered.has(t.id) && !t.urgent);
+  const tkUrgent = tkOpen.filter((t) => t.source === "seller" && t.urgent), tkCheck = tk.filter((t) => t.status === "done");
+  const names = (a: { title: string }[]) => a.slice(0, 2).map((t) => t.title).join(", ") + (a.length > 2 ? ` и ещё ${a.length - 2}` : "");
+  if (tkUrgent.length && full) taskAlerts.push({ tone: "minus", icon: "tasks", title: `Срочные проблемы: ${tkUrgent.length}`, sub: names(tkUrgent), go: { tab: "tasks" } });
+  if (tkNoAns.length && full) taskAlerts.push({ tone: "warn", icon: "tasks", title: `Проблемы от продавцов без ответа: ${tkNoAns.length}`, sub: names(tkNoAns), go: { tab: "tasks" } });
+  if (tkOver.length) taskAlerts.push({ tone: "minus", icon: "tasks", title: `Просроченные задания: ${tkOver.length}`, sub: names(tkOver), go: { tab: "tasks" } });
+  if (tkCheck.length && full) taskAlerts.push({ tone: "warn", icon: "tasks", title: `Ждут проверки: ${tkCheck.length}`, sub: names(tkCheck), go: { tab: "tasks" } });
   // просрочка: три последних месяца; «late» (не оплачен) и «part» (оплачен частично) с истёкшим сроком и остатком
   const late = [addM(m, -2), addM(m, -1), m].flatMap((M) => monthRows(d, M, today)).filter((r) => (r.st === "late" || r.st === "part") && r.due < today && r.left > 0);
   if (late.length) alerts.push({ tone: "minus", icon: "pay", title: late.length === 1 ? "Просрочен платёж" : `Просрочено платежей: ${late.length}`,
@@ -191,7 +194,7 @@ export function homeData(d: Data, today: string, extra?: HomeExtra) {
     { id: "sales", line: dayChecks ? `${chk(dayChecks)} ${lbl}` : "продаж " + lbl + " нет", badge: 0 },
     { id: "report", line: missRep ? `лист за ${dShort(missRep)} не внесён` : lastRep ? "последний день — " + dShort(lastRep) : "открыть", badge: missRep ? 1 : 0 },
     { id: "pay", line: unpaid.length ? `неоплачено ${unpaid.length} · ${fmtM(unpaid.reduce((a, r) => a + (r.left || r.am.a), 0))}` : "всё оплачено", badge: late.length },
-    ...(extra?.tasks ? [{ id: "tasks", line: `открыто ${tkOpen.length} · новых ${tkOpen.filter((t) => t.status === "new").length}`, badge: full ? tkNew.length : 0 }] : []),
+    ...(extra?.tasks ? [{ id: "tasks", line: `открыто ${tkOpen.length} · ` + (full && tkCheck.length ? `ждут проверки ${tkCheck.length}` : `новых ${tkOpen.filter((t) => t.status === "new").length}`), badge: full ? tkNew.length + tkCheck.length : 0 }] : []),
     { id: "analytics", line: fmtM(mRev) + " за месяц", badge: 0 },
     { id: "plan", line: pt ? pctF(mRev / pt) + " плана" : "план не задан", badge: 0 },
     { id: "lens", line: lensM.length ? fmtM(sum(lensM)) + " за месяц" : "открыть", badge: 0 },

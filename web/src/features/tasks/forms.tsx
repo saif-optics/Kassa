@@ -1,4 +1,6 @@
-// Формы «Задание» и «Событие» (лист справа, на телефоне — снизу): название, описание, срок или дата, «Кому видно». Проверка полей — zod.
+// Формы «Задание» и «Событие» (лист справа, на телефоне — снизу): название, описание, срок или дата, кому. Проверка полей — zod.
+// Задание (с 08.12.2026): срок и ответственный обязательны; «Точка» — человек этой точки (форма помнит последнего по точке),
+// «Человек», «Каждой точке» — по заданию на каждую точку со своим ответственным (одним вызовом tasks_create_batch). «Все» — только у событий.
 import { useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,8 +17,10 @@ import { Segments } from "@/components/Segments";
 import { useIsPhone } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
 import type { UserRow } from "@/features/users/logic";
-import { userHint, userName } from "./common";
-import { KINDS, MAXLEN, PRI, SCOPE_NAME, TASK_POINTS, errMsg, type NewEvent, type NewTask, type Priority, type Scope } from "./logic";
+import { Checkbox } from "@/components/ui/checkbox";
+import { pointPeople, taskPeople, userHint, userName } from "./common";
+import { lc } from "./calendar";
+import { KINDS, MAXLEN, PRI, SCOPE_NAME, TASK_POINTS, errMsg, type NewBatch, type NewEvent, type NewTask, type Priority, type Scope } from "./logic";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/, TIME = /^\d{2}:\d{2}$/;
 const date = z.string().refine((v) => !v || DATE.test(v), "Неверная дата");
@@ -31,10 +35,27 @@ const scopeRule = (v: Sc, ctx: z.RefinementCtx) => {
   if (v.scope === "point" && !v.point) ctx.addIssue({ code: "custom", path: ["point"], message: "Выберите точку" });
   if (v.scope === "person" && !v.person) ctx.addIssue({ code: "custom", path: ["person"], message: "Выберите человека" });
 };
-const taskSchema = z.object({ ...base, priority: z.enum(["low", "normal", "high"]), due: date, time }).superRefine((v, ctx) => {
-  scopeRule(v, ctx);
-  if (v.time && !v.due) ctx.addIssue({ code: "custom", path: ["time"], message: "Время нужно со сроком — укажите дату" });
+type Who = "point" | "person" | "each";
+const WHO_NAME: Record<Who, string> = { point: "Точка", person: "Человек", each: "Каждой точке" };
+const taskSchema = z.object({
+  title: base.title, body: base.body, priority: z.enum(["low", "normal", "high"]), due: z.string().regex(DATE, "Укажите срок"), time,
+  scope: z.enum(["point", "person", "each"]), point: z.string(), person: z.string(),
+  each: z.record(z.string(), z.object({ person: z.string(), skip: z.boolean() })),
+}).superRefine((v, ctx) => {
+  if (v.scope === "point" && !v.point) ctx.addIssue({ code: "custom", path: ["point"], message: "Выберите точку" });
+  if (v.scope !== "each" && !v.person) ctx.addIssue({ code: "custom", path: ["person"], message: "Укажите ответственного" });
+  if (v.scope === "each") {
+    const on = TASK_POINTS.filter((p) => !v.each[p]?.skip);
+    if (!on.length) ctx.addIssue({ code: "custom", path: ["each"], message: "Выберите хотя бы одну точку" });
+    else if (on.some((p) => !v.each[p]?.person)) ctx.addIssue({ code: "custom", path: ["each"], message: "У каждой точки — ответственный, или отметьте «пропустить»" });
+  }
 });
+// последний выбранный ответственный по точке — подставляется в следующий раз
+const LAST = (p: string) => "kassa-web.tasks.lastAssignee." + p;
+const readLast = (p: string) => { try { return localStorage.getItem(LAST(p)) || ""; } catch { return ""; } };
+const saveLast = (p: string, email: string) => { try { if (email) localStorage.setItem(LAST(p), email); } catch { /* нет хранилища */ } };
+/** кого подставить: последнего выбранного (если он ещё в точке), иначе единственного человека точки */
+const defPerson = (users: UserRow[], p: string) => { const ppl = pointPeople(users, p), last = readLast(p); return ppl.some((u) => lc(u.email) === last) ? last : ppl.length === 1 ? lc(ppl[0].email) : ""; };
 const eventSchema = z.object({ ...base, kind: z.string(), date: z.string().regex(DATE, "Укажите дату"), allDay: z.boolean(), startTime: time, endDate: date, endTime: time }).superRefine((v, ctx) => {
   scopeRule(v, ctx);
   if (v.endDate && v.endDate < v.date) ctx.addIssue({ code: "custom", path: ["endDate"], message: "Конец раньше начала" });
@@ -88,6 +109,51 @@ function Whom({ f, users, errors }: { f: ReturnType<typeof useForm<any>>; users:
   );
 }
 
+/** кому задание: точке (ответственный — из людей точки), человеку или каждой точке (таблица «точка → человек») */
+function TaskWhom({ f, users, errors }: { f: ReturnType<typeof useForm<TF>>; users: UserRow[]; errors: ReturnType<typeof useForm<TF>>["formState"]["errors"] }) {
+  const scope = f.watch("scope") as Who, point = f.watch("point"), each = f.watch("each");
+  const opt = { shouldValidate: f.formState.isSubmitted, shouldDirty: true };
+  const ppl = pointPeople(users, point), all = taskPeople(users);
+  const setScope = (k: Who) => {
+    f.setValue("scope", k, opt);
+    if (k === "point") f.setValue("person", defPerson(users, point), opt);
+    if (k === "person") f.setValue("person", "", opt);
+  };
+  const setPoint = (p: string) => { f.setValue("point", p, opt); f.setValue("person", defPerson(users, p), opt); };
+  const setEach = (p: string, patch: Partial<{ person: string; skip: boolean }>) => f.setValue("each", { ...each, [p]: { ...each[p], ...patch } }, opt);
+  return (
+    <>
+      <Field label="Кому">
+        <Segments size="sm" aria-label="Кому" value={scope} onChange={(k) => setScope(k as Who)} items={(Object.keys(WHO_NAME) as Who[]).map((k) => ({ key: k, label: WHO_NAME[k] }))} />
+        <p className="text-[12px] text-muted-foreground">{scope === "point" ? "Видят все на точке, отвечает один человек." : scope === "person" ? "Видит только этот человек и админы." : "По заданию на каждую точку, у каждой — свой ответственный."}</p>
+      </Field>
+      {scope === "point" && <Pick label="Точка" value={point} onChange={setPoint} placeholder="Выберите точку" items={TASK_POINTS.map((p) => ({ key: p, label: p }))} error={errors.point?.message} />}
+      {scope === "point" && <Pick label="Ответственный" value={f.watch("person")} onChange={(v) => f.setValue("person", v, opt)} placeholder={ppl.length ? "Выберите человека точки" : users.length ? "В точке нет людей с доступом к заданиям" : "Список людей недоступен"}
+        items={ppl.map((u) => ({ key: lc(u.email), label: userName(u), hint: u.position || undefined }))} error={errors.person?.message} />}
+      {scope === "person" && <Pick label="Ответственный" value={f.watch("person")} onChange={(v) => f.setValue("person", v, opt)} placeholder={all.length ? "Выберите человека" : "Список людей недоступен"}
+        items={all.map((u) => ({ key: lc(u.email), label: userName(u), hint: userHint(u) }))} error={errors.person?.message} />}
+      {scope === "each" && (
+        <Field label="Точка → ответственный" error={(errors.each as { message?: string } | undefined)?.message}>
+          <div className="flex flex-col gap-2">
+            {TASK_POINTS.map((p) => {
+              const pp = pointPeople(users, p), row = each[p] || { person: "", skip: true };
+              return (
+                <div key={p} className={cn("grid min-w-0 grid-cols-[minmax(0,88px)_minmax(0,1fr)_auto] items-center gap-2", row.skip && "opacity-60")}>
+                  <b className="truncate text-[13.5px]">{p}</b>
+                  <Select value={row.person || undefined} onValueChange={(v) => setEach(p, { person: v, skip: false })} disabled={row.skip || !pp.length}>
+                    <SelectTrigger aria-label={`Ответственный · ${p}`} className="h-10 w-full min-w-0 rounded-lg"><SelectValue placeholder={pp.length ? "Человек" : "нет людей"} /></SelectTrigger>
+                    <SelectContent>{pp.map((u) => <SelectItem key={u.email} value={lc(u.email)}>{userName(u)}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <label className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground"><Checkbox checked={row.skip} onCheckedChange={(c) => setEach(p, { skip: c === true })} aria-label={`Пропустить ${p}`} />пропустить</label>
+                </div>);
+            })}
+          </div>
+        </Field>
+      )}
+    </>
+  );
+}
+
 const Actions = ({ busy, ok, onClose }: { busy: boolean; ok: string; onClose: () => void }) => (
   <div className="flex gap-2 pt-1">
     <Button type="submit" disabled={busy} className="h-10 flex-1 rounded-full">{ok}</Button>
@@ -98,16 +164,33 @@ const Actions = ({ busy, ok, onClose }: { busy: boolean; ok: string; onClose: ()
 export interface FormEnv { users: UserRow[]; point: string }
 
 /** новое задание (админ) */
-export function TaskSheet({ open, onClose, day, env, onSave }: { open: boolean; onClose: () => void; day: string; env: FormEnv; onSave: (v: NewTask) => Promise<void> }) {
-  return <Shell open={open} onClose={onClose} title="Новое задание" hint="Срок, важность и кому видно">{open && <TaskForm key={day} day={day} env={env} onSave={onSave} onClose={onClose} />}</Shell>;
+export function TaskSheet({ open, onClose, day, env, onSave, onBatch }: { open: boolean; onClose: () => void; day: string; env: FormEnv; onSave: (v: NewTask) => Promise<void>; onBatch: (v: NewBatch) => Promise<void> }) {
+  return <Shell open={open} onClose={onClose} title="Новое задание" hint="Срок и ответственный обязательны">{open && <TaskForm key={day} day={day} env={env} onSave={onSave} onBatch={onBatch} onClose={onClose} />}</Shell>;
 }
 type TF = z.infer<typeof taskSchema>;
-function TaskForm({ day, env, onSave, onClose }: { day: string; env: FormEnv; onSave: (v: NewTask) => Promise<void>; onClose: () => void }) {
-  const f = useForm<TF>({ resolver: zodResolver(taskSchema), defaultValues: { title: "", body: "", priority: "normal", due: day, time: "", scope: "point", point: env.point || TASK_POINTS[0], person: "" } });
+function TaskForm({ day, env, onSave, onBatch, onClose }: { day: string; env: FormEnv; onSave: (v: NewTask) => Promise<void>; onBatch: (v: NewBatch) => Promise<void>; onClose: () => void }) {
+  const p0 = env.point && TASK_POINTS.includes(env.point) ? env.point : TASK_POINTS[0];
+  const each0 = Object.fromEntries(TASK_POINTS.map((p) => { const d = defPerson(env.users, p); return [p, { person: d, skip: !pointPeople(env.users, p).length }]; }));
+  const f = useForm<TF>({ resolver: zodResolver(taskSchema), defaultValues: { title: "", body: "", priority: "normal", due: day, time: "", scope: "point", point: p0, person: defPerson(env.users, p0), each: each0 } });
   const [busy, setBusy] = useState(false), { errors } = f.formState, v = f.watch();
+  const name = (em: string) => userName(env.users.find((u) => lc(u.email) === lc(em)));
   const submit = f.handleSubmit(async (x) => {
+    if (busy) return;
     setBusy(true);
-    try { await onSave({ ...x, title: x.title.trim(), body: x.body.trim(), personLabel: userName(env.users.find((u) => u.email.toLowerCase() === x.person)) }); toast.success("Задание создано"); onClose(); } catch (e) { toast.error(errMsg(e)); }
+    try {
+      const common = { title: x.title.trim(), body: x.body.trim(), priority: x.priority, due: x.due, time: x.time };
+      if (x.scope === "each") {
+        const items = TASK_POINTS.filter((p) => !x.each[p]?.skip).map((p) => ({ point: p, person: x.each[p].person, personLabel: name(x.each[p].person) }));
+        await onBatch({ ...common, items });
+        items.forEach((it) => saveLast(it.point, lc(it.person)));
+        toast.success(`Создано заданий: ${items.length}`);
+      } else {
+        await onSave({ ...common, scope: x.scope, point: x.point, person: x.person, personLabel: name(x.person) });
+        if (x.scope === "point") saveLast(x.point, lc(x.person));
+        toast.success("Задание создано");
+      }
+      onClose();
+    } catch (e) { toast.error(errMsg(e)); }
     setBusy(false);
   });
   return (
@@ -118,11 +201,11 @@ function TaskForm({ day, env, onSave, onClose }: { day: string; env: FormEnv; on
         <Controller control={f.control} name="priority" render={({ field }) => <Segments size="sm" aria-label="Важность" value={field.value} onChange={(k) => field.onChange(k as Priority)} items={(Object.keys(PRI) as Priority[]).map((k) => ({ key: k, label: PRI[k] }))} />} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Срок" error={errors.due?.message}><Input type="date" {...f.register("due")} aria-invalid={!!errors.due} className="h-10" /></Field>
+        <Field label="Срок" error={errors.due?.message}><Input type="date" {...f.register("due")} required aria-invalid={!!errors.due} className="h-10" /></Field>
         <Field label="Время (необязательно)" error={errors.time?.message}><Input type="time" {...f.register("time")} aria-invalid={!!errors.time} className="h-10" /></Field>
       </div>
-      <Whom f={f as never} users={env.users} errors={errors as never} />
-      <Actions busy={busy} ok="Создать" onClose={onClose} />
+      <TaskWhom f={f} users={env.users} errors={errors} />
+      <Actions busy={busy} ok={busy ? "Создаём…" : v.scope === "each" ? `Создать (${TASK_POINTS.filter((p) => !v.each[p]?.skip).length})` : "Создать"} onClose={onClose} />
     </form>
   );
 }

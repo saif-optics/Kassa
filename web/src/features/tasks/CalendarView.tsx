@@ -16,7 +16,7 @@ export interface CalP {
   onToggle: (t: Task) => void; onOpen: (it: CalItem) => void; onAdd: (day: string) => void; onAllEvents: () => void; point: string;
 }
 
-const LEGEND: [Tone, string][] = [["coral", "важно / просрочено"], ["brand", "обычно"], ["muted", "низко"], ["violet", "событие"], ["green", "выполнено"]];
+const LEGEND: [Tone, string][] = [["coral", "важно / просрочено"], ["brand", "обычно"], ["muted", "низко"], ["violet", "событие"], ["amber", "ждёт проверки"], ["green", "принято"]];
 
 const dayTitle = (sel: string, today: string) => (sel === today ? `Сегодня, ${ddmm(sel)}` : `${WD_FULL[dow(sel)]}, ${ddmm(sel)}`);
 const dayNote = (items: CalItem[]) => {

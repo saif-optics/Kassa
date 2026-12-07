@@ -53,7 +53,8 @@ function HomeFull({ d }: { d: Data }) {
   const tq = useTasks(a); // нет данных заданий (нет права или ошибка) — Главная просто без них
   const h = useMemo(() => homeData(d, today, { tasks: tq.data?.tasks, comments: tq.data?.comments, access: a }), [d, today, tq.data, a]);
   // «Задания на сегодня» (просроченные и ближайшие) и «Платежи на неделю» (просрочено и до 7 дней) — из тех же данных, что в разделах
-  const todo = useMemo(() => (tq.data?.tasks || []).filter((t) => t.status !== "done").sort((x, y) => (x.due || "9").localeCompare(y.due || "9")).slice(0, 3), [tq.data]);
+  const tkCount = useMemo(() => { const l = tq.data?.tasks || []; return { check: l.filter((t) => t.status === "done").length, urgent: l.filter((t) => t.source === "seller" && t.urgent && t.status !== "done" && t.status !== "closed").length }; }, [tq.data]);
+  const todo = useMemo(() => (tq.data?.tasks || []).filter((t) => t.status !== "done" && t.status !== "closed").sort((x, y) => (x.due || "9").localeCompare(y.due || "9")).slice(0, 3), [tq.data]);
   const week = useMemo(() => {
     const m = today.slice(0, 7), end = addD(today, 7);
     const rows = [addM(m, -2), addM(m, -1), m, addM(m, 1)].flatMap((M) => monthRows(d, M, today))
@@ -146,8 +147,10 @@ function HomeFull({ d }: { d: Data }) {
                 </button>); })}
             </div>
             {adm && <div className="hidden shrink-0 flex-col gap-1 @min-[1024px]/main:flex">
-              <header className="flex items-baseline justify-between gap-3"><h3 className="text-base font-bold">Задания на сегодня</h3>
-                <button type="button" onClick={GO("tasks")} className="text-[13px] font-semibold text-primary hover:underline">Все задания</button></header>
+              <header className="flex items-baseline justify-between gap-3"><h3 className="min-w-0 truncate text-base font-bold">Задания на сегодня</h3>
+                {/* ждут проверки и срочные проблемы — всегда на виду, даже если «Требует внимания» показывает только деньги */}
+                <span className="flex min-w-0 flex-1 justify-end gap-1.5">{tkCount.check > 0 && <Chip tone="warn">проверка {tkCount.check}</Chip>}{tkCount.urgent > 0 && <Chip tone="minus">срочно {tkCount.urgent}</Chip>}</span>
+                <button type="button" onClick={GO("tasks")} className="shrink-0 text-[13px] font-semibold text-primary hover:underline">Все задания</button></header>
               <Rows cols="1fr 110px" phone="1fr auto">
                 {todo.length === 0 ? <Row className="min-h-10"><RowName title="Открытых заданий нет" sub="новых 0 · в работе 0" /><Chip tone="plus" className="justify-self-end">чисто</Chip></Row>
                   : todo.slice(0, nTodo).map((x) => { const over = !!x.due && x.due.slice(0, 10) < today;

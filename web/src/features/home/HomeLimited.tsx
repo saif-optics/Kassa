@@ -1,5 +1,6 @@
 // «Главная» для кассира, продавца и маркетолога: состав блоков по правам, раскладка без дыр (lib/pack.tsx) на 12, 6 и 2 колонках.
-// Макет: hero | столбик месяц + «нужно в день» | требует внимания | столбик «план точки» + «моя точка»; ниже неделя и последние продажи; внизу разделы.
+// Макет: hero | столбик месяц + «нужно в день» | требует внимания | столбик «план точки» + «моя точка»; ниже «Мои задания» во всю ширину,
+// неделя и последние продажи; внизу разделы.
 // С точками просмотра — переключатель точек: цифры по выбранной точке; «Все точки» — только выручка и продажи сводно;
 // запись (кнопки «Продажа»/«Расход»), долги и расход дня — только на основной точке.
 import { useMemo, type ReactNode } from "react";
@@ -16,7 +17,7 @@ import { ALL, sliceData, usePointSel } from "@/lib/points";
 import { PointSwitch } from "@/components/PointSwitch";
 import { Pack, useMode, type Group, type Mode } from "@/lib/pack";
 import { cn } from "@/lib/utils";
-import { useTasks } from "../tasks/logic";
+import { myStats, useTasks } from "../tasks/logic";
 import { todayTash } from "../kassa/logic";
 import { MiniRing } from "../plan/parts";
 import { pointColor } from "../plan/Points";
@@ -36,14 +37,15 @@ const col = (w: number, ...ids: string[]) => ({ w, ids });
 const LAYOUT: Record<Mode, Group[]> = (() => {
   const wide: Group[] = [
     { h: 2, cols: [col(4, "hero"), col(2, "month", "need"), col(4, "attn"), col(2, "planPt", "mine")] },
+    { h: 1, cols: [col(12, "myt")] },
     { h: 2, cols: [col(6, "week"), col(6, "last")] },
     { h: 1, cols: [col(12, "sec")] },
   ];
   return {
     "12w": wide, "12": wide,
-    "6": [{ h: 2, cols: [col(6, "hero")] }, { h: 2, cols: [col(3, "month", "need"), col(3, "planPt", "mine")] }, { h: 2, cols: [col(6, "attn")] },
+    "6": [{ h: 2, cols: [col(6, "hero")] }, { h: 2, cols: [col(3, "month", "need"), col(3, "planPt", "mine")] }, { h: 2, cols: [col(6, "attn")] }, { h: 1, cols: [col(6, "myt")] },
       { h: 2, cols: [col(6, "week")] }, { h: 3, cols: [col(6, "last")] }, { h: 1, cols: [col(6, "sec")] }],
-    "2": [{ h: 2, cols: [col(2, "hero")] }, { h: 1, cols: [col(1, "month"), col(1, "need")] }, { h: 2, cols: [col(2, "attn")] }, { h: 1, cols: [col(1, "planPt"), col(1, "mine")] },
+    "2": [{ h: 2, cols: [col(2, "hero")] }, { h: 1, cols: [col(1, "month"), col(1, "need")] }, { h: 2, cols: [col(2, "attn")] }, { h: 1, cols: [col(2, "myt")] }, { h: 1, cols: [col(1, "planPt"), col(1, "mine")] },
       { h: 2, cols: [col(2, "week")] }, { h: 3, cols: [col(2, "last")] }, { h: 1, cols: [col(2, "sec")] }],
   };
 })();
@@ -115,6 +117,18 @@ export function HomeLimited({ d }: { d: Data }) {
       <TileLabel>{ps.multi ? pt : "Моя точка"} · {h.lbl}</TileLabel>
       <TileBody><TileValue>{chk(t.today.checks)}</TileValue>
         <TileSub><span>{t.today.checks ? `средний ${fmt(avg)}` : "чеков пока нет"}</span></TileSub></TileBody>
+    </Tile>;
+  }
+  // «Мои задания»: где я ответственный — сегодня, просрочено, в работе, на проверке; нажатие — раздел «Задания»
+  if (canPerm(a, "tasks") && canTab(a, "tasks")) {
+    const ms = myStats(tq.data?.tasks || [], today);
+    const cell = (n: number, l: string, tone?: string) => (
+      <div className="min-w-0"><b className={cn("num block text-[26px] leading-none font-extrabold @min-[640px]/main:text-[30px]", n > 0 && tone)}>{n}</b><span className="mt-1 block truncate text-[13px] text-muted-foreground">{l}</span></div>);
+    nodes.myt = <Tile i={nx()} to={{ tab: "tasks" }} label="мои задания" icon={ListChecks} tone={ms.over ? "minus" : "brand"} warn={ms.over > 0}>
+      <TileLabel>Мои задания{ms.open || ms.check ? "" : " · пока нет"}</TileLabel>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2 pr-12 @min-[640px]/main:grid-cols-4">
+        {cell(ms.today, "срок сегодня", "text-warn")}{cell(ms.over, "просрочено", "text-minus")}{cell(ms.work, "в работе")}{cell(ms.check, "на проверке")}
+      </div>
     </Tile>;
   }
   if (showAttn) nodes.attn = (
