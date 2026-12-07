@@ -19,6 +19,8 @@ import { PayStrip } from "./Strip";
 import { ByCat, Debts, Soon, Source } from "./Side";
 import { Money } from "./Money";
 import { Settings } from "./Settings";
+/** плитка «Долги и деньги» спрятана по слову владельца 07.12.2026 («пока что убери»); вернуть — поставить true */
+const SHOW_MONEY = false;
 import { Editor } from "./Editor";
 import { Salary } from "./Salary";
 import { PayCalendar } from "./PayCalendar";
@@ -158,10 +160,10 @@ export function PayPage({ d }: { d: Data }) {
             <PayCalendar d={d} M={M} T={T} rows={rows} fc={fc} sel={selDay} setSel={setSel} onPlan={planOn} onOpen={onOpen} />
           </Puzzle>
         </motion.div>
-        {/* «Долги и деньги» и зарплаты — отдельным блоком: высота по содержимому, растёт вниз (все кредиторы видны без прокрутки) */}
+        {/* зарплаты (и спрятанная плитка «Долги и деньги») — отдельным блоком: высота по содержимому, растёт вниз */}
         <motion.div {...fade} className="mt-3.5">
           <Puzzle flow className="auto-rows-auto!">
-            <Money d={d} T={T} start={start} />
+            {SHOW_MONEY && <Money d={d} T={T} start={start} />}
             <Salary d={d} M={M} rows={salRows} T={T} mi={mi} open={sOpen} setOpen={setSOpen} onAdj={onAdj} onEdit={setEdit} onToggle={onToggle} onPlan={onPlan} onPaid={onPaid} onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} />
           </Puzzle>
         </motion.div>

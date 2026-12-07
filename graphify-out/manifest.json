@@ -474,9 +474,9 @@
     "semantic_hash": ""
   },
   "web/src/features/pay/PayPage.tsx": {
-    "mtime": 1796641509.7490163,
-    "seen": 1796641578.7690547,
-    "ast_hash": "082e7bc92f58d394480f42c185dc3dd6",
+    "mtime": 1796654529.8788345,
+    "seen": 1796654628.5903203,
+    "ast_hash": "5d4e4d580b5747ac2ee1e40889a73104",
     "semantic_hash": ""
   },
   "web/src/features/pay/Settings.tsx": {
