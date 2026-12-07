@@ -59,7 +59,10 @@ function Row({ s, payW, editingId, onEdit, onDelete, canEdit }: { payW: string; 
   );
 }
 
-function Col({ col, points, editingId, onEdit, onDelete, canEdit }: { canEdit: (s: SaleX) => boolean; col: J["cols"][number]; points: string[]; editingId: string | null; onEdit: (s: SaleX) => void; onDelete: (id: string) => void }) {
+/** что из денег точки показывать в строке журнала: Б/Ч → в кассу (cash) и расходы дня (exp); без money — всё */
+export type JournalMoney = (pt: string) => { cash: boolean; exp: boolean };
+function Col({ col, points, editingId, onEdit, onDelete, canEdit, money }: { canEdit: (s: SaleX) => boolean; col: J["cols"][number]; points: string[]; editingId: string | null; onEdit: (s: SaleX) => void; onDelete: (id: string) => void; money?: JournalMoney }) {
+  const mo = money ? money(col.pt) : { cash: true, exp: true };
   const pg = usePager(col.groups.length), color = pointColor(col.pt, points), cash = (col.pay["Наличные"] || 0) - col.ex;
   const sumOf = (g: { items: SaleX[] }) => g.items.reduce((x, s) => x + (+s.sum || 0), 0);
   // зона значков оплаты — по самому широкому набору значков внутри этого чека
@@ -76,8 +79,8 @@ function Col({ col, points, editingId, onEdit, onDelete, canEdit }: { canEdit: (
         <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[12.5px]">
           {PAYS.filter((p) => col.pay[p]).map((p) => <span key={p} className="flex gap-1.5"><span className="text-muted-foreground">{PAYSHORT[p] || p}</span><span className="num">{fmt(col.pay[p])}</span></span>)}
           {!Object.keys(col.pay).length && <span className="text-muted-foreground">продаж нет</span>}
-          {col.ex ? <span className="flex gap-1.5"><span className="text-muted-foreground">Расходы дня</span><span className="num text-minus">−{fmt(col.ex)}</span></span> : null}
-          {(col.ex || col.pay["Наличные"]) ? <span className="flex gap-1.5"><span className="text-muted-foreground">Б/Ч {col.kassa ? "→ в кассу" : "· на точке"}</span><b className="num">{fmt(cash)}</b></span> : null}
+          {mo.exp && col.ex ? <span className="flex gap-1.5"><span className="text-muted-foreground">Расходы дня</span><span className="num text-minus">−{fmt(col.ex)}</span></span> : null}
+          {mo.cash && (col.ex || col.pay["Наличные"]) ? <span className="flex gap-1.5"><span className="text-muted-foreground">Б/Ч {col.kassa ? "→ в кассу" : "· на точке"}</span><b className="num">{fmt(cash)}</b></span> : null}
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-2 p-2.5">
@@ -100,7 +103,7 @@ function Col({ col, points, editingId, onEdit, onDelete, canEdit }: { canEdit: (
   );
 }
 
-export function Journal({ c, F, list, jDay, setJDay, editingId, onEdit, onDelete, onCsv, onXlsx, msg, canEdit = () => true, i = 0 }: { i?: number; canEdit?: (s: SaleX) => boolean;
+export function Journal({ c, F, list, jDay, setJDay, editingId, onEdit, onDelete, onCsv, onXlsx, msg, canEdit = () => true, money, i = 0 }: { i?: number; canEdit?: (s: SaleX) => boolean; money?: JournalMoney;
   c: Ctx; F: Filter; list: SaleX[]; jDay: string; setJDay: (d: string) => void; editingId: string | null; onEdit: (s: SaleX) => void; onDelete: (id: string) => void;
   onCsv: () => void; onXlsx: () => void; msg: { t: string; bad?: boolean } | null;
 }) {
@@ -117,7 +120,7 @@ export function Journal({ c, F, list, jDay, setJDay, editingId, onEdit, onDelete
         <span className="text-[13px] text-muted-foreground">{WD[wdIdx(J.day)]} · {n} {plural(n, "позиция", "позиции", "позиций")} · {fmt(J.tot)} сум</span>
       </div>
       {n ? <div className="flex flex-col gap-3">
-        {J.cols.map((col) => <Col key={col.pt} col={col} canEdit={canEdit} points={c.settings.points} editingId={editingId} onEdit={onEdit} onDelete={onDelete} />)}</div>
+        {J.cols.map((col) => <Col key={col.pt} col={col} canEdit={canEdit} money={money} points={c.settings.points} editingId={editingId} onEdit={onEdit} onDelete={onDelete} />)}</div>
         : <p className="py-6 text-center text-[13px] text-muted-foreground">В этот день продаж нет. Выберите другой день.</p>}
     </Card>
   );

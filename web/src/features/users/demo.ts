@@ -12,5 +12,6 @@ export const demoRows = (): UserRow[] => [
   { email: "lola@example.invalid", role: "cashier", point: "Яшнабад", label: "Лола Алиева", phone: "+998 90 000 00 04", position: "Кассир", note: null, perms: null, active: true, last_sign_in_at: ago(2) },
   { email: "kamila@example.invalid", role: "seller", point: "Яшнабад", label: "Камила Назарова", phone: "+998 90 000 00 05", position: "Продавец", note: null, perms: null, active: true, last_sign_in_at: ago(24 * 3) },
   { email: "behzod@example.invalid", role: "seller", point: "Сергели", label: "Бехзод Мирзаев", phone: "+998 90 000 00 06", position: "Продавец", note: null, perms: null, active: true, last_sign_in_at: ago(24 * 2) },
+  { email: "marketing@example.invalid", role: "marketer", point: "C1", label: "Маркетолог сети", phone: null, position: "Маркетолог", note: null, perms: null, active: true, last_sign_in_at: ago(5), view_points: ["Премиум", "Яшнабад"] },
   { email: "kamila@example.invalid", role: "marketer", point: "C1", label: "Камила Рахимова", phone: null, position: "Маркетолог", note: "в отпуске", perms: null, active: false, last_sign_in_at: ago(24 * 11) },
 ];

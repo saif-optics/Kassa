@@ -9,13 +9,17 @@ const KEY = "sb_publishable_-ceoJkpmAZ7Y8osbPHaOlg_3nqUsdB7"; // публичн�
 export type Row = { col: string; id: string; data: Record<string, unknown> };
 export const isDemo = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
 
-// демо с ограниченной ролью: ?demo&role=seller&point=C1 (без role — владелец)
+// демо с ограниченной ролью: ?demo&role=seller&point=C1 (без role — владелец); точки просмотра — &view=Премиум,Яшнабад
 const qs = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
 export const demoRole = isDemo ? qs?.get("role") || null : null;
 export const demoPoint = isDemo ? qs?.get("point") || null : null;
+export const demoView = isDemo ? (qs?.get("view") || "").split(",").map((x) => x.trim()).filter(Boolean) : [];
 // ограниченная роль (не владелец и не админ): документы читаем одним вызовом role_docs_all, realtime не подписываем
 let limited = false;
-export const setLimited = (v: boolean) => { limited = v; };
+/** кто вошёл (для демо ограниченной роли: точка, точки просмотра и права — как их видит сервер в role_docs) */
+type LimWho = { point: string | null; view: string[]; perms: Record<string, boolean> };
+let limWho: LimWho = { point: null, view: [], perms: {} };
+export const setLimited = (v: boolean, who?: LimWho) => { limited = v; if (who) limWho = who; };
 
 let sb: SupabaseClient | null = null;
 const AUTH_KEY = "kassa-web-auth";
@@ -36,7 +40,7 @@ export const client = () => (sb ??= (carrySession(), createClient(URL, KEY, { au
 
 
 async function loadRows(): Promise<Row[]> {
-  if (isDemo) { const all = (await import("./demoAll")).demoAll(); return limited ? limitRows(all, demoPoint) : all; } // только в браузере (Vite)
+  if (isDemo) { const all = (await import("./demoAll")).demoAll(); return limited ? limitRows(all, limWho) : all; } // только в браузере (Vite)
   const c = client(), out: Row[] = [], N = 1000;
   if (limited) { const { data, error } = await c.rpc("role_docs_all"); if (error) throw error; return Array.isArray(data) ? (data as Row[]) : []; }
   for (let from = 0; ; from += N) {
@@ -47,24 +51,37 @@ async function loadRows(): Promise<Row[]> {
   return out;
 }
 
-// что видит ограниченная роль в демо: продажи и расходы дня своей точки, настройки продаж (как role_docs_all)
-function limitRows(rows: Row[], point: string | null): Row[] {
-  return rows.map((r) => {
-    // план для ограниченной роли (как отдаёт сервер): только total и shares, без безубыточности (be) и продавцов;
-    // с точкой — итог своей точки и доля 100%
-    if (r.col === "settings" && r.id === "plan") {
-      const raw = r.data as { off?: number[]; months?: Record<string, { total?: number; shares?: Record<string, number> }> }, months: Record<string, unknown> = {};
-      Object.entries(raw.months || {}).forEach(([m, v]) => {
-        months[m] = point ? { total: Math.round(((+(v.total as number) || 0) * (v.shares?.[point] || 0)) / 100), shares: { [point]: 100 } } : { total: +(v.total as number) || 0, shares: { ...(v.shares || {}) } };
-      });
-      return { ...r, data: { off: raw.off, months } };
-    }
-    return r;
-  }).filter((r) => {
-    if (r.col === "sales") return !point || r.data.point === point;
-    if (r.col === "entries") return r.data.source === "day" && (!point || r.data.branch === point);
-    return r.col === "settings" && (r.id === "sales" || r.id === "sellerTpl" || (r.id === "plan" && !!point));
+/** план точек роли (как role_docs): total = сумма планов точек, доли = план точки / сумма × 100 (каждая точка, и с нулём);
+ *  без безубыточности (be), продавцов и бонусов. Тем же правилом сайт сужает план до выбранных точек (lib/points.ts).
+ *  План точки округляется до сума: доля вида 1/3 даёт total × доля / 100 с хвостом ~1e-8, а для одной точки
+ *  (доля 100) итог тогда ровно равен плану точки у владельца. */
+export function planForPoints(data: Record<string, unknown>, pts: string[]) {
+  const raw = data as { off?: number[]; months?: Record<string, { total?: number; shares?: Record<string, number> }> }, months: Record<string, unknown> = {};
+  Object.entries(raw.months || {}).forEach(([m, v]) => {
+    if (!v || typeof v !== "object") return;
+    const per = pts.map((p) => Math.round(((+(v.total as number) || 0) * (+(v.shares?.[p] as number) || 0)) / 100)), t = per.reduce((a, b) => a + b, 0);
+    months[m] = { total: t, shares: Object.fromEntries(pts.map((p, i) => [p, t ? (per[i] / t) * 100 : 0])) };
   });
+  return raw.off !== undefined ? { off: raw.off, months } : { months };
+}
+
+// что видит ограниченная роль в демо — те же правила, что role_docs на сервере: продажи точек роли без себестоимости и фото
+// (у точек просмотра ещё без автора by), расходы дня точек роли при exp_view (записи Billz bzx_* — только основной точки),
+// шаблоны расхода основной точки, план суммой по точкам роли, настройки продаж без плана
+function limitRows(rows: Row[], who: LimWho): Row[] {
+  const main = who.point, pts = [main, ...who.view].filter((x, i, a): x is string => !!x && a.indexOf(x) === i), on = (k: string) => !!who.perms[k];
+  const strip = (d: Record<string, unknown>, keys: string[]) => { const o = { ...d }; keys.forEach((k) => delete o[k]); return o; };
+  const out: Row[] = [];
+  for (const r of rows) {
+    if (r.col === "settings" && r.id === "sales") out.push({ ...r, data: strip(r.data, ["plan"]) });
+    else if (r.col === "sales" && on("sales_view") && pts.includes(r.data.point as string))
+      out.push({ ...r, data: strip(r.data, r.data.point === main ? ["cost", "costEst", "costSrc", "photo"] : ["cost", "costEst", "costSrc", "photo", "by"]) });
+    else if (r.col === "entries" && on("exp_view") && r.data.type === "exp" && r.data.source === "day" && !(r.id.startsWith("bzx") && r.data.branch !== main) && pts.includes(r.data.branch as string))
+      out.push({ ...r, data: r.data.branch === main ? r.data : strip(r.data, ["by"]) });
+    else if (r.col === "settings" && r.id === "sellerTpl" && on("exp_add") && main) out.push({ ...r, data: { [main]: (r.data as Record<string, unknown>)[main] || [] } });
+    else if (r.col === "settings" && r.id === "plan" && on("plan_view") && pts.length) out.push({ ...r, data: planForPoints(r.data, pts) });
+  }
+  return out;
 }
 
 export function toData(rows: Row[]): Data {

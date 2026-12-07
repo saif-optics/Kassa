@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check, Copy, KeyRound, Minus, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,11 +15,12 @@ import { cn } from "@/lib/utils";
 import { Dot, DotChip, usePointCol } from "./common";
 import { DEF, MIN_PASS, PERMS, ROLES, ROLE_VAR, defPerms, genPass, permsOf, rolesFor, type Perms, type Role, type UserRow } from "./logic";
 
-export type FormVals = { email: string; password: string; role: Role; point: string; label: string; phone: string; position: string; note: string; perms: Perms };
+export type FormVals = { email: string; password: string; role: Role; point: string; label: string; phone: string; position: string; note: string; perms: Perms; view: string[] };
 const ALL = "__all"; // «все точки» в списке (у Radix нельзя пустое значение)
 
-export const emptyForm = (points: string[]): FormVals => ({ email: "", password: genPass(12), role: "seller", point: points[0] || "", label: "", phone: "", position: "", note: "", perms: defPerms("seller") });
-export const formOf = (u: UserRow): FormVals => ({ email: u.email, password: "", role: u.role, point: u.point || "", label: u.label || "", phone: u.phone || "", position: u.position || "", note: u.note || "", perms: permsOf(u) });
+export const emptyForm = (points: string[]): FormVals => ({ email: "", password: genPass(12), role: "seller", point: points[0] || "", label: "", phone: "", position: "", note: "", perms: defPerms("seller"), view: [] });
+/** форма правки; точки просмотра, которых больше нет в настройках (points), отбрасываются */
+export const formOf = (u: UserRow, points?: string[]): FormVals => ({ email: u.email, password: "", role: u.role, point: u.point || "", label: u.label || "", phone: u.phone || "", position: u.position || "", note: u.note || "", perms: permsOf(u), view: u.role === "admin" || u.role === "owner" ? [] : (u.view_points || []).filter((p) => p !== u.point && (!points || points.includes(p))) });
 
 function Field({ label, error, children, className }: { label: string; error?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -47,7 +49,11 @@ export function UserForm({ mode, init, points, me, limited, busy, submitLabel, o
   const ps = v.point && !points.includes(v.point) ? [...points, v.point] : points;
   const roles = limited ? [] : rolesFor(me);
   // при смене роли: точка (админу можно «все») и стартовый набор прав
-  const onRole = (r: Role) => setV((o) => ({ ...o, role: r, point: r === "admin" ? "" : o.point || points[0] || "", perms: r === "admin" ? permsOf({ role: r, perms: null }) : defPerms(r) }));
+  const onRole = (r: Role) => setV((o) => { const point = r === "admin" ? "" : o.point || points[0] || ""; return { ...o, role: r, point, perms: r === "admin" ? permsOf({ role: r, perms: null }) : defPerms(r), view: r === "admin" ? [] : o.view.filter((p) => p !== point) }; });
+  // основная точка не бывает точкой просмотра: при смене точки она уходит из «Также видит»
+  const onPoint = (p: string) => { setV((o) => ({ ...o, point: p, view: o.view.filter((x) => x !== p) })); if (errs.point) setErrs((e) => ({ ...e, point: undefined })); };
+  const others = ps.filter((p) => p !== v.point);
+  const togView = (p: string, on: boolean) => set("view", on ? ps.filter((x) => x === p || v.view.includes(x)) : v.view.filter((x) => x !== p));
   const check = (): Errs => {
     const e: Errs = {};
     if (!limited && !adm && !v.point) e.point = "Выберите точку";
@@ -89,7 +95,7 @@ export function UserForm({ mode, init, points, me, limited, busy, submitLabel, o
           </div>
         </Field>
         <Field label="Точка" error={errs.point}>
-          <Select value={v.point || ALL} onValueChange={(p) => set("point", p === ALL ? "" : p)}>
+          <Select value={v.point || ALL} onValueChange={(p) => onPoint(p === ALL ? "" : p)}>
             <SelectTrigger className="w-full" aria-label="Точка" aria-invalid={!!errs.point}><SelectValue /></SelectTrigger>
             <SelectContent>
               {adm && <SelectItem value={ALL}><Dot color="var(--chart-5)" />Все точки</SelectItem>}
@@ -97,6 +103,15 @@ export function UserForm({ mode, init, points, me, limited, busy, submitLabel, o
             </SelectContent>
           </Select>
         </Field>
+        {!adm && v.point && others.length > 0 && <Field label="Также видит (только просмотр)">
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {others.map((p) => (
+              <label key={p} className="flex cursor-pointer items-center gap-2 text-[13.5px]">
+                <Checkbox checked={v.view.includes(p)} onCheckedChange={(on) => togView(p, !!on)} aria-label={`Также видит: ${p}`} /><Dot color={col(p)} />{p}
+              </label>
+            ))}
+          </div>
+        </Field>}
       </>}
       <div className="grid grid-cols-1 gap-3.5 min-[420px]:grid-cols-2">
         <Field label="Имя"><Input placeholder="Имя Фамилия" value={v.label} onChange={(e) => set("label", e.target.value)} autoComplete="off" /></Field>

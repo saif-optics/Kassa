@@ -53,7 +53,8 @@ export function ExpDayCard({ exp, onAdd, chips = [], onPick, yest, i = 0 }: { ex
 }
 
 /** «Моя точка за период»: выручка, чеки, лучший день, расходы дня за период */
-export function MineCard({ a, list, expSum, title = "Моя точка за период", i = 0 }: { a: Agg; list: SaleX[]; expSum: number; title?: string; i?: number }) {
+/** showExp=false — без строки «Расходы дня» (точки просмотра) */
+export function MineCard({ a, list, expSum, title = "Моя точка за период", showExp = true, i = 0 }: { a: Agg; list: SaleX[]; expSum: number; title?: string; showExp?: boolean; i?: number }) {
   const best = useMemo(() => { const m: Record<string, number> = {}; list.forEach((s) => { m[s.date] = (m[s.date] || 0) + (+s.sum || 0); }); return Object.entries(m).sort((x, y) => y[1] - x[1])[0] || null; }, [list]);
   return (
     <Card title={title} i={i} className="gap-1.5">
@@ -61,7 +62,7 @@ export function MineCard({ a, list, expSum, title = "Моя точка за пе
         <Row className="min-h-10"><RowName title="Выручка" /><RowCell right>{fmt(a.rev)}</RowCell></Row>
         <Row className="min-h-10"><RowName title="Чеков" sub={a.checks ? `средний ${fmt(a.avg)}` : undefined} /><RowCell right>{fmt(a.checks)}</RowCell></Row>
         <Row className="min-h-10"><RowName title="Лучший день" sub={best ? dShort(best[0]) : undefined} /><RowCell right>{best ? fmt(best[1]) : "—"}</RowCell></Row>
-        <Row className="min-h-10"><RowName title="Расходы дня" /><RowCell right>{expSum ? "−" + fmt(expSum) : "—"}</RowCell></Row>
+        {showExp && <Row className="min-h-10"><RowName title="Расходы дня" /><RowCell right>{expSum ? "−" + fmt(expSum) : "—"}</RowCell></Row>}
       </Rows>
     </Card>
   );

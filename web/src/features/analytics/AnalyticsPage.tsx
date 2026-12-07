@@ -11,7 +11,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { Data } from "@/lib/types";
 import { useMutations } from "@/lib/useData";
-import { useAccess } from "@/lib/access";
+import { canPerm, myPoints, useAccess } from "@/lib/access";
+import { sliceData } from "@/lib/points";
 import { fade } from "@/lib/motion";
 import { clearHashParams, useHashParams } from "@/lib/go";
 import { PeriodCtx } from "./link";
@@ -41,20 +42,34 @@ const readHints = () => { try { return localStorage.getItem(OFFKEY) !== "0"; } c
 
 const TABS = [["rev", "Выручка и темп"], ["pts", "Точки"], ["chk", "Чеки"], ["cash", "Касса и оплаты"], ["goods", "Товары"], ["profit", "Прибыль и скидки"]] as const;
 type TabKey = (typeof TABS)[number][0];
+// ограниченной роли без права не показываем: касса и деньги (20–27) — без cash_view, расходы дня (23–25) — без exp_view;
+// прибыль и маржа (36–39, 59) — никогда: себестоимость ограниченным ролям не приходит, цифры были бы ложными
+const NO_CASH = [20, 21, 22, 25, 26, 27], NO_EXP = [23, 24, 25], NO_COST = [36, 37, 38, 39, 59];
 const readTab = (): TabKey => { try { const v = localStorage.getItem(TABKEY); return TABS.some(([k]) => k === v) ? (v as TabKey) : "rev"; } catch { return "rev"; } };
 
 export function AnalyticsPage({ d }: { d: Data }) {
-  const c = useMemo(() => makeCtx(d), [d]);
-  const mu = useMutations();
+  const acc = useAccess();
   const [F, setF] = useFlt();
+  // у роли с точками просмотра выбрана основная точка: данные только её (касса и расходы тогда не смешиваются с чужими)
+  const multi = !acc.isAdmin && acc.viewPoints.length > 0, onMainPt = multi && !!acc.point && F.point === acc.point;
+  // ограниченная роль: в переключателе и по точкам — только её точки (основная и точки просмотра); данные других точек и так не приходят
+  const c = useMemo(() => makeCtx(acc.isAdmin ? d : { ...(onMainPt ? sliceData(d, [acc.point as string]) : d), points: myPoints(acc, d.points) }), [d, acc, onMainPt]);
+  const mu = useMutations();
   const [pgCat, setPgCat] = useState("Оправы");
   const [hintsOn, setHints] = useState(readHints);
   const [pickOpen, setPickOpen] = useState(false);
   const [tab, setTabS] = useState<TabKey>(readTab);
-  const adm = useAccess().isAdmin;
+  const adm = acc.isAdmin;
   const [loc, setLoc] = useState<number[] | null>(null), [own, setOwn] = useState<number[] | null>(readSel);
   const off = loc ?? (adm ? c.analyticsOff : own) ?? [];
-  const sel = useMemo(() => new Set(ALL_IDS.filter((i) => !off.includes(i))), [off]);
+  // касса и расходы — только своей точки: у роли с точками просмотра — когда в переключателе выбрана основная точка
+  const ownPt = !multi || onMainPt;
+  const cashOk = adm || (canPerm(acc, "cash_view") && ownPt), expOk = adm || canPerm(acc, "exp_view");
+  const deny = useMemo(() => new Set(adm ? [] : [...NO_COST, ...(cashOk ? [] : NO_CASH), ...(expOk && ownPt ? [] : NO_EXP)]), [adm, cashOk, expOk, ownPt]);
+  const sel = useMemo(() => new Set(ALL_IDS.filter((i) => !off.includes(i) && !deny.has(i))), [off, deny]);
+  // вкладки: «Касса и оплаты» — при cash_view, «Прибыль и скидки» — при exp_view (у владельца и админа — все)
+  const tabs = TABS.filter(([k]) => (k !== "cash" || cashOk) && (k !== "profit" || expOk));
+  const tabOn = tabs.some(([k]) => k === tab) ? tab : "rev";
   const m = useMemo(() => buildAnalytics(c, F, (id) => sel.has(id), pgCat), [c, F, sel, pgCat]);
 
   // высота ряда пазла от высоты окна: четыре ряда помещаются на экран (150–200 px); при прокрутке не пересчитываем
@@ -76,7 +91,7 @@ export function AnalyticsPage({ d }: { d: Data }) {
   useEffect(() => {
     if (![...hp.keys()].length) return;
     const t = hp.get("tab"), from = hp.get("from") || "", to = hp.get("to") || "", pt = hp.get("point"), ok = (s: string) => /^d{4}-d{2}-d{2}$/.test(s);
-    if (t && TABS.some(([k]) => k === t)) setTab(t);
+    if (t && tabs.some(([k]) => k === t)) setTab(t);
     if (ok(from) && ok(to)) setF({ from, to, preset: "custom" });
     if (pt && c.points.includes(pt)) setF({ point: pt });
     clearHashParams();
@@ -100,7 +115,7 @@ export function AnalyticsPage({ d }: { d: Data }) {
     <>
       {tip("Показатели", <Button variant="secondary" size="icon-lg" className="size-10 rounded-full" aria-label="Показатели" onClick={() => setPickOpen(true)}><SlidersHorizontal /></Button>)}
       {tip(hintsOn ? "Пояснения включены" : "Пояснения выключены", <Button variant="secondary" size="icon-lg" className={"size-10 rounded-full " + (hintsOn ? "bg-primary/15 text-primary" : "")} aria-label="Пояснения" aria-pressed={hintsOn} onClick={() => toggleHints(!hintsOn)}><Info /></Button>)}
-      {tip("Выгрузить Excel", <Button variant="secondary" size="icon-lg" className="size-10 rounded-full" aria-label="Выгрузить Excel" onClick={xlsx}><FileSpreadsheet /></Button>)}
+      {(adm || canPerm(acc, "export")) && tip("Выгрузить Excel", <Button variant="secondary" size="icon-lg" className="size-10 rounded-full" aria-label="Выгрузить Excel" onClick={xlsx}><FileSpreadsheet /></Button>)}
     </>
   );
 
@@ -112,7 +127,7 @@ export function AnalyticsPage({ d }: { d: Data }) {
         <SheetTitle className="text-[17px] font-bold">Показатели</SheetTitle>
         <SheetDescription className="mb-4 text-[13px]">Включено {sel.size} из {ALL_IDS.length}. Выключенный показатель не рисуется; если во вкладке что-то выключено, блоки встают в обычную сетку без соединений.</SheetDescription>
         <div className="flex flex-col gap-5">
-          {METRICS.map(([g, items]) => (
+          {METRICS.map(([g, all]) => [g, all.filter(([id]) => !deny.has(id))] as const).filter(([, items]) => items.length).map(([g, items]) => (
             <div key={g}>
               <div className="mb-2 text-[11px] font-semibold tracking-[.08em] text-muted-foreground uppercase">{g}</div>
               <div className="grid gap-y-2.5">
@@ -146,9 +161,9 @@ export function AnalyticsPage({ d }: { d: Data }) {
           : (
             <>
               <Strip T={T} />
-              <Segments aria-label="Вкладки аналитики" items={TABS.map(([key, label]) => ({ key, label }))} value={tab} onChange={setTab} />
-              <motion.div ref={bodyRef} key={tab} {...fade}>
-                {tab === "rev" ? <TabRevenue T={T} /> : tab === "goods" ? <TabGoods T={T} /> : tab === "pts" ? <TabPoints T={T} /> : tab === "chk" ? <TabChecks T={T} /> : tab === "cash" ? <TabCash T={T} /> : <TabProfit T={T} />}
+              <Segments aria-label="Вкладки аналитики" items={tabs.map(([key, label]) => ({ key, label }))} value={tabOn} onChange={setTab} />
+              <motion.div ref={bodyRef} key={tabOn} {...fade}>
+                {tabOn === "rev" ? <TabRevenue T={T} /> : tabOn === "goods" ? <TabGoods T={T} /> : tabOn === "pts" ? <TabPoints T={T} /> : tabOn === "chk" ? <TabChecks T={T} /> : tabOn === "cash" ? <TabCash T={T} /> : <TabProfit T={T} />}
               </motion.div>
             </>
           )}

@@ -5,14 +5,14 @@ import { demoRows } from "./demo";
 
 export type Role = "owner" | "admin" | "cashier" | "seller" | "marketer";
 export type Perms = Record<string, boolean>;
-// что отдаёт access_list: итоговые права в perms, личные отличия в perms_own, вход — last_sign_in_at
-export type UserRow = { email: string; role: Role; point: string | null; label: string | null; phone: string | null; position: string | null; note: string | null; perms: Perms | null; perms_own?: Perms | null; active: boolean; created_at?: string; last_sign_in_at: string | null };
+// что отдаёт access_list: итоговые права в perms, личные отличия в perms_own, вход — last_sign_in_at, точки просмотра — view_points
+export type UserRow = { email: string; role: Role; point: string | null; label: string | null; phone: string | null; position: string | null; note: string | null; perms: Perms | null; perms_own?: Perms | null; active: boolean; created_at?: string; last_sign_in_at: string | null; view_points?: string[] | null };
 
-export const ROLES: Record<Role, string> = { owner: "Владелец", admin: "Админ", cashier: "Кассир", seller: "Продавец", marketer: "Гость" };
-const ROLE_PL: Record<Role, [string, string, string]> = { owner: ["владелец", "владельца", "владельцев"], admin: ["админ", "админа", "админов"], cashier: ["кассир", "кассира", "кассиров"], seller: ["продавец", "продавца", "продавцов"], marketer: ["гость", "гостя", "гостей"] };
+export const ROLES: Record<Role, string> = { owner: "Владелец", admin: "Админ", cashier: "Кассир", seller: "Продавец", marketer: "Маркетолог" };
+const ROLE_PL: Record<Role, [string, string, string]> = { owner: ["владелец", "владельца", "владельцев"], admin: ["админ", "админа", "админов"], cashier: ["кассир", "кассира", "кассиров"], seller: ["продавец", "продавца", "продавцов"], marketer: ["маркетолог", "маркетолога", "маркетологов"] };
 // цвета статусов — только палитра темы
 export const ROLE_VAR: Record<Role, string> = { owner: "var(--primary)", admin: "var(--chart-2)", cashier: "var(--plus)", seller: "var(--warn)", marketer: "var(--chart-5)" };
-export const ROLE_DESC: Record<Role, string> = { owner: "всё и управление доступами", admin: "всё, кроме владельца и других админов", cashier: "касса и продажи своей точки", seller: "продажи своей точки", marketer: "только то, что включено" };
+export const ROLE_DESC: Record<Role, string> = { owner: "всё и управление доступами", admin: "всё, кроме владельца и других админов", cashier: "касса и продажи своей точки", seller: "продажи своей точки", marketer: "продажи, аналитика, план и задания своих точек" };
 export const ROLE_ORDER: Role[] = ["owner", "admin", "cashier", "seller", "marketer"];
 export const MIN_PASS = 10;
 const NOFN = "Серверная функция не выложена";
@@ -22,7 +22,7 @@ export const PERMS: [string, string][] = [["sales_view", "Видеть прод�
   ["cash_view", "Видеть кассу дня"], ["debts_view", "Видеть долги"], ["att_view", "Журнал прихода"], ["analytics", "Аналитика продаж"], ["export", "Экспорт в Excel"], ["tasks", "Задания своей точки"], ["plan_view", "План своей точки"]];
 const KEYS = PERMS.map((p) => p[0]);
 // стартовый набор по роли (как ROLE_ON в функции); admin и owner — полный доступ
-export const DEF: Record<string, string[]> = { cashier: KEYS.filter((k) => k !== "analytics" && k !== "export"), seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks", "plan_view"], marketer: ["sales_view", "analytics"] };
+export const DEF: Record<string, string[]> = { cashier: KEYS.filter((k) => k !== "analytics" && k !== "export"), seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks", "plan_view"], marketer: ["sales_view", "analytics", "plan_view", "tasks"] };
 export const defPerms = (role: string): Perms => Object.fromEntries(KEYS.map((k) => [k, (DEF[role] || []).includes(k)]));
 export const fullPerms = (): Perms => Object.fromEntries(KEYS.map((k) => [k, true]));
 /** права для формы: у admin/owner все включены, иначе итоговые из списка или набор по роли */
@@ -88,7 +88,7 @@ const demoDo = (action: string, b: Record<string, unknown>): { error?: string } 
   if (action === "create") {
     if (u) return { error: "Такой пользователь уже есть" };
     const role = b.role as Role;
-    rows.push({ email: String(b.email), role, point: (b.point as string) || null, label: (b.label as string) || null, phone: (b.phone as string) || null, position: (b.position as string) || null, note: (b.note as string) || null, perms: role === "admin" ? null : (b.perms as Perms), active: true, last_sign_in_at: null });
+    rows.push({ email: String(b.email), role, point: (b.point as string) || null, label: (b.label as string) || null, phone: (b.phone as string) || null, position: (b.position as string) || null, note: (b.note as string) || null, perms: role === "admin" ? null : (b.perms as Perms), active: true, last_sign_in_at: null, view_points: role === "admin" ? [] : ((b.view_points as string[]) || []) });
   } else if (!u) return { error: "Пользователь не найден" };
   else if (action === "delete") mem = rows.filter((x) => x !== u);
   else if (action === "update") Object.assign(u, Object.fromEntries(Object.entries(b).filter(([k]) => k !== "email" && k !== "action")));

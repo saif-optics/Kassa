@@ -166,7 +166,9 @@ function Shell({ email }: { email: string }) {
         <div className="mb-6 flex min-h-11 items-center gap-2.5">
           <span className="glass flex items-center rounded-full px-4 py-2 sm:hidden"><Brand sub={false} /></span>
           <span className="glass hidden items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] sm:flex"><b>Saif-Optics</b><span className="text-muted-foreground">›</span><span className="text-muted-foreground">{NAV.find((n) => n.id === tab)?.label}</span></span>
-          {role && <span className="glass hidden items-center rounded-full px-3 py-2.5 text-[12.5px] text-muted-foreground md:flex">{role}</span>}
+          {role && <span className="glass hidden items-center rounded-full px-3 py-2.5 text-[12.5px] text-muted-foreground md:flex">{role}
+            {/* точки просмотра — маленькой подписью, только где хватает места */}
+            {access.viewPoints.length > 0 && <span className="ml-1.5 hidden text-[11.5px] lg:inline">+ просмотр: {access.viewPoints.join(", ")}</span>}</span>}
           <div className="ml-auto flex items-center gap-2">
             <Clock />
             <Button variant="secondary" size="icon-lg" className="glass rounded-full" onClick={sz.next} aria-label={"Размер текста: " + SIZE_NAME[sz.size] + ". Нажмите, чтобы сменить"} title={"Размер текста: " + SIZE_NAME[sz.size]}><span className="font-semibold leading-none tracking-tight">А<span className={cn("align-baseline", sz.size === "s" ? "text-[0.7em]" : sz.size === "l" ? "text-[1.2em]" : "text-[0.85em]")}>а</span></span></Button>

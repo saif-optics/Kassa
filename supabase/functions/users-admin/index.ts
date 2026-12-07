@@ -4,6 +4,8 @@
 // Иерархия: owner — всё над всеми, кроме роли/активности/удаления своей записи (имя, телефон, должность, заметку можно);
 // admin — только над cashier/seller/marketer, админов и владельца не создаёт и не трогает; второго owner создать нельзя.
 // Учётные записи — Supabase Auth, роли, точки и права — таблица public.members (perms хранит только переопределения).
+// view_points (с 07.12.2026) — точки только для просмотра у cashier/seller/marketer: из settings/sales.points, без повторов
+// и без основной точки (её убираем сами, в том числе при смене точки); у owner/admin всегда пусто.
 // Ошибки базы (например триггер members_guard) возвращаются текстом как есть.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -16,7 +18,7 @@ const ROLE_ON: Record<string, string[]> = {
   admin: PERM_KEYS,
   cashier: PERM_KEYS.filter((k) => k !== "analytics" && k !== "export"),
   seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks", "plan_view"],
-  marketer: ["sales_view", "analytics"],
+  marketer: ["sales_view", "analytics", "plan_view", "tasks"],
 };
 // В members.perms пишем только отличия от набора роли; у admin права всегда полные
 const permsDiff = (role: string, perms: Record<string, boolean>) => {
@@ -98,15 +100,36 @@ Deno.serve(async (req) => {
       }
       return out;
     };
+    // Список точек из настроек продаж (читаем один раз за запрос)
+    let ptsCache: string[] | null = null;
+    const allPoints = async () => {
+      if (ptsCache) return ptsCache;
+      const { data, error } = await sb.from("docs").select("data").eq("col", "settings").eq("id", "sales").maybeSingle();
+      if (error) throw error;
+      const pts: unknown = data?.data?.points;
+      ptsCache = Array.isArray(pts) ? pts.filter((x): x is string => typeof x === "string") : [];
+      return ptsCache;
+    };
     // Точка из списка настроек; пустая — ошибка
     const checkPoint = async (v: unknown) => {
       const p = String(v ?? "").trim();
       if (!p) return bad("Укажите точку");
-      const { data, error } = await sb.from("docs").select("data").eq("col", "settings").eq("id", "sales").maybeSingle();
-      if (error) throw error;
-      const pts: unknown = data?.data?.points;
-      if (!Array.isArray(pts) || !pts.includes(p)) bad("Такой точки нет");
+      if (!(await allPoints()).includes(p)) bad("Такой точки нет");
       return p;
+    };
+    // Точки просмотра: массив названий из настроек; повторы и основная точка убираются; у owner/admin — пусто.
+    // Точки, которых уже нет в настройках, но которые были у человека раньше (prev), молча отбрасываются — сохранение не падает.
+    const checkViewPoints = async (role: string, point: string | null, v: unknown, prev: string[] = []) => {
+      if (role === "owner" || role === "admin" || v === undefined || v === null) return [] as string[];
+      if (!Array.isArray(v)) return bad("Точки просмотра — список");
+      const pts = await allPoints(), out: string[] = [];
+      for (const x of v) {
+        if (typeof x !== "string") bad("Неверная точка просмотра");
+        const p = (x as string).trim();
+        if (!pts.includes(p)) { if (prev.includes(p)) continue; bad("Такой точки нет: " + p.slice(0, 40)); }
+        if (p !== point && !out.includes(p)) out.push(p);
+      }
+      return out;
     };
     // Для admin точка необязательна: пусто = все точки
     const checkPointFor = async (role: string, v: unknown) => {
@@ -119,9 +142,9 @@ Deno.serve(async (req) => {
       return data.users.find((x) => String(x.email || "").toLowerCase() === email) || null;
     };
     const getMember = async (email: string) => {
-      const { data, error } = await sb.from("members").select("email, role, point, active").eq("email", email).maybeSingle();
+      const { data, error } = await sb.from("members").select("email, role, point, active, view_points").eq("email", email).maybeSingle();
       if (error) throw error;
-      return data as { email: string; role: string; point: string | null; active: boolean } | null;
+      return data as { email: string; role: string; point: string | null; active: boolean; view_points: string[] | null } | null;
     };
 
     if (action === "list") {
@@ -141,10 +164,11 @@ Deno.serve(async (req) => {
       const note = checkText(body.note, 200, "Заметка");
       const perms = permsDiff(role, checkPerms(body.perms));
       const point = await checkPointFor(role, body.point);
+      const view_points = await checkViewPoints(role, point, body.view_points);
       if (await getMember(email)) return fail("Такой пользователь уже есть");
       const { data: cu, error: ce } = await sb.auth.admin.createUser({ email, password, email_confirm: true });
       if (ce || !cu?.user) return fail(ce?.message || "Не удалось создать учётную запись");
-      const { error: ie } = await sb.from("members").insert({ email, role, point, label, phone, position, note, perms, active: true });
+      const { error: ie } = await sb.from("members").insert({ email, role, point, view_points, label, phone, position, note, perms, active: true });
       if (ie) {
         await sb.auth.admin.deleteUser(cu.user.id);
         return fail(ie.message);
@@ -176,6 +200,11 @@ Deno.serve(async (req) => {
       if (body.role !== undefined || body.point !== undefined) {
         const pv = body.point !== undefined ? body.point : cur.point;
         patch.point = await checkPointFor(role, pv);
+      }
+      // точки просмотра: новые из формы или прежние, если сменились роль или точка (основная из списка уходит)
+      if (body.view_points !== undefined || body.role !== undefined || body.point !== undefined) {
+        const np = (patch.point !== undefined ? patch.point : cur.point) as string | null;
+        patch.view_points = await checkViewPoints(role, np, body.view_points !== undefined ? body.view_points : cur.view_points || [], cur.view_points || []);
       }
       if (body.label !== undefined) patch.label = checkText(body.label, 60, "Имя");
       if (body.phone !== undefined) patch.phone = checkText(body.phone, 30, "Телефон");

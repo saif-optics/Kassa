@@ -107,7 +107,7 @@ export function TasksPage(_: { d: Data }) {
     phone ? <Button size="icon-lg" className="size-10 rounded-full" aria-label="Сообщить о проблеме" onClick={() => setProblem((x) => !x)}><TriangleAlert /></Button>
       : <Button size="lg" className="h-10 rounded-full px-4" onClick={() => setProblem((x) => !x)}><TriangleAlert />Сообщить о проблеме</Button>);
 
-  const sub = admin ? "задачи, сроки и события по точкам" : a.point ? `${a.point} · ваши и общие` : "ваши и общие задания";
+  const sub = admin ? "задачи, сроки и события по точкам" : a.point ? `${[a.point, ...a.viewPoints].join(", ")} · ваши и общие` : "ваши и общие задания";
   const mid = <Segments aria-label="Вид" value={view} onChange={setView} className={phone ? "w-full [&>div]:w-full [&_button]:flex-1 [&_button]:justify-center" : undefined}
     items={[{ key: "cal", label: <><CalendarDays className="size-4" />Календарь</> }, { key: "list", label: <><ListChecks className="size-4" />Список</> }]} />;
 

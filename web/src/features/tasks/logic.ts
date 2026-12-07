@@ -3,7 +3,7 @@
 // tasks_visible / cal_events_visible / tasks_comment / tasks_problem. Пока миграция 20261128_15 не применена, раздел работает
 // по старой схеме: задания — «на точку», событий нет. В демо данные берутся из demo.ts (в памяти).
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { canPerm, type Access } from "@/lib/access";
+import { canPerm, myPoints, type Access } from "@/lib/access";
 import { client, isDemo } from "@/lib/source";
 import { gridRange, lc, visibleTo } from "./calendar";
 
@@ -78,7 +78,7 @@ let newRpc: boolean | null = null; // есть ли tasks_visible (null — ещ
 
 async function fetchTasks(a: Access, w: Win): Promise<TasksData> {
   if (isDemo) {
-    const { demoStore } = await import("./demo"), s = demoStore(), me = { email: a.email, point: a.point };
+    const { demoStore } = await import("./demo"), s = demoStore(), me = { email: a.email, point: a.point, points: myPoints(a, TASK_POINTS) };
     const tasks = s.tasks.filter((t) => a.isAdmin || (visibleTo(t, me) && (t.status !== "done" || (t.done_at && Date.now() - +new Date(t.done_at) < 14 * 864e5) || (!!t.due && t.due >= w.from && t.due <= w.to))));
     const ids = new Set(tasks.map((t) => t.id));
     return { tasks: [...tasks].sort((x, y) => y.created_at.localeCompare(x.created_at)), comments: s.comments.filter((c) => ids.has(c.task_id)) };
@@ -99,7 +99,7 @@ async function fetchTasks(a: Access, w: Win): Promise<TasksData> {
 
 async function fetchEvents(a: Access, w: Win): Promise<EventsData> {
   if (isDemo) {
-    const { demoStore } = await import("./demo"), me = { email: a.email, point: a.point };
+    const { demoStore } = await import("./demo"), me = { email: a.email, point: a.point, points: myPoints(a, TASK_POINTS) };
     return { ok: true, events: demoStore().events.filter((e) => (a.isAdmin || visibleTo(e, me)) && e.starts_on <= w.to && (e.ends_on || e.starts_on) >= w.from) };
   }
   const c = client();
@@ -117,11 +117,11 @@ const KEY = "kassa-tasks";
 /** задания и комментарии; enabled=false — запрос не идёт (нет права «Задания») */
 export function useTasks(a: Access, win?: Win, enabled = true) {
   const w = win || gridRange(todayTash().slice(0, 7)); // без окна (Главная) — текущий месяц
-  return useQuery({ queryKey: [KEY, "tasks", a.role, a.point, a.email, w.from, w.to], queryFn: () => fetchTasks(a, w), enabled: enabled && canPerm(a, "tasks"), staleTime: 30_000, placeholderData: keepPreviousData });
+  return useQuery({ queryKey: [KEY, "tasks", a.role, a.point, a.viewPoints.join(), a.email, w.from, w.to], queryFn: () => fetchTasks(a, w), enabled: enabled && canPerm(a, "tasks"), staleTime: 30_000, placeholderData: keepPreviousData });
 }
 /** события календаря в окне; ok=false — таблицы ещё нет (старая схема) */
 export function useEvents(a: Access, w: Win, enabled = true) {
-  return useQuery({ queryKey: [KEY, "events", a.role, a.point, a.email, w.from, w.to], queryFn: () => fetchEvents(a, w), enabled: enabled && canPerm(a, "tasks"), staleTime: 30_000, placeholderData: keepPreviousData });
+  return useQuery({ queryKey: [KEY, "events", a.role, a.point, a.viewPoints.join(), a.email, w.from, w.to], queryFn: () => fetchEvents(a, w), enabled: enabled && canPerm(a, "tasks"), staleTime: 30_000, placeholderData: keepPreviousData });
 }
 
 export interface NewTask { scope: Scope; point: string; person: string; personLabel?: string; title: string; body: string; priority: Priority; due: string; time: string }

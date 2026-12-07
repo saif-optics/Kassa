@@ -1,10 +1,15 @@
 // Раздел «План»: план месяца, темп по дням, недели, точки и продавцы, настройка плана.
+// Ограниченная роль (право plan_view) — только просмотр по своим точкам: план приходит урезанным (без безубыточности,
+// продавцов и бонусов), настройки и Excel без права export скрыты; с точками просмотра — переключатель точек.
 import { uiZ } from "@/lib/useMedia";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CalendarDays, Clock, FileSpreadsheet, Settings2, TrendingUp, UserCheck, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import type { Data } from "@/lib/types";
+import { canPerm, useAccess } from "@/lib/access";
+import { sliceData, usePointSel } from "@/lib/points";
+import { PointSwitch } from "@/components/PointSwitch";
 import { cn } from "@/lib/utils";
 import { land } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
@@ -44,7 +49,10 @@ function Cap({ sp, sm, sd, tone, glow, icon, label, children }: { sp: number; sm
 export function PlanPage({ d }: { d: Data }) {
   const stripRef = useRef<HTMLDivElement>(null);
   useFillRow(stripRef, "--sm", "--sms", "--spf");
-  const today = todayTash(), env = useMemo(() => planEnv(d, today), [d, today]);
+  const a = useAccess(), lim = !a.isAdmin, ps = usePointSel(a, d.points), selKey = ps.sel.join();
+  // у ограниченной роли — только выбранные точки (продажи и план суммой по ним)
+  const today = todayTash(), env = useMemo(() => (lim ? { ...planEnv(sliceData(d, ps.sel), today), points: ps.sel } : planEnv(d, today)), [d, today, lim, selKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const canXlsx = !lim || canPerm(a, "export");
   const ms = useMemo(() => planMonths(env), [env]);
   const [sel, setSel] = useState(""), month = sel && ms.includes(sel) ? sel : today.slice(0, 7);
   const { K, total, S } = useMemo(() => planMonth(env, month), [env, month]);
@@ -86,14 +94,14 @@ export function PlanPage({ d }: { d: Data }) {
   return (
     <div className="flex flex-col gap-3.5">
       <PageHead title="План месяца" sub={sub} compact
-        mid={<Segments aria-label="Месяц" items={ms.map((m) => ({ key: m, label: monthTitle(m) }))} value={month} onChange={setSel} />}
-        actions={<>
-          <Button variant="secondary" size="lg" onClick={toSettings}><Settings2 />Настроить план</Button>
-          <Button variant="secondary" size="lg" onClick={xlsx} disabled={!view}><FileSpreadsheet />Excel</Button>
-        </>} />
+        mid={<div className="flex min-w-0 flex-wrap gap-2"><Segments aria-label="Месяц" items={ms.map((m) => ({ key: m, label: monthTitle(m) }))} value={month} onChange={setSel} /><PointSwitch s={ps} all={d.points} /></div>}
+        actions={!lim || canXlsx ? <>
+          {!lim && <Button variant="secondary" size="lg" onClick={toSettings}><Settings2 />Настроить план</Button>}
+          {canXlsx && <Button variant="secondary" size="lg" onClick={xlsx} disabled={!view}><FileSpreadsheet />Excel</Button>}
+        </> : undefined} />
 
       {!total || !S || !view ? (
-        <Card i={0} title="План не задан"><p className="text-[13.5px] text-muted-foreground">План на {monthTitle(month).split(" ")[0]} не задан — откройте «Настроить план» внизу и впишите сумму.</p>
+        <Card i={0} title="План не задан"><p className="text-[13.5px] text-muted-foreground">План на {monthTitle(month).split(" ")[0]} не задан{lim ? "." : " — откройте «Настроить план» внизу и впишите сумму."}</p>
           {Object.values(be).length > 0 && <div className="mt-3 flex flex-col gap-2">{Object.values(be).map((b) => <div key={b.p} className="flex min-w-0 flex-col gap-0.5"><b className="text-[13.5px]">{b.p}</b><BeText b={b} /></div>)}</div>}</Card>
       ) : (
         <RowHCtx.Provider value={rh}>
@@ -133,13 +141,13 @@ export function PlanPage({ d }: { d: Data }) {
               <NeedPiece y={3} label="Нужно в неделю" icon={CalendarDays} K={K}
                 done={S.needDay <= 0} value={fmt(S.needWeek) + " сум"} sub="6 рабочих дней, пн–сб" />
               <section className="pz-i !bg-transparent !shadow-none ![--bg:var(--background)]" style={{ "--x": 8, "--y": 0, "--w": 4, "--h": 4, "--mw": 6, "--mh": "0px", "--pw": 2, "--pmh": "0px" } as CSSProperties}>
-                <div className="pz-in !p-0"><Points rows={view.points} K={K} points={env.points} month={month} be={be} /></div>
+                <div className="pz-in !p-0"><Points rows={view.points} K={K} points={lim ? d.points : env.points} month={month} be={be} /></div>
               </section>
             </Puzzle>
           </motion.div>
         </RowHCtx.Provider>
       )}
-      <PlanSettings key={month} i={view ? 8 + view.points.length : 1} d={d} env={env} cfg={env.cfg} month={month} K={K} open={open} setOpen={setOpen} />
+      {!lim && <PlanSettings key={month} i={view ? 8 + view.points.length : 1} d={d} env={env} cfg={env.cfg} month={month} K={K} open={open} setOpen={setOpen} />}
     </div>
   );
 }

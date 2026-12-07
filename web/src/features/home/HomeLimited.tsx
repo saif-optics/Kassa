@@ -1,5 +1,7 @@
-// «Главная» для кассира, продавца и гостя: состав блоков по правам, раскладка без дыр (lib/pack.tsx) на 12, 6 и 2 колонках.
+// «Главная» для кассира, продавца и маркетолога: состав блоков по правам, раскладка без дыр (lib/pack.tsx) на 12, 6 и 2 колонках.
 // Макет: hero | столбик месяц + «нужно в день» | требует внимания | столбик «план точки» + «моя точка»; ниже неделя и последние продажи; внизу разделы.
+// С точками просмотра — переключатель точек: цифры по выбранной точке; «Все точки» — только выручка и продажи сводно;
+// запись (кнопки «Продажа»/«Расход»), долги и расход дня — только на основной точке.
 import { useMemo, type ReactNode } from "react";
 import { HandCoins, ListChecks, Plus, Receipt, type LucideIcon } from "lucide-react";
 import type { Data } from "@/lib/types";
@@ -10,6 +12,8 @@ import { Chip, Tile, TileBody, TileLabel, TileSub, TileTop, TileValue } from "@/
 import { Row, RowCell, RowName, Rows } from "@/components/Rows";
 import { NAV } from "@/lib/nav";
 import { canPerm, canTab, useAccess } from "@/lib/access";
+import { ALL, sliceData, usePointSel } from "@/lib/points";
+import { PointSwitch } from "@/components/PointSwitch";
 import { Pack, useMode, type Group, type Mode } from "@/lib/pack";
 import { cn } from "@/lib/utils";
 import { useTasks } from "../tasks/logic";
@@ -46,26 +50,31 @@ const LAYOUT: Record<Mode, Group[]> = (() => {
 const ROWS = "gap-2.5 auto-rows-[minmax(118px,auto)] @min-[640px]/main:gap-4 @min-[640px]/main:auto-rows-[124px] @min-[1024px]/main:auto-rows-[132px] @min-[1600px]/main:auto-rows-[142px]";
 
 export function HomeLimited({ d }: { d: Data }) {
-  const today = todayTash(), a = useAccess(), mode = useMode(), pt = a.point;
-  const seeSales = canPerm(a, "sales_view"), plan = canPerm(a, "plan_view"), tq = useTasks(a);
-  const h = useMemo(() => homeData(d, today, { tasks: tq.data?.tasks, comments: tq.data?.comments, access: a }), [d, today, tq.data, a]);
+  const today = todayTash(), a = useAccess(), mode = useMode(), tq = useTasks(a);
+  // выбор точки (только у роли с точками просмотра); без них — своя точка, как раньше
+  const ps = usePointSel(a, d.points), all = ps.multi && ps.value === ALL, onMain = ps.onMain;
+  const pt = ps.multi ? (all ? null : ps.value) : a.point;
+  const dv = useMemo(() => (ps.multi ? sliceData(d, ps.sel) : d), [d, ps.multi, ps.sel.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ah = useMemo(() => (ps.multi ? { ...a, point: pt } : a), [a, ps.multi, pt]);
+  const seeSales = canPerm(a, "sales_view"), plan = canPerm(a, "plan_view") && !all;
+  const h = useMemo(() => homeData(dv, today, { tasks: tq.data?.tasks, comments: tq.data?.comments, access: ah }), [dv, today, tq.data, ah]);
   const t = h.tiles, nav = Object.fromEntries(NAV.map((n) => [n.id, n]));
   const planCol = t.plan.fpct == null ? "var(--primary)" : t.plan.fpct >= 1 ? "var(--plus)" : t.plan.fpct >= 0.85 ? "var(--warn)" : "var(--minus)";
   const chk = (n: number) => `${n} ${plural(n, "чек", "чека", "чеков")}`;
-  const dayPay = useMemo(() => { const o: Record<string, number> = {}; d.sales.filter((x) => x.date === h.lastDay).forEach((x) => Object.entries(payOf(x as Parameters<typeof payOf>[0])).forEach(([n, v]) => (o[n] = (o[n] || 0) + v))); return o; }, [d, h.lastDay]);
+  const dayPay = useMemo(() => { const o: Record<string, number> = {}; dv.sales.filter((x) => x.date === h.lastDay).forEach((x) => Object.entries(payOf(x as Parameters<typeof payOf>[0])).forEach(([n, v]) => (o[n] = (o[n] || 0) + v))); return o; }, [dv, h.lastDay]);
   const secs = h.sections.filter((s) => canTab(a, s.id) && nav[s.id]);
-  // «Требует внимания»: просроченные задания, расход дня не внесён, долги
+  // «Требует внимания»: просроченные задания, расход дня не внесён, долги (расход и долги — только основной точки)
   const alerts: Al[] = useMemo(() => {
     const out: Al[] = h.alerts.filter((x) => x.icon === "tasks").map((x) => ({ tone: x.tone, icon: "tasks" as const, title: x.title, sub: x.sub, go: "tasks" }));
-    if (canPerm(a, "exp_add") && pt && !d.entries.some((e) => e.date === today && e.type === "exp" && (!e.branch || e.branch === pt)))
+    if (onMain && canPerm(a, "exp_add") && pt && !d.entries.some((e) => e.date === today && e.type === "exp" && (!e.branch || e.branch === pt)))
       out.push({ tone: "warn", icon: "exp", title: "Расход дня не внесён", sub: "за сегодня расходов точки нет", go: "sales?sec=exp" });
-    if (canPerm(a, "debts_view")) {
-      const r = debtsOf(d.sales as Parameters<typeof debtsOf>[0], today.slice(0, 7) + "-01", today, pt || "all");
+    if (onMain && canPerm(a, "debts_view")) {
+      const r = debtsOf(dv.sales as Parameters<typeof debtsOf>[0], today.slice(0, 7) + "-01", today, pt || "all");
       if (r.openCount) out.push({ tone: "minus", icon: "debt", title: `Открытые долги: ${r.openCount}`, sub: fmtM(r.openSum), go: "sales?debts=1" });
     }
     return out;
-  }, [h.alerts, a, pt, d, today]);
-  const showAttn = canPerm(a, "tasks") || canPerm(a, "debts_view") || (canPerm(a, "exp_add") && !!pt);
+  }, [h.alerts, a, pt, d, dv, today, onMain]);
+  const showAttn = !all && (canPerm(a, "tasks") || (onMain && canPerm(a, "debts_view")) || (onMain && canPerm(a, "exp_add") && !!pt));
 
   const nodes: Record<string, ReactNode> = {};
   let k = 0; const nx = () => Math.min(k++, 8);
@@ -103,7 +112,7 @@ export function HomeLimited({ d }: { d: Data }) {
   if (pt && seeSales) {
     const avg = t.today.checks ? t.today.value / t.today.checks : 0;
     nodes.mine = <Tile i={nx()}>
-      <TileLabel>Моя точка · {h.lbl}</TileLabel>
+      <TileLabel>{ps.multi ? pt : "Моя точка"} · {h.lbl}</TileLabel>
       <TileBody><TileValue>{chk(t.today.checks)}</TileValue>
         <TileSub><span>{t.today.checks ? `средний ${fmt(avg)}` : "чеков пока нет"}</span></TileSub></TileBody>
     </Tile>;
@@ -151,10 +160,11 @@ export function HomeLimited({ d }: { d: Data }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHead eyebrow="Касса оптики" title="Главная" sub={dateTitle(today)} actions={<>
+      <PageHead eyebrow="Касса оптики" title="Главная" sub={<>{dateTitle(today)}{!onMain && !all && <> · только просмотр</>}</>}
+        mid={<PointSwitch s={ps} all={d.points} />} actions={onMain ? <>
         {canPerm(a, "sales_write") && canTab(a, "sales") && <Button size="lg" onClick={GO("sales", F_SALE)}><Plus />Продажа</Button>}
         {canPerm(a, "exp_add") && canTab(a, "sales") && <Button size="lg" variant="secondary" onClick={GO("sales?sec=exp")}><Plus />Расход</Button>}
-      </>} />
+      </> : undefined} />
       <Pack mode={mode} groups={LAYOUT[mode]} nodes={nodes} className={ROWS} />
     </div>
   );

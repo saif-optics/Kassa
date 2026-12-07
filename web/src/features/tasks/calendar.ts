@@ -35,10 +35,11 @@ export function gridRange(ym: string) { const f = ym + "-01", l = lastDay(ym); r
 
 // ===== видимость =====
 export interface Scoped { scope: Scope; point: string | null; assignee_email?: string | null }
-export interface Viewer { email: string; point: string | null }
+/** кто смотрит: почта, основная точка и (необязательно) все точки роли — основная и точки просмотра */
+export interface Viewer { email: string; point: string | null; points?: string[] }
 export const lc = (s?: string | null) => String(s || "").trim().toLowerCase();
 /** видит ли пользователь запись: «на всех» — все, «на точку» — у кого эта точка, «на человека» — только он */
-export const visibleTo = (s: Scoped, w: Viewer) => s.scope === "all" || (s.scope === "point" && !!w.point && s.point === w.point) || (s.scope === "person" && !!s.assignee_email && lc(s.assignee_email) === lc(w.email));
+export const visibleTo = (s: Scoped, w: Viewer) => s.scope === "all" || (s.scope === "point" && !!s.point && (w.points ? w.points.includes(s.point) : s.point === w.point)) || (s.scope === "person" && !!s.assignee_email && lc(s.assignee_email) === lc(w.email));
 
 export interface Filt { point: string; user: string }
 /** фильтры админа: точка (общие «на всех» остаются) и исполнитель («как видит этот человек») */

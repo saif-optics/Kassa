@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import type { Data } from "@/lib/types";
 import { useMutations } from "@/lib/useData";
 import { canPerm, useAccess } from "@/lib/access";
+import { ALL, sliceData, usePointSel } from "@/lib/points";
+import { PointSwitch } from "@/components/PointSwitch";
 import { Pack, flow, useMode, type Mode } from "@/lib/pack";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -89,19 +91,24 @@ export function SalesPage({ d }: { d: Data }) {
   const vis = (t: Tab) => (phone && tab !== t ? "hidden" : "");
   const sec = (t: Tab) => cn("flex flex-col gap-4", vis(t));
   const mu = useMutations(), { F, setPreset, setRange, setPoint } = useSalesFilter(), access = useAccess(), hp = useHashParams(), mode = useMode();
-  // ограниченная роль (кассир, продавец, гость): права по переключателям, только своя точка, даты сегодня/вчера — как проверяет сервер
+  // ограниченная роль (кассир, продавец, маркетолог): права по переключателям, только своя точка, даты сегодня/вчера — как проверяет сервер
   const lim = !access.isAdmin;
-  // у ограниченной роли с точкой во всех блоках (касса, выручка, легенды, календарь, таблицы, журнал) только её точка
-  const c = useMemo(() => { const x = ctxOf(d); return lim && access.point ? { ...x, settings: { ...x.settings, points: [access.point] } } : x; }, [d, lim, access.point]);
+  // у ограниченной роли с точкой во всех блоках (касса, выручка, легенды, календарь, таблицы, журнал) только её точка;
+  // с точками просмотра — выбранная точка или все точки роли (переключатель), запись, касса и долги — только на основной
+  const ps = usePointSel(access, d.points), multi = lim && ps.multi, onMain = !lim || ps.onMain;
+  const dv = useMemo(() => (multi ? sliceData(d, ps.sel) : d), [d, multi, ps.sel.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const c = useMemo(() => { const x = ctxOf(dv); return lim && access.point ? { ...x, settings: { ...x.settings, points: multi ? ps.sel : [access.point] } } : x; }, [dv, lim, access.point, multi, ps.sel.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ptLabel = multi ? (ps.value === ALL ? "все мои точки" : ps.value) : access.point;
   const today = c.today, yest = addD(today, -1);
-  const canWrite = canPerm(access, "sales_write"), canEditAny = canPerm(access, "sales_edit");
-  const cashView = !lim || canPerm(access, "cash_view"), debtsView = !lim || canPerm(access, "debts_view"), planV = lim && canPerm(access, "plan_view");
-  const mp = useMonthPlan(d, today, lim && planV);
+  const canWrite = onMain && canPerm(access, "sales_write"), canEditAny = onMain && canPerm(access, "sales_edit");
+  const cashView = !lim || (onMain && canPerm(access, "cash_view")), debtsView = !lim || (onMain && canPerm(access, "debts_view")), planV = lim && canPerm(access, "plan_view");
+  const mp = useMonthPlan(dv, today, lim && planV);
   // вкладки телефона: «Продажа» → «Расход», когда вносить продажи нельзя, а расход можно; без обоих вкладки нет
   const tabs = useMemo(() => (!lim || canWrite || canEditAny ? TABS : TABS.filter((x) => x.key !== "sale" || !!(canPerm(access, "exp_add") || canPerm(access, "exp_view") || canPerm(access, "exp_edit"))).map((x) => (x.key === "sale" && !canWrite && !canEditAny ? { ...x, label: "Расход" } : x))), [lim, canWrite, canEditAny, access]);
   const tab: Tab = tabs.some((x) => x.key === tabRaw) ? tabRaw : "overview";
   const canEditSale = (s: SaleX) => !lim || (canEditAny && !s.id.startsWith("bz") && s.date >= yest && s.date <= today);
-  const expMode: ExpMode | null = !lim || canPerm(access, "exp_edit") ? "full" : canPerm(access, "exp_add") ? "simple" : canPerm(access, "exp_view") ? "view" : null;
+  const expMode: ExpMode | null = !lim ? "full" : !onMain ? (canPerm(access, "exp_view") ? "view" : null)
+    : canPerm(access, "exp_edit") ? "full" : canPerm(access, "exp_add") ? "simple" : canPerm(access, "exp_view") ? "view" : null;
   const formSettings = c.settings;
   const canDeleteExp = () => !lim; // удаление расхода — только владелец и админ (сервер ограниченным откажет)
   const list = useMemo(() => filtered(c, F), [c, F]);
@@ -177,7 +184,7 @@ export function SalesPage({ d }: { d: Data }) {
   // ссылка в Аналитику: вкладка и тот же период и точка (у Аналитики свой фильтр, он берёт их из адреса)
   const toAn = (t: string) => ({ tab: "analytics", params: { tab: t, from: F.from || r.from, to: F.to || r.to, point: F.point !== "all" ? F.point : undefined } });
   const openPt = blocks.find((b) => b.pt === pt);
-  const sub = <>{dShort(F.from || r.from)} — {dShort(F.to || r.to)} · {lim && access.point ? access.point : F.point === "all" ? "все точки" : F.point} · {F.cat === "all" ? "все категории" : F.cat} · <button type="button" onClick={() => setFOpen(true)} className="font-semibold text-primary hover:underline max-sm:-my-3 max-sm:inline-block max-sm:py-3">фильтры</button></>;
+  const sub = <>{dShort(F.from || r.from)} — {dShort(F.to || r.to)} · {lim && access.point ? ptLabel : F.point === "all" ? "все точки" : F.point} · {F.cat === "all" ? "все категории" : F.cat} · <button type="button" onClick={() => setFOpen(true)} className="font-semibold text-primary hover:underline max-sm:-my-3 max-sm:inline-block max-sm:py-3">фильтры</button></>;
   const periods = <Segments aria-label="Период" items={PRESETS.map(([key, label]) => ({ key, label }))} value={F.preset === "custom" ? "" : F.preset} onChange={setPreset} />;
 
   // сквозной номер посадки сверху вниз
@@ -207,7 +214,7 @@ export function SalesPage({ d }: { d: Data }) {
   const nForm = showForm ? (
     <SaleForm sales={c.sales} settings={formSettings} editing={editing} onSave={save} onCancel={() => setEditing(null)} dates={lim ? { min: yest, max: today } : undefined} onTall={setTall} i={nx()}
       extra={expMode && !phone && !(lim && expMode !== "view") && <Button type="button" variant="secondary" className="h-9 rounded-full px-5 text-[15px]" onClick={() => setEOpen(true)}>{expMode === "view" ? "Расходы дня" : "Расход дня"}</Button>} />) : null;
-  const nChart = <RevenueChart c={c} F={F} list={list} i={nx()} {...(lim ? { hours: true, title: access.point ? `Выручка по дням · ${access.point}` : "Выручка по дням" } : {})} />;
+  const nChart = <RevenueChart c={c} F={F} list={list} i={nx()} {...(lim ? { hours: true, title: access.point ? `Выручка по дням · ${ptLabel}` : "Выручка по дням" } : {})} />;
   const nDebts = <DebtsBlock r={dr} onAll={() => setDOpen(true)} i={nx()} />;
   const nExp = expMode && phone && tab === "sale" ? <ExpenseBox {...expProps} preset={preset} i={nx()} /> : null;
   // ---- ограниченные роли: состав по правам, раскладка без дыр (lib/pack.tsx) ----
@@ -219,8 +226,11 @@ export function SalesPage({ d }: { d: Data }) {
   const yestExp = c.exp.filter((e) => e.date === yest).reduce((x, e) => x + expVal(e), 0);
   const nK4 = !lim ? null : cashView ? nCash : planV ? <PlanTile p={mp} i={nx()} /> : expMode ? <ExpTile sum={expToday.reduce((x, e) => x + expVal(e), 0)} n={expToday.length} i={nx()} /> : null;
   const thirdMine = lim && !cashView && !expMode;
-  const nThird = !lim ? null : cashView ? nPts : expMode ? <ExpDayCard exp={expToday} onAdd={expMode !== "view" ? openExp : undefined} chips={expMode !== "view" ? tplChips : []} onPick={expMode !== "view" ? pickTpl : undefined} yest={yestExp} i={nx()} /> : <MineCard a={a} list={list} expSum={expSum} i={nx()} />;
-  const nDm = !lim ? null : debtsView ? nDebts : thirdMine ? null : <MineCard a={a} list={list} expSum={expSum} i={nx()} />;
+  // журнал: «Б/Ч → в кассу» и «Расходы дня» — только основной точки и только при cash_view / exp_view
+  const jMoney = lim ? (p: string) => ({ cash: p === access.point && canPerm(access, "cash_view"), exp: p === access.point && canPerm(access, "exp_view") }) : undefined;
+  const mineTitle = !multi ? undefined : ps.value === ALL ? "Мои точки за период" : `${ps.value} за период`;
+  const nThird = !lim ? null : cashView ? nPts : expMode ? <ExpDayCard exp={expToday} onAdd={expMode !== "view" ? openExp : undefined} chips={expMode !== "view" ? tplChips : []} onPick={expMode !== "view" ? pickTpl : undefined} yest={yestExp} i={nx()} /> : <MineCard a={a} list={list} expSum={expSum} title={mineTitle} showExp={onMain} i={nx()} />;
+  const nDm = !lim ? null : debtsView ? nDebts : thirdMine ? null : <MineCard a={a} list={list} expSum={expSum} title={mineTitle} showExp={onMain} i={nx()} />;
   const vO = !phone || tab === "overview", vS = !phone || tab === "sale", hasForm = !!nForm;
   const limNodes: Record<string, React.ReactNode> = lim ? { rev: nRev, checks: phone ? null : nChecks, avg: phone ? null : nAvg, k4: nK4, debtTile: debtsView && nDebtTile, cal: nCal, day: nDay, list: nList, third: nThird, form: nForm, chart: nChart, dm: phone ? null : nDm, exp: nExp } : {};
   // на телефоне блоки чужих вкладок остаются в DOM (скрыты), но в раскладку не входят
@@ -237,11 +247,11 @@ export function SalesPage({ d }: { d: Data }) {
     const order = mode === "12" ? ["rev", "checks", "avg", "k4", "debtTile", "cal", "day", "list", "form", "third", "chart", "dm", "exp"] : ["rev", "checks", "avg", "k4", "debtTile", "cal", "day", "list", "third", "form", "chart", "dm", "exp"];
     return flow(order.filter((id) => limNodes[id] && (shown[id] ?? vO) && M[id][mode]).map((id) => ({ id, w: M[id][mode]![0], h: M[id][mode]![1] })), mode === "2" ? 2 : mode === "6" ? 6 : 12);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, tall, hasForm, phone, tab, lim, cashView, debtsView, planV, expMode, thirdMine]);
+  }, [mode, tall, hasForm, phone, tab, lim, cashView, debtsView, planV, expMode, thirdMine, onMain]);
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHead title="Продажи" sub={sub}
+      <PageHead title="Продажи" sub={sub} mid={<PointSwitch s={ps} all={d.points} />}
         actions={phone ? undefined : <>{periods}{showForm && <Button size="lg" className="h-10 rounded-full px-5 text-[15px]" onClick={focusSale}><Plus />Продажа</Button>}{expMode && (!showForm || (lim && expMode !== "view")) && <Button size="lg" className="h-10 rounded-full px-5 text-[15px]" onClick={() => setEOpen(true)}>{expMode === "view" ? "Расходы дня" : "Расход дня"}</Button>}</>} />
       {phone && <Segments aria-label="Раздел продаж" items={tabs} value={tab} onChange={setTab} className="w-full [&>div]:w-full [&_button]:flex-1" />}
       {phone && tab === "overview" && <div className="flex flex-wrap items-center gap-2"><Segments aria-label="Период" className="min-w-0 flex-1 [&>div]:w-full" items={PRESETS.map(([key, label]) => ({ key, label }))} value={F.preset === "custom" ? "" : F.preset} onChange={setPreset} />
@@ -266,7 +276,7 @@ export function SalesPage({ d }: { d: Data }) {
 
       <div ref={jRef} className="scroll-mt-4"><div className={sec("journal")}>
         <PeriodTable c={c} F={F} list={list} resetKey={resetKey} i={nx()} />
-        <Journal c={c} F={F} list={list} jDay={jDay} setJDay={setJDay} editingId={editing?.id || null} onEdit={setEditing} onDelete={remove} onCsv={csv} onXlsx={xlsx} msg={xmsg} canEdit={canEditSale} i={nx()} />
+        <Journal c={c} F={F} list={list} jDay={jDay} setJDay={setJDay} editingId={editing?.id || null} onEdit={setEditing} onDelete={remove} onCsv={csv} onXlsx={xlsx} msg={xmsg} canEdit={canEditSale} money={jMoney} i={nx()} />
         {!lim && <Photos rows={d.rows.photos || {}} sales={c.sales} i={nx()} />}
         {!lim && <SettingsBox key={c.settings.points.join() + c.settings.cats.join() + c.settings.plan} settings={c.settings} onSave={saveSettings} i={nx()} />}
       </div></div>

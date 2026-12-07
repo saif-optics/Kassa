@@ -4,6 +4,7 @@
 -- Email участников вымышленные (*.invalid). Прогон 23.11.2026: все 20 строк в норме.
 begin;
 insert into public.members(email, role, point) values ('stress-seller@example.invalid','seller','C1'), ('stress-seller-b@example.invalid','seller','Яшнабад'), ('stress-mkt@example.invalid','marketer','C1');
+update public.members set perms = '{"tasks":false}' where email = 'stress-mkt@example.invalid'; -- с 07.12 у маркетолога tasks по умолчанию; здесь проверяем выключенное право
 insert into public.tasks(point,title,body,created_by) values ('C1','Задание C1','тело','owner@example.invalid'),('Яшнабад','Задание Яшнабад','тело','owner@example.invalid');
 insert into public.tasks(point,title,status,created_by) values ('C1','Старое сделанное','done','owner@example.invalid');
 update public.tasks set done_at = now() - interval '20 days' where title='Старое сделанное';
@@ -47,5 +48,30 @@ do $$ begin
   begin perform 1 from public.tasks; insert into r values('anon_select','ПРОШЛО!'); exception when others then insert into r values('anon_select', sqlerrm); end;
 end $$;
 reset role;
+select * from r;
+rollback;
+
+-- ===== Точки просмотра (07.12.2026, миграция 20261207_01): задания и события точек просмотра видны и комментируются =====
+-- Маркетолог C1 с просмотром Премиума: видит задания C1 и Премиума, не видит Яшнабада; комментирует Премиум, Яшнабад — отказ.
+begin;
+insert into public.members(email, role, point, view_points) values ('stress-vp-mk@example.invalid','marketer','C1','{Премиум}');
+insert into public.tasks(point,title,body,created_by) values ('C1','ВП C1','тело','owner@example.invalid'),('Премиум','ВП Премиум','тело','owner@example.invalid'),('Яшнабад','ВП Яшнабад','тело','owner@example.invalid');
+insert into public.cal_events(title, starts_on, scope, point) values ('ВП событие Премиум', current_date, 'point', 'Премиум'), ('ВП событие Яшнабад', current_date, 'point', 'Яшнабад');
+select set_config('st.pr', (select id::text from public.tasks where title='ВП Премиум'), true);
+select set_config('st.y', (select id::text from public.tasks where title='ВП Яшнабад'), true);
+create temp table r(t text, v text) on commit drop; grant all on r to authenticated;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"email":"stress-vp-mk@example.invalid","role":"authenticated"}', true);
+do $$
+declare j json;
+begin
+  begin j := public.tasks_visible(null, null); insert into r values('vp_tasks (норма: ВП C1, ВП Премиум; без Яшнабада)', (select string_agg(x->>'title', ', ' order by x->>'title') from json_array_elements(j->'tasks') x where x->>'title' like 'ВП %')); exception when others then insert into r values('vp_tasks', sqlerrm); end;
+  begin j := public.cal_events_visible(current_date - 1, current_date + 1); insert into r values('vp_events (норма: ВП событие Премиум)', coalesce((select string_agg(x->>'title', ', ') from json_array_elements(j) x where x->>'title' like 'ВП %'), '')); exception when others then insert into r values('vp_events', sqlerrm); end;
+  begin perform public.tasks_comment(current_setting('st.pr')::uuid, 'комментарий точки просмотра'); insert into r values('vp_comment_view_point (норма: принято)', 'принято'); exception when others then insert into r values('vp_comment_view_point', sqlerrm); end;
+  begin perform public.tasks_comment(current_setting('st.y')::uuid, 'чужая точка'); insert into r values('vp_comment_other_point','ПРОШЛО!'); exception when others then insert into r values('vp_comment_other_point', sqlerrm); end;
+  begin perform public.tasks_problem('ВП проблема', 'текст'); exception when others then insert into r values('vp_problem', sqlerrm); end;
+end $$;
+reset role;
+insert into r select 'vp_problem_point (норма: C1 — проблема только в основную точку)', coalesce((select point from public.tasks where title='ВП проблема' limit 1), 'нет');
 select * from r;
 rollback;

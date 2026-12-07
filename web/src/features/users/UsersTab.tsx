@@ -31,7 +31,7 @@ const WIDE_ONLY = "hidden @min-[1100px]/main:block";
 
 const bodyOf = (v: FormVals, limited?: boolean) => {
   const b: Record<string, unknown> = { label: v.label.trim() || null, phone: v.phone.trim() || null, position: v.position.trim() || null, note: v.note.trim() || null };
-  if (!limited) { b.role = v.role; b.point = v.point || null; b.perms = v.perms as Perms; }
+  if (!limited) { b.role = v.role; b.point = v.point || null; b.perms = v.perms as Perms; b.view_points = v.role === "admin" ? [] : v.view.filter((p) => p !== v.point); }
   return b;
 };
 
@@ -218,7 +218,7 @@ function EditForm({ u, me, points, busy, run, onDone }: { u: UserRow; me: Me; po
   const c = can(u, me);
   if (!c.edit) return <p className="p-4 text-[13px] text-muted-foreground">Этого пользователя вы менять не можете.</p>;
   const save = async (v: FormVals) => { if (await run("update", { email: u.email, ...bodyOf(v, c.limited) }, "Сохранено")) onDone(); };
-  return <div className="p-4"><UserForm mode="edit" init={formOf(u)} points={points} me={me.role} limited={c.limited} busy={busy} submitLabel="Сохранить" onSubmit={save} onCancel={onDone} /></div>;
+  return <div className="p-4"><UserForm mode="edit" init={formOf(u, points)} points={points} me={me.role} limited={c.limited} busy={busy} submitLabel="Сохранить" onSubmit={save} onCancel={onDone} /></div>;
 }
 
 type LineProps = { u: UserRow; i: number; phone?: boolean; me: Me; busy: boolean; run: Run; onEdit: (u: UserRow) => void; onPass: (pw: string) => void };
@@ -237,6 +237,8 @@ function UserLine({ u, i, phone, me, busy, run, onEdit, onPass }: LineProps) {
   const canKill = c.ops || mine;
   const rc = ROLE_VAR[u.role] || "var(--chart-5)";
   const name = u.label || u.email.split("@")[0];
+  // точки просмотра (кроме владельца и админа): «+ просмотр: Премиум, Яшнабад»
+  const vp = u.role !== "owner" && u.role !== "admin" && u.view_points?.length ? "+ просмотр: " + u.view_points.join(", ") : "";
   const toggle = (v: boolean) => { void run("update", { email: u.email, active: v }, v ? "Пользователь включён" : "Пользователь выключен"); };
   const newPass = async () => { hidePw(); const pw = genPass(12); if (pw.length >= MIN_PASS && await run("password", { email: u.email, password: pw }, "Пароль изменён")) { onPass(pw); setAsk(null); } };
   /** глазок: пароли запрашиваются заново при каждом показе (без кэша), пароль виден 30 секунд */
@@ -315,6 +317,7 @@ function UserLine({ u, i, phone, me, busy, run, onEdit, onPass }: LineProps) {
             <div className="truncate text-[15.5px] font-bold">{name}</div>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">{role}<span className="text-[12.5px]">{lastTxt}</span></div>
             <div className="mt-1 truncate text-[12px] text-muted-foreground">{[u.email, u.position].filter(Boolean).join(" · ")}</div>
+            {vp && <div className="truncate text-[12px] text-muted-foreground" title={vp}>{vp}</div>}
           </div>
           {sw}
         </div>
@@ -329,7 +332,7 @@ function UserLine({ u, i, phone, me, busy, run, onEdit, onPass }: LineProps) {
       <div className={cn("grid items-center gap-x-3 px-2 py-2.5 text-[13.5px]", COLS)}>
         <div className={cn("flex min-w-0 items-center gap-3", !on && "opacity-55")}>
           <Avatar text={initials(u.label || u.email)} color={rc} />
-          <div className="min-w-0"><div className="truncate font-bold">{name}</div><div className="truncate text-[12px] text-muted-foreground">{u.email}</div></div>
+          <div className="min-w-0"><div className="truncate font-bold">{name}</div><div className="truncate text-[12px] text-muted-foreground">{u.email}</div>{vp && <div className="truncate text-[12px] text-muted-foreground" title={vp}>{vp}</div>}</div>
         </div>
         <div className={cn(!on && "opacity-55")}>{role}</div>
         <div className={cn(WIDE_ONLY, "min-w-0 truncate", !on && "opacity-55")}>{u.position || <span className="text-muted-foreground">—</span>}</div>
