@@ -744,9 +744,9 @@
     "semantic_hash": ""
   },
   "web/src/features/stock-billz/BzStockView.tsx": {
-    "mtime": 1795895697.3887074,
-    "seen": 1795895940.9743588,
-    "ast_hash": "0f52a38833cbc8474a808139a571ee19",
+    "mtime": 1796728431.5388196,
+    "seen": 1796728469.8625653,
+    "ast_hash": "0eea251ad6f5205192e70504a2b2ac94",
     "semantic_hash": ""
   },
   "web/src/features/stock-billz/demo.ts": {
@@ -762,9 +762,9 @@
     "semantic_hash": ""
   },
   "web/src/features/stock-margin/StockFile.tsx": {
-    "mtime": 1796050763.9201598,
-    "seen": 1796050841.6267776,
-    "ast_hash": "f72dc0257505011cdb6f7a7c4ef0dcdb",
+    "mtime": 1796727898.9517162,
+    "seen": 1796728139.6797721,
+    "ast_hash": "7cf1b0a2bbe43f426bc721adba73b119",
     "semantic_hash": ""
   },
   "web/src/features/stock-margin/logic.ts": {
@@ -774,9 +774,9 @@
     "semantic_hash": ""
   },
   "web/src/features/stock/StockPage.tsx": {
-    "mtime": 1795891010.416901,
-    "seen": 1795894198.5891955,
-    "ast_hash": "328fdac6d668e9b23558021309f1b800",
+    "mtime": 1796727893.8455372,
+    "seen": 1796728139.6797721,
+    "ast_hash": "b088070ee6d5b27594a0b6e49790416b",
     "semantic_hash": ""
   },
   "web/src/features/stock/cols.ts": {
@@ -1494,9 +1494,9 @@
     "semantic_hash": ""
   },
   "web/src/features/home/blocks.tsx": {
-    "mtime": 1796724817.9869847,
-    "seen": 1796725173.0814612,
-    "ast_hash": "9a6afd9aef4e6a2285845ec124df6cee",
+    "mtime": 1796725702.19481,
+    "seen": 1796728139.666219,
+    "ast_hash": "b95dc8a924d94b018350bcc83de64387",
     "semantic_hash": ""
   }
 }

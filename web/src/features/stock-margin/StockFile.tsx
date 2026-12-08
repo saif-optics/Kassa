@@ -1,4 +1,4 @@
-// «Склад из файла»: остатки по местам, группы, товары и загрузка файла склада в коллекцию stock (как на рабочем сайте).
+// «Склад из файла» (открывается из «Остатков Billz» кнопкой «Открыть»): остатки по местам, группы, товары и загрузка файла склада в коллекцию stock; нижние таблицы свёрнуты.
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FilterBar } from "@/components/FilterSheet";
@@ -22,6 +22,7 @@ import { pointColor } from "../analytics/base";
 import { Box } from "../stock-billz/parts";
 import { CELL, SCROLL } from "../stock-billz/BzStockView";
 import { phoneFirst } from "../stock/cols";
+import { Fold } from "@/components/Fold";
 import { mergeStock, parseSheet, stockSearch, stockView } from "./logic";
 import { RECON_PTS, allRecon, ovOf, ptFrom } from "./pointRecon";
 
@@ -37,6 +38,9 @@ const SPF = {
 } as const;
 const dim = <span className="text-muted-foreground">—</span>;
 const money = (a?: number) => (+(a || 0) ? fmt(a as number) : "—");
+// нижние таблицы свёрнуты (Fold, закрыто по умолчанию), в заголовке — число строк
+const fold = <T,>(id: string, rows: T[], body: (r: T[]) => React.ReactNode) => <Fold id={id} rows={rows} limit={0}>{(sh) => (sh.length ? body(sh) : null)}</Fold>;
+const nT = (t: string, n: number) => `${t} · ${n}`;
 
 /** pick — сюда кладётся функция «выбрать файл»: её вызывает кнопка в шапке раздела */
 export function StockFile({ c, pick, head }: { c: Ctx; pick: React.MutableRefObject<(() => void) | null>; head: (extra?: React.ReactNode) => React.ReactNode }) {
@@ -199,9 +203,9 @@ export function StockFile({ c, pick, head }: { c: Ctx; pick: React.MutableRefObj
         {importBox(SPF.imp)}
       </div>
 
-      <Box i={nx()} title="Остатки по точкам" sub="продажи Кассы против склада точки" info="Каждая продажа точки списывается с позиции склада этой же точки. Подробности и подтверждение сомнительных подборов — в разделе «Сверка». Точки без настройки пока не сверяются.">
-          <div className={cn("flex flex-col gap-1")}>
-            {v.places.map((p) => {
+      <Box i={nx()} title={nT("Остатки по точкам", v.places.length)} sub="продажи Кассы против склада точки" info="Каждая продажа точки списывается с позиции склада этой же точки. Подробности и подтверждение сомнительных подборов — в разделе «Сверка». Точки без настройки пока не сверяются.">
+          {fold("sf-pts", v.places, (pls) => <div className={cn("flex flex-col gap-1")}>
+            {pls.map((p) => {
               const r = rcs.find((x) => x.pt === p), on = !!r && RECON_PTS.includes(p);
               const q = v.all.filter((i) => (i.pt || "Без места") === p).reduce((a, i) => a + (+i.q || 0), 0);
               const chip = !r ? <Chip tone="muted">сверка не настроена</Chip> : r.status === "ok" ? <Chip tone="plus">сходится</Chip> : r.status === "warn" ? <Chip tone="warn">{"сомнительных: " + r.yellow}</Chip> : r.status === "err" ? <Chip tone="minus">{"несостыковок: " + r.red}</Chip> : <Chip tone="muted">продаж нет</Chip>;
@@ -218,16 +222,16 @@ export function StockFile({ c, pick, head }: { c: Ctx; pick: React.MutableRefObj
                 ? <button key={p} type="button" aria-label={`Открыть сверку: ${p}`} onClick={() => go("recon")} className={cn(cls, "bg-transparent outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-primary/40")}>{body}</button>
                 : <div key={p} className={cls}>{body}</div>;
             })}
-          </div>
+          </div>)}
         </Box>
       {pendBox}
-      <Box i={nx()} title="Категории по местам" sub="штуки">
-        <RowCards columns={phoneFirst(catCols, "tot", phone)} rows={v.cats} rowKey={(x) => x} dense
-          footer={<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-semibold"><span>Итого</span><span className="num">{fmt(v.QA)} шт · продажа {fmt(catSum())}</span></div>} />
+      <Box i={nx()} title={nT("Категории по местам", v.cats.length)} sub="штуки">
+        {fold("sf-cats", v.cats, (rows) => <RowCards columns={phoneFirst(catCols, "tot", phone)} rows={rows} rowKey={(x) => x} dense
+          footer={<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-semibold"><span>Итого</span><span className="num">{fmt(v.QA)} шт · продажа {fmt(catSum())}</span></div>} />)}
       </Box>
       <Box i={nx()} title={"По группам" + (pl0 === "all" ? "" : " · " + pl0)} sub={`${fmt(v.groups.length)} групп`}>
-        <RowCards columns={phoneFirst(grCols, "q", phone)} rows={v.groups} rowKey={(o) => o.k} dense
-          footer={<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-semibold"><span>Итого</span><span className="num">{fmt(v.items.length)} поз. · {fmt(v.Q)} шт · закупка {fmt(v.vC)} · продажа {fmt(v.vP)} · маржа {v.vP && v.vC ? pctF((v.vP - v.vC) / v.vP) : "—"}</span></div>} />
+        {fold("sf-groups", v.groups, (rows) => <RowCards columns={phoneFirst(grCols, "q", phone)} rows={rows} rowKey={(o) => o.k} dense
+          footer={<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-semibold"><span>Итого</span><span className="num">{fmt(v.items.length)} поз. · {fmt(v.Q)} шт · закупка {fmt(v.vC)} · продажа {fmt(v.vP)} · маржа {v.vP && v.vC ? pctF((v.vP - v.vC) / v.vP) : "—"}</span></div>} />)}
       </Box>
     </>
   );
