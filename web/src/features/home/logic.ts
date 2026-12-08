@@ -26,7 +26,8 @@ export interface DayBar { d: string; n: number; wd: string; v: number; label: st
 export interface PointToday { p: string; r: number; n: number; checks: string; seller: string; month: number; planPct: string | null }
 export interface LastSale { id: string; point: string; product: string; when: string; sum: number; pay: string }
 export type AlertIcon = "pay" | "report" | "sales" | "cash" | "tasks";
-export interface AlertItem { tone: "minus" | "warn" | "info"; icon: AlertIcon; title: string; sub: string; go: { tab: string; field?: string } }
+/** go.params — параметры адреса раздела (#tasks?view=problems) */
+export interface AlertItem { tone: "minus" | "warn" | "info"; icon: AlertIcon; title: string; sub: string; go: { tab: string; field?: string; params?: Record<string, string> } }
 export interface SectionLine { id: string; line: string; badge: number }
 
 const WDL = ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"];
@@ -160,12 +161,13 @@ export function homeData(d: Data, today: string, extra?: HomeExtra) {
   // открыто — не сдано и не принято (done — ждёт проверки владельца, closed — принято)
   const tk = extra?.tasks || [], tkOpen = tk.filter((t) => t.status !== "done" && t.status !== "closed");
   const tkOver = tkOpen.filter((t) => t.due && String(t.due).slice(0, 10) < today);
-  const answered = new Set((extra?.comments || []).filter((c) => c.author_label === "Владелец").map((c) => c.task_id));
-  const tkNew = tk.filter((t) => t.source === "seller" && t.status === "new"), tkNoAns = tkNew.filter((t) => !answered.has(t.id) && !t.urgent);
+  // проблемы с точки (с 08.12.2026): без срока — ещё не взяты в работу (нужны срок и ответственный); срочные — пока не сданы и не приняты
+  const tkNew = tk.filter((t) => t.source === "seller" && t.status === "new"), tkNoDue = tkNew.filter((t) => !t.due && !t.urgent); // срочные — в своей тревоге, не дублируем
   const tkUrgent = tkOpen.filter((t) => t.source === "seller" && t.urgent), tkCheck = tk.filter((t) => t.status === "done");
+  const toProblems = { tab: "tasks", params: { view: "problems" } };
   const names = (a: { title: string }[]) => a.slice(0, 2).map((t) => t.title).join(", ") + (a.length > 2 ? ` и ещё ${a.length - 2}` : "");
-  if (tkUrgent.length && full) taskAlerts.push({ tone: "minus", icon: "tasks", title: `Срочные проблемы: ${tkUrgent.length}`, sub: names(tkUrgent), go: { tab: "tasks" } });
-  if (tkNoAns.length && full) taskAlerts.push({ tone: "warn", icon: "tasks", title: `Проблемы от продавцов без ответа: ${tkNoAns.length}`, sub: names(tkNoAns), go: { tab: "tasks" } });
+  if (tkUrgent.length && full) taskAlerts.push({ tone: "minus", icon: "tasks", title: `Срочные проблемы: ${tkUrgent.length}`, sub: names(tkUrgent), go: toProblems });
+  if (tkNoDue.length && full) taskAlerts.push({ tone: "warn", icon: "tasks", title: `Проблемы без срока: ${tkNoDue.length}`, sub: names(tkNoDue), go: toProblems });
   if (tkOver.length) taskAlerts.push({ tone: "minus", icon: "tasks", title: `Просроченные задания: ${tkOver.length}`, sub: names(tkOver), go: { tab: "tasks" } });
   if (tkCheck.length && full) taskAlerts.push({ tone: "warn", icon: "tasks", title: `Ждут проверки: ${tkCheck.length}`, sub: names(tkCheck), go: { tab: "tasks" } });
   // просрочка: три последних месяца; «late» (не оплачен) и «part» (оплачен частично) с истёкшим сроком и остатком

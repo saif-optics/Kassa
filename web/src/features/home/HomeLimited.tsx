@@ -26,6 +26,7 @@ import { payOf } from "../sales/logic";
 import { debtsOf } from "../sales/debts";
 import { homeData, dateTitle } from "./logic";
 import { WeekChart } from "./WeekChart";
+import { hashOf } from "@/lib/go";
 import { GO, F_SALE, AL_TONE, HeroLine, tint } from "./shared";
 
 type Ic = "tasks" | "exp" | "debt";
@@ -67,7 +68,7 @@ export function HomeLimited({ d }: { d: Data }) {
   const secs = h.sections.filter((s) => canTab(a, s.id) && nav[s.id]);
   // «Требует внимания»: просроченные задания, расход дня не внесён, долги (расход и долги — только основной точки)
   const alerts: Al[] = useMemo(() => {
-    const out: Al[] = h.alerts.filter((x) => x.icon === "tasks").map((x) => ({ tone: x.tone, icon: "tasks" as const, title: x.title, sub: x.sub, go: "tasks" }));
+    const out: Al[] = h.alerts.filter((x) => x.icon === "tasks").map((x) => ({ tone: x.tone, icon: "tasks" as const, title: x.title, sub: x.sub, go: hashOf(x.go.tab, x.go.params) }));
     if (onMain && canPerm(a, "exp_add") && pt && !d.entries.some((e) => e.date === today && e.type === "exp" && (!e.branch || e.branch === pt)))
       out.push({ tone: "warn", icon: "exp", title: "Расход дня не внесён", sub: "за сегодня расходов точки нет", go: "sales?sec=exp" });
     if (onMain && canPerm(a, "debts_view")) {

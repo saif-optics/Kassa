@@ -2,10 +2,12 @@
 // оболочка формы (лист снизу / карточка сверху), форма «Сообщить о проблеме».
 // Действия: ответственный — «Взял в работу», «Сделано» (комментарий + фото/скриншот); владелец/админ — «Принять», «Вернуть в работу»,
 // смена ответственного, удаление. Сотрудник сам задание не закрывает.
-import { useRef, useState, type ReactNode } from "react";
+// Проблема с точки у владельца/админа: блок «Устранение» — срок, время, ответственный, комментарий → «В работу» (tasks_problem_take);
+// «Закрыть без устранения» — только с причиной (от 3 знаков); из «В работе» «Принять» — с комментарием, из «Ждёт проверки» — как задание.
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, Check, ChevronDown, FileText, ImageIcon, Paperclip, Play, Send, Trash2, Undo2, X } from "lucide-react";
+import { CalendarClock, Camera, Check, ChevronDown, FileText, ImageIcon, Paperclip, Play, Send, Trash2, Undo2, X, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,10 +22,10 @@ import { DUR, EASE, land } from "@/lib/motion";
 import { isDemo } from "@/lib/source";
 import { useIsPhone } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
-import { MAXLEN, PRI, PTYPE_NAME, PTYPES, ST, errMsg, fmtD, fmtT, isOpen, isOverdue, type CommentKind, type NewProblem, type PType, type Priority, type ProblemType, type Status, type Task, type TaskComment, type TaskFile, type useTaskActions } from "./logic";
+import { MAXLEN, PRI, PTYPE_NAME, PTYPES, REASON_MIN, ST, errMsg, fmtD, fmtT, isOpen, isOverdue, todayTash, type CommentKind, type NewProblem, type PType, type Priority, type ProblemType, type Status, type Task, type TaskComment, type TaskFile, type useTaskActions } from "./logic";
 import { ACCEPT, MAX_FILES, isImage, signedUrl, sizeText } from "./files";
-import { ScopeChip, assigneeName, pointPeople, taskPeople, userName, type Who } from "./common";
-import { lc } from "./calendar";
+import { ScopeChip, assigneeName, pointPeople, problemPeople, reporterName, taskPeople, userName, type Who } from "./common";
+import { addDays, lc } from "./calendar";
 
 type Actions = ReturnType<typeof useTaskActions>;
 const PRI_TONE: Record<Priority, ChipTone> = { high: "minus", normal: "muted", low: "info" };
@@ -133,7 +135,14 @@ const Info = ({ k, children }: { k: string; children: ReactNode }) => (
 export function Details({ t, comments, files, w, act }: { t: Task; comments: TaskComment[]; files: TaskFile[]; w: Who; act: Actions }) {
   const admin = w.me.isAdmin, mine = !!t.mine || (!!t.assignee_email && lc(t.assignee_email) === lc(w.me.email));
   const [text, setText] = useState(""), [busy, setBusy] = useState(false), [ask, setAsk] = useState(false);
-  const [mode, setMode] = useState<null | "finish" | "return">(null), [note, setNote] = useState(""), [pics, setPics] = useState<File[]>([]);
+  // finish — сдача с фото; return — вернуть; reason — закрыть проблему без устранения; accept — принять проблему из «В работе» с комментарием
+  const [mode, setMode] = useState<null | "finish" | "return" | "reason" | "accept">(null), [note, setNote] = useState(""), [pics, setPics] = useState<File[]>([]);
+  const problem = t.source === "seller", today = todayTash(), od = isOverdue(t, today);
+  // блок «Устранение»: у новой проблемы без срока открыт всегда; в работе — по кнопке, при просрочке открыт сразу
+  const takeable = admin && problem && (t.status === "new" || t.status === "work"), fresh = takeable && !t.due;
+  const [takeOpen, setTakeOpen] = useState(fresh || od);
+  // статус или срок сменились (вернули в новые / в работу) — блок открывается заново
+  useEffect(() => { setTakeOpen(fresh || od); }, [t.status, t.due]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = async (f: () => Promise<void>, ok?: string) => { if (busy) return; setBusy(true); try { await f(); if (ok) toast.success(ok); } catch (e) { fail(e); } setBusy(false); };
   const send = (e: React.FormEvent) => { e.preventDefault(); const b = text.trim(); if (!b) return; run(async () => { await act.comment(t.id, b); setText(""); }); };
   const finish = (e: React.FormEvent) => {
@@ -145,25 +154,47 @@ export function Details({ t, comments, files, w, act }: { t: Task; comments: Tas
   const ret = (e: React.FormEvent) => {
     e.preventDefault();
     if (!note.trim()) { toast.error("Напишите, что доделать"); return; }
-    run(async () => { await act.verify(t.id, false, note.trim()); setMode(null); setNote(""); }, "Возвращено в работу");
+    run(async () => { await act.verify(t.id, false, note.trim()); setMode(null); setNote(""); }, t.status === "closed" && backToNew ? "Возвращено в новые" : "Возвращено в работу");
   };
   // кто может отвечать: задание точки — люди этой точки, задание человеку — все с правом «Задания»
   const people = t.scope === "point" && t.point ? pointPeople(w.users, t.point) : taskPeople(w.users);
   const an = assigneeName(w, t), byComment = new Map<string, TaskFile[]>();
   files.forEach((f) => { const k = f.comment_id || ""; byComment.set(k, [...(byComment.get(k) || []), f]); });
   const loose = files.filter((f) => !f.comment_id || !comments.some((c) => c.id === f.comment_id));
-  const canAccept = admin && (t.status === "done" || (t.source === "seller" && t.status !== "closed"));
+  const reason = (e: React.FormEvent, ok: string) => {
+    e.preventDefault();
+    if (note.trim().length < REASON_MIN) { toast.error(fresh ? "Возьмите в работу или напишите причину закрытия" : "Напишите, что сделано или почему закрываете"); return; }
+    run(async () => { await act.verify(t.id, true, note.trim()); setMode(null); setNote(""); }, ok);
+  };
+  // принять: сданное — сразу; проблему в работе — с комментарием (режим accept); проблему без срока — через «Закрыть без устранения»
+  const canAccept = admin && (t.status === "done" || (problem && !!t.due && isOpen(t)));
   const canReturn = admin && (t.status === "done" || t.status === "closed");
+  const backToNew = problem && (!t.due || !t.assignee_email);
 
   return (
     <div className="mt-2.5 flex flex-col gap-3 border-t border-border/70 pt-2.5 text-[13px]">
       {t.body ? <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{t.body}</p> : <p className="text-muted-foreground">Без описания</p>}
+      {takeable && od && <p role="alert" className="rounded-xl bg-minus-soft px-3 py-2 text-[12.5px] font-semibold text-minus">Срок прошёл — поставьте новый</p>}
+      {takeable && mode !== "reason" && (takeOpen
+        ? <TakeForm key={t.status + (t.due || "")} t={t} w={w} act={act} busy={busy} run={run} today={today} onDone={() => setTakeOpen(false)}
+            onCancel={fresh ? undefined : () => setTakeOpen(false)} onReason={fresh ? () => { setMode("reason"); setNote(""); } : undefined} />
+        : <Button type="button" variant="secondary" onClick={() => setTakeOpen(true)} className="h-10 rounded-full max-sm:w-full sm:self-start"><CalendarClock />Перенести срок или сменить ответственного</Button>)}
+      {mode === "reason" && (
+        <form onSubmit={(e) => reason(e, "Закрыто без устранения")} className="flex flex-col gap-2.5 rounded-xl border border-border/70 p-3">
+          <b className="text-[13.5px]">Почему закрываете без устранения</b>
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAXLEN.comment} aria-label="Причина закрытия" placeholder="Например: не проблема, само прошло" className="min-h-16 text-[14px]" autoFocus />
+          <div className="flex gap-2">
+            <Button type="submit" disabled={busy} className="h-10 flex-1 rounded-full sm:flex-none sm:px-5"><XCircle />Закрыть</Button>
+            <Button type="button" variant="secondary" onClick={() => setMode(null)} className="h-10 flex-1 rounded-full sm:flex-none">Отмена</Button>
+          </div>
+        </form>
+      )}
       <div className="flex flex-col gap-1 text-[12.5px]">
         {(an || t.source === "owner") && <Info k="Ответственный">{an || "не назначен"}{t.point && t.scope !== "all" ? <span className="text-muted-foreground"> · {t.point}</span> : null}</Info>}
         {t.due && <Info k="Срок">{fmtD(t.due)}{t.due_time ? " до " + t.due_time : ""}</Info>}
         {t.source === "seller" && <Info k="Проблема">{t.ptype ? PTYPE_NAME[t.ptype] : "без типа"}{t.urgent ? <b className="text-minus"> · срочно</b> : " · обычно"}</Info>}
         <Info k="Статус"><Chip tone={ST_TONE[t.status]}>{ST[t.status]}</Chip>{t.status === "closed" && t.verified_at ? <span className="ml-1.5 text-muted-foreground">{fmtT(t.verified_at)}</span> : null}</Info>
-        <Info k="Создано">{fmtT(t.created_at)}{t.created_label ? " · " + t.created_label : ""}</Info>
+        <Info k={problem ? "Сообщил" : "Создано"}>{fmtT(t.created_at)}{" · " + reporterName(w, t)}</Info>
       </div>
       {loose.length > 0 && <FileList files={loose} />}
       <div className="flex flex-col gap-1.5">
@@ -198,13 +229,24 @@ export function Details({ t, comments, files, w, act }: { t: Task; comments: Tas
       )}
 
       {/* владелец/админ: принять или вернуть */}
-      {(canAccept || canReturn) && mode !== "return" && (
+      {(canAccept || canReturn) && mode !== "return" && mode !== "accept" && (
         <div className="flex flex-wrap gap-2">
-          {canAccept && <Button type="button" disabled={busy} onClick={() => run(() => act.verify(t.id, true), "Принято")} className="h-10 rounded-full bg-plus text-[#04202b] hover:bg-plus/90 max-sm:flex-1"><Check />Принять</Button>}
-          {canReturn && <Button type="button" variant="secondary" disabled={busy} onClick={() => { setMode("return"); setNote(""); }} className="h-10 rounded-full max-sm:flex-1"><Undo2 />Вернуть в работу</Button>}
+          {canAccept && <Button type="button" disabled={busy} onClick={() => (t.status === "done" ? run(() => act.verify(t.id, true), "Принято") : (setMode("accept"), setNote("")))} className="h-10 rounded-full bg-plus text-[#04202b] hover:bg-plus/90 max-sm:flex-1"><Check />Принять</Button>}
+          {canReturn && <Button type="button" variant="secondary" disabled={busy} onClick={() => { setMode("return"); setNote(""); }} className="h-10 rounded-full max-sm:flex-1"><Undo2 />{t.status === "closed" && backToNew ? "Вернуть в новые" : "Вернуть в работу"}</Button>}
         </div>
       )}
       {admin && t.source === "owner" && isOpen(t) && <p className="text-[12px] text-muted-foreground">Принять можно, когда ответственный нажмёт «Сделано» и приложит фото.</p>}
+      {admin && problem && t.status === "work" && mode !== "accept" && <p className="text-[12px] text-muted-foreground">Ответственный сдаст с фото. Устранили сами — «Принять» с комментарием.</p>}
+      {mode === "accept" && (
+        <form onSubmit={(e) => reason(e, "Принято")} className="flex flex-col gap-2.5 rounded-xl border border-border/70 p-3">
+          <b className="text-[13.5px]">Что сделано / почему закрываете</b>
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAXLEN.comment} aria-label="Что сделано или почему закрываете" className="min-h-16 text-[14px]" autoFocus />
+          <div className="flex gap-2">
+            <Button type="submit" disabled={busy} className="h-10 flex-1 rounded-full bg-plus text-[#04202b] hover:bg-plus/90 sm:flex-none sm:px-5"><Check />Принять</Button>
+            <Button type="button" variant="secondary" onClick={() => setMode(null)} className="h-10 flex-1 rounded-full sm:flex-none">Отмена</Button>
+          </div>
+        </form>
+      )}
       {mode === "return" && (
         <form onSubmit={ret} className="flex flex-col gap-2.5 rounded-xl border border-border/70 p-3">
           <b className="text-[13.5px]">Что доделать</b>
@@ -226,7 +268,7 @@ export function Details({ t, comments, files, w, act }: { t: Task; comments: Tas
           {t.source === "owner" && isOpen(t) && t.scope !== "all" && (
             <div className="flex min-w-0 flex-col gap-1.5">
               <Label className="text-[12.5px] text-muted-foreground">Сменить ответственного</Label>
-              <Select value={lc(t.assignee_email) || undefined} onValueChange={(v) => { const u = people.find((x) => lc(x.email) === v); if (u) run(() => act.setAssignee(t.id, u.email, userName(u)), "Ответственный изменён"); }}>
+              <Select value={lc(t.assignee_email) || undefined} onValueChange={(v) => { const u = people.find((x) => lc(x.email) === v); if (u) run(() => act.setAssignee(t, u.email, userName(u)), "Ответственный изменён"); }}>
                 <SelectTrigger aria-label="Ответственный" className="h-10 w-full rounded-lg"><SelectValue placeholder={people.length ? "Выберите человека" : "В точке нет людей с доступом к заданиям"} /></SelectTrigger>
                 <SelectContent>{people.map((u) => <SelectItem key={u.email} value={lc(u.email)}>{userName(u)}{u.point && t.scope === "person" ? <span className="ml-1.5 text-muted-foreground">· {u.point}</span> : null}</SelectItem>)}</SelectContent>
               </Select>
@@ -246,6 +288,45 @@ export function Details({ t, comments, files, w, act }: { t: Task; comments: Tas
         </div>
       )}
     </div>
+  );
+}
+
+/** «Устранение» проблемы (владелец/админ): срок — пустой и обязательный, не раньше сегодня по Ташкенту; время — необязательно;
+ *  ответственный — люди точки с «Заданиями» и владелец с админами; комментарий — необязательно. Смена ответственного — тоже здесь (с новым сроком). */
+function TakeForm({ t, w, act, busy, run, today, onDone, onCancel, onReason }: {
+  t: Task; w: Who; act: Actions; busy: boolean; run: (f: () => Promise<void>, ok?: string) => Promise<void>; today: string; onDone: () => void; onCancel?: () => void; onReason?: () => void;
+}) {
+  const people = problemPeople(w.users, t.point), cur = lc(t.assignee_email);
+  const [due, setDue] = useState(""), [time, setTime] = useState(""), [person, setPerson] = useState(cur && people.some((u) => lc(u.email) === cur) ? cur : ""), [note, setNote] = useState("");
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!due) { toast.error("Укажите срок устранения"); return; }
+    if (due < today) { toast.error("Срок не может быть в прошлом"); return; }
+    if (!person) { toast.error("Укажите, кто устраняет"); return; }
+    const u = people.find((x) => lc(x.email) === person);
+    run(async () => { await act.problemTake(t.id, { due, time, person, personLabel: u ? u.label || u.position || "" : "", body: note.trim() }); onDone(); }, t.status === "new" ? "Взято в работу" : "Сохранено");
+  };
+  const fieldCls = "h-10 rounded-lg text-[14px]";
+  return (
+    <form onSubmit={submit} aria-label="Устранение" className="flex flex-col gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3">
+      <b className="text-[13.5px]">Устранение{t.status === "work" ? " — новый срок или ответственный" : ""}</b>
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,7.5rem)] gap-2">
+        <div className="flex min-w-0 flex-col gap-1"><Label htmlFor={"due-" + t.id} className="text-[12px] text-muted-foreground">Срок устранения</Label>
+          <Input id={"due-" + t.id} type="date" required value={due} min={today} max={addDays(today, 400)} onChange={(e) => setDue(e.target.value)} className={fieldCls} /></div>
+        <div className="flex min-w-0 flex-col gap-1"><Label htmlFor={"time-" + t.id} className="text-[12px] text-muted-foreground">Время</Label>
+          <Input id={"time-" + t.id} type="time" value={time} onChange={(e) => setTime(e.target.value)} className={fieldCls} /></div>
+      </div>
+      <Select value={person || undefined} onValueChange={setPerson}>
+        <SelectTrigger aria-label="Кто устраняет" className="h-10 w-full rounded-lg"><SelectValue placeholder="Кто устраняет" /></SelectTrigger>
+        <SelectContent>{people.map((u) => <SelectItem key={u.email} value={lc(u.email)}>{userName(u)}<span className="ml-1.5 text-muted-foreground">· {u.point || "все точки"}</span></SelectItem>)}</SelectContent>
+      </Select>
+      <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAXLEN.comment} aria-label="Комментарий ответственному" placeholder="Комментарий (необязательно)" className="min-h-10 text-[14px]" rows={1} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={busy} className="h-10 flex-1 rounded-full sm:flex-none sm:px-5"><Play />{t.status === "new" ? "В работу" : "Сохранить"}</Button>
+        {onReason && <Button type="button" variant="secondary" disabled={busy} onClick={onReason} className="h-10 flex-1 rounded-full sm:flex-none"><XCircle />Закрыть без устранения</Button>}
+        {onCancel && <Button type="button" variant="secondary" onClick={onCancel} className="h-10 flex-1 rounded-full sm:flex-none">Отмена</Button>}
+      </div>
+    </form>
   );
 }
 

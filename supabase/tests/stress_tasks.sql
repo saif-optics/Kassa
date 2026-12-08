@@ -297,3 +297,195 @@ end $$;
 reset role;
 select * from r;
 rollback;
+
+-- ===== Проблемы с точки (08.12.2026, миграция 20261208_02): срок и ответственный при взятии в работу, закрытие с причиной =====
+-- Нужна применённая 20261208_02. Пользователи вымышленные (*.invalid), sub — выдуманные uuid (для auth.uid()).
+-- Проблемы вставляются без входа (как старые строки), задание владельца — со сроком и ответственным.
+-- Норма: «ПРОШЛО!» нет нигде; строки с «(норма: …)» сверить глазами. Прогон 08.12.2026 (миграция и блок в одной откатанной транзакции): все строки в норме.
+begin;
+insert into public.members(email, role, point) values
+  ('stress-pr-adm@example.invalid','admin',null), ('stress-pr-s1@example.invalid','seller','C1'),
+  ('stress-pr-s2@example.invalid','seller','C1'), ('stress-pr-y@example.invalid','seller','Яшнабад'),
+  ('stress-pr-nt@example.invalid','seller','C1'), ('stress-pr-off@example.invalid','seller','C1');
+update public.members set perms = '{"tasks":false}' where email = 'stress-pr-nt@example.invalid';  -- без права «Задания»
+update public.members set active = false where email = 'stress-pr-off@example.invalid';           -- выключен
+-- маркетолог Премиума, у которого C1 — только точка просмотра
+insert into public.members(email, role, point, view_points) values ('stress-pr-mk@example.invalid','marketer','Премиум','{C1}');
+insert into public.tasks(scope, point, title, body, priority, source, created_by, ptype, urgent) values
+  ('point','C1','PR1 терминал','не печатает','high','seller','stress-pr-s1@example.invalid','terminal',true),
+  ('point','C1','PR2 ключ','нет ключа','normal','seller','stress-pr-s2@example.invalid','place',false),
+  ('point','C1','PR3 само прошло','','normal','seller','stress-pr-s1@example.invalid','other',false),
+  ('point','C1','PR4 лампа','','normal','seller','stress-pr-s1@example.invalid','place',false),
+  ('point','C1','PR5 без срока','','normal','seller','stress-pr-s1@example.invalid','other',false),
+  ('point','C1','PR6 починили','','normal','seller','stress-pr-s1@example.invalid','other',false),
+  ('point','C1','PR7 срок сегодня','','normal','seller','stress-pr-s1@example.invalid','goods',false);
+insert into public.tasks(scope, point, title, source, created_by, ptype, status, verified_at) values
+  ('point','C1','PR закрытая','seller','stress-pr-s1@example.invalid','other','closed', now());
+insert into public.tasks(scope, point, title, source, created_by, ptype, status, due, assignee, assignee_email) values
+  ('point','C1','PR сданная','seller','stress-pr-s1@example.invalid','other','done', (now() at time zone 'Asia/Tashkent')::date, 'Продавец 2', 'stress-pr-s2@example.invalid');
+insert into public.tasks(scope, point, title, due, assignee, assignee_email, created_by) values
+  ('point','C1','PR задание владельца',(now() at time zone 'Asia/Tashkent')::date + 2,'Продавец 2','stress-pr-s2@example.invalid','stress-pr-adm@example.invalid');
+select set_config('st.p1', (select id::text from public.tasks where title='PR1 терминал'), true);
+select set_config('st.p2', (select id::text from public.tasks where title='PR2 ключ'), true);
+select set_config('st.p3', (select id::text from public.tasks where title='PR3 само прошло'), true);
+select set_config('st.p4', (select id::text from public.tasks where title='PR4 лампа'), true);
+select set_config('st.p5', (select id::text from public.tasks where title='PR5 без срока'), true);
+select set_config('st.p6', (select id::text from public.tasks where title='PR6 починили'), true);
+select set_config('st.p7', (select id::text from public.tasks where title='PR7 срок сегодня'), true);
+select set_config('st.pc', (select id::text from public.tasks where title='PR закрытая'), true);
+select set_config('st.pd', (select id::text from public.tasks where title='PR сданная'), true);
+select set_config('st.po', (select id::text from public.tasks where title='PR задание владельца'), true);
+create temp table r(t text, v text) on commit drop; grant all on r to authenticated, anon;
+set local role authenticated;
+
+-- продавец (автор) и маркетолог: взять в работу не могут
+select set_config('request.jwt.claims', '{"email":"stress-pr-s1@example.invalid","sub":"00000000-0000-4000-8000-0000000000b1","role":"authenticated"}', true);
+do $$ declare j json; begin
+  begin perform public.tasks_problem_take(current_setting('st.p1')::uuid, (now() at time zone 'Asia/Tashkent')::date, null, 'stress-pr-s1@example.invalid', null); insert into r values('seller_take','ПРОШЛО!'); exception when others then insert into r values('seller_take', sqlerrm); end;
+  -- автор видит свою проблему как «Вы», чужую — «Сотрудник точки»; почт и created_by нет
+  begin j := public.tasks_visible(null, null);
+    insert into r values('seller_labels (норма: PR1 — Вы, PR2 — Сотрудник точки, created_by нет, почт нет)',
+      'PR1 — ' || (select e->>'created_label' from json_array_elements(j->'tasks') e where e->>'id' = current_setting('st.p1'))
+      || ', PR2 — ' || (select e->>'created_label' from json_array_elements(j->'tasks') e where e->>'id' = current_setting('st.p2'))
+      || ', created_by ' || coalesce((select e->>'created_by' from json_array_elements(j->'tasks') e where e->>'id' = current_setting('st.p1')), 'нет')
+      || ', почты в json: ' || (position('.invalid' in j::text) > 0)::text);
+  exception when others then insert into r values('seller_labels', sqlerrm); end;
+end $$;
+select set_config('request.jwt.claims', '{"email":"stress-pr-mk@example.invalid","sub":"00000000-0000-4000-8000-0000000000b5","role":"authenticated"}', true);
+do $$ begin
+  begin perform public.tasks_problem_take(current_setting('st.p1')::uuid, (now() at time zone 'Asia/Tashkent')::date, null, 'stress-pr-mk@example.invalid', null); insert into r values('marketer_take','ПРОШЛО!'); exception when others then insert into r values('marketer_take', sqlerrm); end;
+end $$;
+
+-- админ: отказы take
+select set_config('request.jwt.claims', '{"email":"stress-pr-adm@example.invalid","sub":"00000000-0000-4000-8000-0000000000b4","role":"authenticated"}', true);
+do $$ declare d date := (now() at time zone 'Asia/Tashkent')::date; p1 uuid := current_setting('st.p1')::uuid; s2 text := 'stress-pr-s2@example.invalid'; begin
+  begin perform public.tasks_problem_take(p1, null, null, s2, null); insert into r values('take_no_due','ПРОШЛО!'); exception when others then insert into r values('take_no_due', sqlerrm); end;
+  begin perform public.tasks_problem_take(p1, d - 1, null, s2, null); insert into r values('take_due_yesterday','ПРОШЛО!'); exception when others then insert into r values('take_due_yesterday', sqlerrm); end;
+  begin perform public.tasks_problem_take(p1, d + 401, null, s2, null); insert into r values('take_due_401','ПРОШЛО!'); exception when others then insert into r values('take_due_401', sqlerrm); end;
+  begin perform public.tasks_problem_take(p1, d, null, '  ', null); insert into r values('take_no_assignee','ПРОШЛО!'); exception when others then insert into r values('take_no_assignee', sqlerrm); end;
+  begin perform public.tasks_problem_take(p1, d, null, 'stress-pr-y@example.invalid', null); insert into r values('take_other_point','ПРОШЛО!'); exception when others then insert into r values('take_other_point', sqlerrm); end;
+  begin perform public.tasks_problem_take(p1, d, null, 'stress-pr-nt@example.invalid', null); insert into r values('take_no_tasks_perm','ПРОШЛО!'); exception when others then insert into r values('take_no_tasks_perm', sqlerrm); end;
+  begin perform public.tasks_problem_take(p1, d, null, 'stress-pr-off@example.invalid', null); insert into r values('take_inactive','ПРОШЛО!'); exception when others then insert into r values('take_inactive', sqlerrm); end;
+  begin perform public.tasks_problem_take(p1, d, null, 'stress-pr-mk@example.invalid', null); insert into r values('take_view_point_only','ПРОШЛО!'); exception when others then insert into r values('take_view_point_only', sqlerrm); end;
+  begin perform public.tasks_problem_take(p1, d, null, 'nobody@example.invalid', null); insert into r values('take_unknown_person','ПРОШЛО!'); exception when others then insert into r values('take_unknown_person', sqlerrm); end;
+  begin perform public.tasks_problem_take(current_setting('st.po')::uuid, d, null, s2, null); insert into r values('take_owner_task','ПРОШЛО!'); exception when others then insert into r values('take_owner_task', sqlerrm); end;
+  begin perform public.tasks_problem_take(current_setting('st.pd')::uuid, d, null, s2, null); insert into r values('take_done','ПРОШЛО!'); exception when others then insert into r values('take_done', sqlerrm); end;
+  begin perform public.tasks_problem_take(current_setting('st.pc')::uuid, d, null, s2, null); insert into r values('take_closed','ПРОШЛО!'); exception when others then insert into r values('take_closed', sqlerrm); end;
+  begin perform public.tasks_problem_take(gen_random_uuid(), d, null, s2, null); insert into r values('take_missing','ПРОШЛО!'); exception when others then insert into r values('take_missing', sqlerrm); end;
+  begin perform public.tasks_problem_take(p1, d, null, s2, repeat('а', 2001)); insert into r values('take_body_2001','ПРОШЛО!'); exception when others then insert into r values('take_body_2001', sqlerrm); end;
+end $$;
+
+-- админ: норма take, повтор, перенос срока, смена ответственного, себе
+do $$ declare d date := (now() at time zone 'Asia/Tashkent')::date; p1 uuid := current_setting('st.p1')::uuid; s2 text := 'stress-pr-s2@example.invalid'; st text; begin
+  begin st := public.tasks_problem_take(p1, d, time '18:00', s2, 'Поменяйте рулон');
+    insert into r select 'take_ok (норма: work, срок сегодня 18:00, подпись «Сотрудник точки», 1 комментарий, assigned у s2 = 1)',
+      st || ', ' || x.status || ', срок ' || to_char(x.due, 'DD.MM') || ' ' || coalesce(to_char(x.due_time, 'HH24:MI'), '—') || ', подпись ' || coalesce(x.assignee, '—')
+      || ', комментариев ' || (select count(*) from public.task_comments k where k.task_id = p1 and k.kind = 'comment')
+      || ', assigned у s2 = ' || (select count(*) from public.notify_queue q where q.to_email = s2 and q.kind = 'assigned' and q.task_id = p1)
+      from public.tasks x where x.id = p1;
+  exception when others then insert into r values('take_ok', sqlerrm); end;
+  begin perform public.tasks_problem_take(p1, d, time '18:00', s2, null);
+    insert into r select 'take_same_again (норма: assigned у s2 всё ещё 1)', 'assigned у s2 = ' || count(*) from public.notify_queue q where q.to_email = s2 and q.kind = 'assigned' and q.task_id = p1;
+  exception when others then insert into r values('take_same_again', sqlerrm); end;
+  begin perform public.tasks_problem_take(p1, d + 1, null, s2, null);
+    -- в одной транзакции created_at у строк одинаковый — ищем строку переноса по тексту
+    insert into r select 'take_move_due (норма: assigned у s2 = 2, из них «срок перенесён на …» — 1)', 'assigned у s2 = ' || count(*) || ', перенос: '
+      || count(*) filter (where q.body like 'срок перенесён на %') || ' — ' || coalesce(max(q.body) filter (where q.body like 'срок перенесён на %'), 'нет')
+      from public.notify_queue q where q.to_email = s2 and q.kind = 'assigned' and q.task_id = p1;
+  exception when others then insert into r values('take_move_due', sqlerrm); end;
+  -- смена ответственного на автора проблемы s1: «назначено» ему, s2 — ничего нового
+  begin perform public.tasks_problem_take(p1, d + 1, null, 'stress-pr-s1@example.invalid', null);
+    insert into r values('take_change_person (норма: s1 = 1, s2 = 2)',
+      's1 = ' || (select count(*) from public.notify_queue q where q.to_email = 'stress-pr-s1@example.invalid' and q.kind = 'assigned' and q.task_id = p1)
+      || ', s2 = ' || (select count(*) from public.notify_queue q where q.to_email = s2 and q.kind = 'assigned' and q.task_id = p1));
+  exception when others then insert into r values('take_change_person', sqlerrm); end;
+  -- админ назначил себя: строки «назначено» нет (норма — себе не пишем), в том числе при переносе срока
+  begin perform public.tasks_problem_take(current_setting('st.p2')::uuid, d, null, 'stress-pr-adm@example.invalid', null);
+    perform public.tasks_problem_take(current_setting('st.p2')::uuid, d + 3, null, 'stress-pr-adm@example.invalid', null);
+    insert into r select 'take_self (норма: work, очередь админа по PR2 пустая)', x.status || ', строк ' || (select count(*) from public.notify_queue q where q.task_id = x.id and q.kind = 'assigned')
+      from public.tasks x where x.id = current_setting('st.p2')::uuid;
+  exception when others then insert into r values('take_self', sqlerrm); end;
+  -- PR4 и PR7 — в работу s2 (PR7 со сроком сегодня — для notify_build)
+  begin perform public.tasks_problem_take(current_setting('st.p4')::uuid, d + 2, null, s2, null); perform public.tasks_problem_take(current_setting('st.p7')::uuid, d, null, s2, null);
+    insert into r values('take_p4_p7 (норма: в работе)', 'в работе'); exception when others then insert into r values('take_p4_p7', sqlerrm); end;
+  -- тот же ответственный и тот же день, но другое время: строка «срок перенесён» в очереди
+  begin perform public.tasks_problem_take(current_setting('st.p7')::uuid, d, time '19:00', s2, null);
+    insert into r select 'take_move_time (норма: «срок перенесён на …» — 1)', 'перенос: ' || count(*) filter (where q.body like 'срок перенесён на %') || ' — ' || coalesce(max(q.body) filter (where q.body like 'срок перенесён на %'), 'нет')
+      from public.notify_queue q where q.to_email = s2 and q.kind = 'assigned' and q.task_id = current_setting('st.p7')::uuid;
+  exception when others then insert into r values('take_move_time', sqlerrm); end;
+end $$;
+
+-- админ: приёмка и возврат по правилам проблем, ограничение от прямой правки
+do $$ declare n int; begin
+  begin perform public.tasks_verify(current_setting('st.p3')::uuid, true, null); insert into r values('verify_no_due_no_comment','ПРОШЛО!'); exception when others then insert into r values('verify_no_due_no_comment', sqlerrm); end;
+  begin perform public.tasks_verify(current_setting('st.p3')::uuid, true, 'ок'); insert into r values('verify_no_due_2_chars','ПРОШЛО!'); exception when others then insert into r values('verify_no_due_2_chars', sqlerrm); end;
+  begin perform public.tasks_verify(current_setting('st.p3')::uuid, true, 'не проблема, само прошло');
+    insert into r select 'verify_no_due_reason (норма: closed)', status from public.tasks where id = current_setting('st.p3')::uuid;
+  exception when others then insert into r values('verify_no_due_reason', sqlerrm); end;
+  begin perform public.tasks_verify(current_setting('st.p3')::uuid, false, 'снова повторилось');
+    insert into r select 'return_closed_no_due (норма: new)', status from public.tasks where id = current_setting('st.p3')::uuid;
+  exception when others then insert into r values('return_closed_no_due', sqlerrm); end;
+  begin perform public.tasks_verify(current_setting('st.p6')::uuid, true, 'починили');
+    insert into r select 'old_style_close_pochinili (норма: closed)', status from public.tasks where id = current_setting('st.p6')::uuid;
+  exception when others then insert into r values('old_style_close_pochinili', sqlerrm); end;
+  begin perform public.tasks_verify(current_setting('st.p4')::uuid, true, null); insert into r values('verify_work_no_comment','ПРОШЛО!'); exception when others then insert into r values('verify_work_no_comment', sqlerrm); end;
+  begin perform public.tasks_verify(current_setting('st.p4')::uuid, true, 'да'); insert into r values('verify_work_2_chars','ПРОШЛО!'); exception when others then insert into r values('verify_work_2_chars', sqlerrm); end;
+  begin perform public.tasks_verify(current_setting('st.p4')::uuid, true, 'заменил лампу сам');
+    insert into r select 'verify_work_comment (норма: closed)', status from public.tasks where id = current_setting('st.p4')::uuid;
+  exception when others then insert into r values('verify_work_comment', sqlerrm); end;
+  begin perform public.tasks_verify(current_setting('st.p1')::uuid, true, null); insert into r values('verify_p1_work_no_comment','ПРОШЛО!'); exception when others then insert into r values('verify_p1_work_no_comment', sqlerrm); end;
+  -- прямая правка админом (RLS разрешает): «В работе» без срока и ответственный без срока — отказ по ограничению
+  begin update public.tasks set status = 'work' where id = current_setting('st.p5')::uuid; get diagnostics n = row_count; insert into r values('direct_work_no_due', 'ПРОШЛО! ' || n); exception when others then insert into r values('direct_work_no_due (норма: tasks_problem_work_chk)', sqlerrm); end;
+  begin update public.tasks set assignee_email = 'stress-pr-s2@example.invalid', assignee = 'Продавец 2' where id = current_setting('st.p5')::uuid; get diagnostics n = row_count; insert into r values('direct_assignee_no_due', 'ПРОШЛО! ' || n); exception when others then insert into r values('direct_assignee_no_due (норма: tasks_problem_work_chk)', sqlerrm); end;
+  begin update public.tasks set due = null where id = current_setting('st.p7')::uuid; get diagnostics n = row_count; insert into r values('direct_drop_due_in_work', 'ПРОШЛО! ' || n); exception when others then insert into r values('direct_drop_due_in_work (норма: tasks_problem_work_chk)', sqlerrm); end;
+  begin update public.tasks set title = 'PR5 без срока (правка)' where id = current_setting('st.p5')::uuid; get diagnostics n = row_count; insert into r values('direct_edit_new_problem (норма: 1 строка)', n || ' строка'); exception when others then insert into r values('direct_edit_new_problem', sqlerrm); end;
+  -- админ видит почту автора (created_by)
+  begin insert into r select 'admin_created_by (норма: stress-pr-s2@…)', coalesce((select e->>'created_by' from json_array_elements(public.tasks_visible(null, null)->'tasks') e where e->>'id' = current_setting('st.p2')), 'нет');
+  exception when others then insert into r values('admin_created_by', sqlerrm); end;
+end $$;
+
+-- автор проблемы, назначенный ответственным (s1): видит «моё», загружает фото и сдаёт
+select set_config('request.jwt.claims', '{"email":"stress-pr-s1@example.invalid","sub":"00000000-0000-4000-8000-0000000000b1","role":"authenticated"}', true);
+do $$ declare p1 text := current_setting('st.p1'); n int; j json; begin
+  begin j := public.tasks_visible(null, null);
+    insert into r values('author_assignee_visible (норма: work, mine=true, срок есть)', (select e->>'status' || ', mine=' || (e->>'mine') || ', срок ' || coalesce(e->>'due', 'нет') from json_array_elements(j->'tasks') e where e->>'id' = p1));
+  exception when others then insert into r values('author_assignee_visible', sqlerrm); end;
+  -- продавец-ответственный не видит почт: ни assignee_email, ни created_by, ни «.invalid» в карточке
+  begin j := public.tasks_visible(null, null);
+    insert into r select 'seller_no_emails (норма: assignee_email нет, created_by нет, .invalid нет)',
+      'assignee_email ' || coalesce(e->>'assignee_email', 'нет') || ', created_by ' || coalesce(e->>'created_by', 'нет') || ', .invalid ' || case when e::text like '%.invalid%' then 'ЕСТЬ!' else 'нет' end
+      from json_array_elements(j->'tasks') e where e->>'id' = p1;
+  exception when others then insert into r values('seller_no_emails', sqlerrm); end;
+  begin insert into storage.objects(bucket_id, name, owner_id, metadata) values ('task-files', 'task/' || p1 || '/fix.jpg', '00000000-0000-4000-8000-0000000000b1', '{"size":1000,"mimetype":"image/jpeg"}');
+    insert into r values('author_assignee_upload (норма: загружено)', 'загружено'); exception when others then insert into r values('author_assignee_upload', sqlerrm); end;
+  begin n := public.tasks_finish(p1::uuid, 'заменили рулон', ('["task/' || p1 || '/fix.jpg"]')::jsonb);
+    insert into r values('author_assignee_finish (норма: 1 файл, done)', n || ' файл, ' || coalesce((select e->>'status' from json_array_elements(public.tasks_visible(null, null)->'tasks') e where e->>'id' = p1), '—'));
+  exception when others then insert into r values('author_assignee_finish', sqlerrm); end;
+end $$;
+select set_config('request.jwt.claims', '{"email":"stress-pr-adm@example.invalid","sub":"00000000-0000-4000-8000-0000000000b4","role":"authenticated"}', true);
+do $$ begin
+  begin perform public.tasks_verify(current_setting('st.p1')::uuid, true, null);
+    insert into r select 'verify_done_problem_no_comment (норма: closed)', status from public.tasks where id = current_setting('st.p1')::uuid;
+  exception when others then insert into r values('verify_done_problem_no_comment', sqlerrm); end;
+  begin perform public.tasks_verify(current_setting('st.p1')::uuid, false, 'не держится, переделать');
+    insert into r select 'return_closed_with_due (норма: work)', status from public.tasks where id = current_setting('st.p1')::uuid;
+  exception when others then insert into r values('return_closed_with_due', sqlerrm); end;
+end $$;
+reset role;
+
+-- notify_build: ответственному проблемы со сроком сегодня — due_today
+select set_config('request.jwt.claims', '', true);
+do $$ begin
+  perform public.notify_build();
+  insert into r values('notify_build_problem (норма: due_today)', coalesce((select string_agg(kind, ',') from public.notify_queue
+    where to_email = 'stress-pr-s2@example.invalid' and task_id = current_setting('st.p7')::uuid and kind in ('due_tomorrow', 'due_today', 'overdue')), 'нет'));
+end $$;
+
+-- anon: новая функция закрыта
+set local role anon;
+do $$ begin
+  begin perform public.tasks_problem_take(gen_random_uuid(), current_date, null, 'x@example.invalid', null); insert into r values('anon_problem_take','ПРОШЛО!'); exception when others then insert into r values('anon_problem_take (норма: нет прав)', sqlerrm); end;
+end $$;
+reset role;
+select * from r;
+rollback;

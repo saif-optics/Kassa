@@ -21,6 +21,11 @@ export const userName = (u?: UserRow | null) => (u ? u.label || u.email.split("@
 export const userHint = (u: UserRow) => [u.point || "все точки", ROLES[u.role]].join(" · ");
 /** кто может отвечать за задание точки: активные с правом «Задания», основная точка = точка задания (точки просмотра не считаются) */
 export const pointPeople = (users: UserRow[], point: string) => users.filter((u) => u.active && u.point === point && u.role !== "owner" && u.role !== "admin" && !!permsOf(u).tasks);
+/** кто может устранять проблему точки: люди этой точки с правом «Задания» и владелец с админами (как проверяет tasks_problem_take) */
+export const problemPeople = (users: UserRow[], point: string | null) => [
+  ...users.filter((u) => u.active && (u.role === "owner" || u.role === "admin")),
+  ...(point ? pointPeople(users, point) : []),
+];
 /** все, кому можно поручить задание «человеку»: активные с правом «Задания» (и админы) */
 export const taskPeople = (users: UserRow[]) => users.filter((u) => u.active && !!permsOf(u).tasks);
 
@@ -53,6 +58,23 @@ export function assigneeName(w: Who, t: Task) {
   if (t.mine || (t.assignee_email && lc(t.assignee_email) === lc(w.me.email))) return "Вы";
   const u = t.assignee_email ? w.users.find((x) => lc(x.email) === lc(t.assignee_email)) : null;
   return userName(u) || t.assignee || "";
+}
+
+/** кто сообщил о проблеме (или создал задание): «Вы»; админу — имя автора из списка людей; иначе «Сотрудник точки» / «Владелец» */
+export function reporterName(w: Who, t: Task) {
+  if (t.created_by && lc(t.created_by) === lc(w.me.email)) return "Вы";
+  const u = t.created_by ? w.users.find((x) => lc(x.email) === lc(t.created_by)) : null;
+  if (u) return userName(u);
+  return t.source === "seller" ? (t.created_label === "Вы" ? "Вы" : "Сотрудник точки") : t.created_label || "Владелец";
+}
+/** давность: «только что», «25 мин назад», «2 ч назад», «3 дн. назад» */
+export function agoText(iso: string, now = Date.now()) {
+  const m = Math.floor((now - +new Date(iso)) / 60000);
+  if (!isFinite(m)) return "";
+  if (m < 1) return "только что";
+  if (m < 60) return `${m} мин назад`;
+  if (m < 24 * 60) return `${Math.floor(m / 60)} ч назад`;
+  return `${Math.floor(m / 1440)} дн. назад`;
 }
 
 /** кружок-галочка у задания: принято — зелёная галочка, ждёт проверки — жёлтые часы; админ жмёт — «Принять» */
@@ -95,11 +117,11 @@ export function DayRow({ it, w, today, day, onToggle, onOpen, card, i = 0 }: { i
     );
   }
   const t = it.task as Task, dw = dueWords(t, today), tone: Tone = it.tone, done = t.status === "closed";
-  // админ принимает галочкой сданное задание или проблему с точки; остальное — через карточку
-  const can = w.me.isAdmin && (t.status === "done" || (t.source === "seller" && !done));
+  // админ принимает галочкой сданное задание; у проблемы с точки галочка открывает карточку (срок, ответственный, причина закрытия)
+  const problem = t.source === "seller", can = w.me.isAdmin && (t.status === "done" || (problem && !done));
   return (
     <div className={wrap}>
-      <Check22 done={done} wait={t.status === "done"} can={can} label="Принять" onClick={() => onToggle(t)} />
+      <Check22 done={done} wait={t.status === "done"} can={can} label={problem ? "Открыть проблему" : "Принять"} onClick={() => (problem ? onOpen(it) : onToggle(t))} />
       <span aria-hidden="true" className="w-1 self-stretch rounded-full" style={{ background: TONE_COL[tone] }} />
       <div role="button" tabIndex={0} onClick={() => onOpen(it)} onKeyDown={open} className="min-w-0 flex-1 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
         <b className={cn("block truncate text-[14.5px] font-semibold", done && "text-muted-foreground line-through")}>{t.title}</b>

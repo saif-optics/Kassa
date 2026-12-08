@@ -22,6 +22,7 @@ import { payOf } from "../sales/logic";
 import { addM, dDiff, dLong as dLongP, monthRows } from "../pay/logic";
 import { homeData, dateTitle, type AlertIcon } from "./logic";
 import { WeekChart } from "./WeekChart";
+import { hashOf } from "@/lib/go";
 import { AL_TONE, F_CASH, F_EXP, F_SALE, GO, HeroLine, tint } from "./shared";
 import { HomeLimited } from "./HomeLimited";
 
@@ -140,7 +141,7 @@ function HomeFull({ d }: { d: Data }) {
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
               {h.alerts.length === 0 && <div className="glass-inner rounded-[18px] px-3.5 py-3 text-[15px] text-muted-foreground">Ничего срочного нет</div>}
               {h.alerts.map((a, j) => { const I = AL_ICON[a.icon], sum = alertSum(a); return (
-                <button key={j} type="button" onClick={GO(a.go.tab, a.go.field)} className={cn("glass-inner flex min-w-0 shrink-0 items-center gap-3 rounded-[18px] px-3.5 py-1.5 text-left transition-colors @min-[1600px]/main:py-2.5 hover:bg-accent", j > 1 && "@min-[640px]/main:hidden")}>
+                <button key={j} type="button" onClick={GO(hashOf(a.go.tab, a.go.params), a.go.field)} className={cn("glass-inner flex min-w-0 shrink-0 items-center gap-3 rounded-[18px] px-3.5 py-1.5 text-left transition-colors @min-[1600px]/main:py-2.5 hover:bg-accent", j > 1 && "@min-[640px]/main:hidden")}>
                   <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", AL_TONE[a.tone])}><I className="size-[18px]" strokeWidth={1.9} /></span>
                   <span className="min-w-0 flex-1"><b className="block truncate text-[15px] font-bold">{a.title}</b><span className="block truncate text-sm text-muted-foreground">{a.sub}</span></span>
                   {sum && <span className={cn("num hidden shrink-0 text-lg font-extrabold @min-[640px]/main:block", a.tone === "minus" ? "text-minus" : a.tone === "warn" ? "text-warn" : "text-primary")}>{sum}</span>}

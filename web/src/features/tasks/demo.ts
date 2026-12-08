@@ -3,6 +3,8 @@
 // Ответственный за задания C1 — «Продавец C1» (DEMO_SELLER): в ?demo&role=seller&point=C1 это вошедший (mine) — видны «Взял в работу» и «Сделано»;
 // у владельца в демо он показан по имени.
 // Файлы в демо — без хранилища: в карточке значок без ссылки.
+// Проблемы с точки (source seller): новые без срока (t3 срочная, t9), в работе со сроком и ответственным (t4, t24 — у Продавца C1),
+// ждёт проверки (t25), решённая (t26). Автор проблемы — created_by (в выдаче не-админу превращается в «Вы» / «Сотрудник точки»).
 import type { Row } from "@/lib/source";
 import type { CalEvent, Task, TaskComment, TaskFile } from "./logic";
 
@@ -20,6 +22,7 @@ export function demoStore() {
   const T = (id: string, p: Partial<Task> & Pick<Task, "title">, hours: number): Task => ({
     id, scope: "point", point: null, body: "", priority: "normal", due: null, due_time: null, assignee: null, assignee_email: null, status: "new", source: "owner", created_by: null, created_label: "Владелец",
     created_at: ts(hours), updated_at: ts(hours), done_at: null, urgent: false, ptype: null, verified_at: null, ...p,
+    ...(p.source === "seller" ? { created_label: "Сотрудник точки" } : {}),
   });
   const ALL = { scope: "all" as const, point: null };
   const P = (point: string, email?: string, name?: string) => ({ scope: "point" as const, point, ...(email ? { assignee_email: email, assignee: name || null } : {}) });
@@ -31,13 +34,13 @@ export function demoStore() {
   const tasks: Task[] = [
     T("t1", { ...P("Премиум", ...FAR), title: "Протереть витрины перед открытием", body: "Каждое утро: витрины с оправами и стекло у входа.", priority: "high", due: dd(-2), status: "work" }, 90),
     T("t2", { ...P("Премиум", ...MAD), title: "Пересчитать оправы на стенде у окна", body: "Сверить с остатком в Billz и написать расхождения в комментарии.", due: dd(3), due_time: "12:00" }, 30),
-    T("t3", { ...P("Яшнабад"), title: "Не печатается чек на терминале", body: "С утра терминал просит бумагу, хотя рулон новый.", priority: "high", source: "seller", status: "new", ptype: "terminal", urgent: true }, 5),
-    T("t4", { ...P("Яшнабад"), title: "Предложение: повесить ценники на солнцезащитные", body: "Клиенты часто спрашивают цену, а ценников нет.", priority: "low", source: "seller", status: "work", ptype: "goods" }, 50),
+    T("t3", { ...P("Яшнабад"), title: "Не печатается чек на терминале", body: "С утра терминал просит бумагу, хотя рулон новый.", priority: "high", source: "seller", status: "new", ptype: "terminal", urgent: true, created_by: "kamila@example.invalid" }, 5),
+    T("t4", { ...P("Яшнабад", ...LOLA), title: "Предложение: повесить ценники на солнцезащитные", body: "Клиенты часто спрашивают цену, а ценников нет.", priority: "low", source: "seller", status: "work", ptype: "goods", due: dd(2), created_by: "kamila@example.invalid" }, 50),
     T("t5", { ...P("Яшнабад", ...LOLA), title: "Заказать салфетки и растворы", due: dd(1) }, 20),
     T("t6", { ...P("Сергели", ...BEH), title: "Выкладка солнцезащитных", due: dd(0), due_time: "18:00", status: "new" }, 70),
     T("t7", { ...P("Сергели", ...BEH), title: "Заменить лампу над примерочной", due: dd(-4), ...closed(48) }, 120),
     T("t8", { ...P("C1", ...C1), title: "Отчёт по C1", body: "Остатки витрины и что закончилось.", due: dd(-2), status: "work" }, 40),
-    T("t9", { ...P("C1"), title: "Нет ключа от шкафа с линзами", body: "Ключ остался у предыдущей смены.", source: "seller", status: "new", ptype: "place" }, 3),
+    T("t9", { ...P("C1"), title: "Нет ключа от шкафа с линзами", body: "Ключ остался у предыдущей смены.", source: "seller", status: "new", ptype: "place", created_by: ME }, 3),
     T("t10", { ...P("Премиум", ...MAD), title: "Обновить афишу акции", due: dd(-3), ...closed(24 * 3) }, 24 * 6),
     T("t11", { ...ALL, title: "Пересчёт кассы", body: "Пересчитать наличные и записать итог в «Кассу».", priority: "high", due: dd(0), due_time: "20:00", status: "new" }, 26),
     T("t12", { ...ALL, title: "Закрыть месяц", body: "Проверить расходы дня и отметить платежи.", due: dd(2), status: "new" }, 60),
@@ -52,6 +55,9 @@ export function demoStore() {
     T("t21", { ...P("C1", ...C1), title: "Выкладка новой коллекции на витрину", body: "Оправы новой коллекции — на центральную витрину, ценники снизу.", due: dd(0), due_time: "13:00", ...sent(2) }, 28),
     T("t22", { ...P("Премиум", ...MAD), title: "Фото витрины после уборки", due: dd(-1), ...sent(20) }, 50),
     T("t23", { ...P("C1", ...C1), title: "Проверить остатки линз", body: "Пересчитать линзы по видам, недостающие — в комментарий.", due: dd(1), due_time: "17:00", status: "new" }, 6),
+    T("t24", { ...P("C1", ...C1), title: "Заедает дверь примерочной", body: "Дверь не закрывается до конца, клиенты жалуются.", source: "seller", status: "work", ptype: "place", due: dd(-1), created_by: ME }, 30),
+    T("t25", { ...P("Премиум", ...FAR), title: "Касса: не сходится сдача за вчера", body: "Разница небольшая, пересчитали два раза.", source: "seller", ptype: "cash", due: dd(0), created_by: "madina@example.invalid", ...sent(3) }, 26),
+    T("t26", { ...P("Сергели", ...BEH), title: "Не работает кондиционер", source: "seller", ptype: "place", urgent: true, priority: "high", due: dd(-3), created_by: "behzod@example.invalid", ...closed(24 * 2) }, 24 * 5),
   ];
   const E = (id: string, p: Partial<CalEvent> & Pick<CalEvent, "title" | "starts_on">): CalEvent => ({
     id, body: "", start_time: null, ends_on: null, end_time: null, all_day: false, scope: "all", point: null, assignee_email: null, kind: "other", ...p,
@@ -75,6 +81,9 @@ export function demoStore() {
     C("c6", "t8", "Владелец", "Нет остатков по солнцезащитным — добавьте и сдайте ещё раз.", 26, "return"),
     C("c7", "t21", "Сотрудник точки", "Выложили, ценники повесили. Фото витрины приложил.", 2, "done"),
     C("c8", "t22", "Сотрудник точки", "Убрали, фото до и после.", 20, "done"),
+    C("c9", "t24", "Владелец", "Вызовите мастера, срок — до завтра.", 28),
+    C("c10", "t25", "Сотрудник точки", "Нашли ошибку в записи, исправили. Фото листа приложил.", 3, "done"),
+    C("c11", "t26", "Сотрудник точки", "Мастер почистил фильтры, работает.", 24 * 3, "done"),
   ];
   const F = (id: string, task_id: string, comment_id: string | null, name: string, size: number, hours: number, mime = "image/jpeg"): TaskFile =>
     ({ id, task_id, comment_id, path: "", name, size, mime, created_at: ts(hours) });
@@ -83,6 +92,7 @@ export function demoStore() {
     F("f2", "t22", "c8", "до.jpg", 388_000, 20), F("f3", "t22", "c8", "после.jpg", 402_000, 20),
     F("f4", "t8", "c5", "витрина C1.jpg", 356_000, 30),
     F("f5", "t3", null, "терминал.jpg", 290_000, 5),
+    F("f6", "t24", null, "дверь.jpg", 310_000, 30), F("f7", "t25", "c10", "лист.jpg", 280_000, 3), F("f8", "t26", "c11", "кондиционер.jpg", 330_000, 24 * 3),
   ];
   const N = (id: string, kind: string, task_id: string | null, title: string, body: string, hours: number, read = false): Note =>
     ({ id, kind, task_id, title, body, due_at: ts(hours), created_at: ts(hours), read_at: read ? ts(hours / 2) : null });
