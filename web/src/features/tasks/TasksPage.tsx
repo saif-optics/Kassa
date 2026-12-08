@@ -112,6 +112,7 @@ export function TasksPage({ d }: { d: Data }) {
 
   const pointItems = [{ key: "all", label: "Все точки" }, ...TASK_POINTS.map((p) => ({ key: p, label: p }))];
   const userItems = [{ key: "all", label: "Все исполнители" }, ...users.map((u) => ({ key: u.email, label: userName(u) }))];
+  const fOn = +(filt.point !== "all") + +(filt.user !== "all");
   const filters = admin ? <>
     <Flt label="Точка" value={filt.point} onChange={(v) => setFilt((f) => ({ ...f, point: v }))} items={pointItems} />
     <Flt label="Исполнитель" value={filt.user} onChange={(v) => setFilt((f) => ({ ...f, user: v }))} items={userItems} />
@@ -146,14 +147,16 @@ export function TasksPage({ d }: { d: Data }) {
   const body = q.isLoading ? <div className="grid gap-3"><Skeleton className="h-[420px] rounded-3xl" /></div>
     : q.error ? <p role="alert" className="glass rounded-3xl p-6 text-minus">Не удалось загрузить задания: {errMsg(q.error)}<Button variant="secondary" className="mt-3 block rounded-full" onClick={() => q.refetch()}>Повторить</Button></p>
     : probs ? <ProblemsView tasks={q.data?.tasks || []} files={files} types={types} w={w} a={a} today={today} onOpen={setOpenTask} />
-    : view === "list" ? <ListView tasks={tasks} events={events} eventsOk={eventsOk} comments={comments} files={files} w={w} today={today} act={act} onOpenEvent={(e) => setOpenEvent(e.id)} onProblems={() => setView("problems")} />
+    : view === "list" ? <ListView tasks={tasks} events={events} eventsOk={eventsOk} files={files} w={w} today={today} onOpenEvent={(e) => setOpenEvent(e.id)} onProblems={() => setView("problems")} onOpenTask={setOpenTask} onToggle={toggle}
+      extra={admin && phone ? filters : undefined} extraOn={admin && phone ? fOn : 0} />
     : phone || narrow ? <CalendarPhone P={P} />
     : <div ref={bodyRef}><RowHCtx.Provider value={rh}><CalendarPuzzle P={P} /></RowHCtx.Provider></div>;
 
   return (
     <div ref={rootRef} className="flex flex-col gap-3.5">
       <PageHead compact title="Задания" sub={sub} mid={mid} actions={actions} />
-      {admin && phone && !probs && <FilterBar count={+(filt.point !== "all") + +(filt.user !== "all")} summary={`${tasks.length} ${pl(tasks.length, "задание", "задания", "заданий")}`}>{filters}</FilterBar>}
+      {/* у «Списка» своя полоса фильтров — на телефоне точка и исполнитель встают в неё, второй кнопки «Фильтры» нет */}
+      {admin && phone && !probs && view !== "list" && <FilterBar count={fOn} summary={`${tasks.length} ${pl(tasks.length, "задание", "задания", "заданий")}`}>{filters}</FilterBar>}
 
       {!probs && <div className="grid grid-cols-2 gap-3.5 @min-[640px]/main:grid-cols-4">
         {!phone && <Tile i={nx()} hero icon={CalendarDays}>

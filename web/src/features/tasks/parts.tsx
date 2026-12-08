@@ -1,4 +1,4 @@
-// Части раздела «Задания»: карточка задания (раскрывается), подробности с действиями по роли, файлы-доказательства,
+// Части раздела «Задания»: подробности задания с действиями по роли (в карточке TaskDetail), файлы-доказательства,
 // оболочка формы (лист снизу / карточка сверху), форма «Сообщить о проблеме».
 // Действия: ответственный — «Взял в работу», «Сделано» (комментарий + фото/скриншот); владелец/админ — «Принять», «Вернуть в работу»,
 // смена ответственного, удаление. Сотрудник сам задание не закрывает.
@@ -6,8 +6,7 @@
 // «Закрыть без устранения» — только с причиной (от 3 знаков); из «В работе» «Принять» — с комментарием, из «Ждёт проверки» — как задание.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "motion/react";
-import { CalendarClock, Camera, Check, ChevronDown, FileText, ImageIcon, Paperclip, Play, Send, Trash2, Undo2, X, XCircle } from "lucide-react";
+import { CalendarClock, Camera, Check, FileText, ImageIcon, Paperclip, Play, Send, Trash2, Undo2, X, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,58 +17,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Card } from "@/components/Card";
 import { Chip, type ChipTone } from "@/components/Tile";
-import { DUR, EASE, land } from "@/lib/motion";
 import { isDemo } from "@/lib/source";
 import { useIsPhone } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
-import { MAXLEN, PRI, PTYPE_NAME, PTYPES, REASON_MIN, ST, errMsg, fmtD, fmtT, isOpen, isOverdue, todayTash, type CommentKind, type NewProblem, type PType, type Priority, type ProblemType, type Status, type Task, type TaskComment, type TaskFile, type useTaskActions } from "./logic";
+import { MAXLEN, PTYPE_NAME, PTYPES, REASON_MIN, ST, errMsg, fmtD, fmtT, isOpen, isOverdue, todayTash, type CommentKind, type NewProblem, type PType, type ProblemType, type Status, type Task, type TaskComment, type TaskFile, type useTaskActions } from "./logic";
 import { ACCEPT, MAX_FILES, isImage, signedUrl, sizeText } from "./files";
-import { ScopeChip, assigneeName, pointPeople, problemPeople, reporterName, taskPeople, userName, type Who } from "./common";
+import { assigneeName, pointPeople, problemPeople, reporterName, taskPeople, userName, type Who } from "./common";
 import { addDays, lc } from "./calendar";
 
 type Actions = ReturnType<typeof useTaskActions>;
-const PRI_TONE: Record<Priority, ChipTone> = { high: "minus", normal: "muted", low: "info" };
 /** статус цветом: ждёт проверки — жёлтый, принято — зелёный */
 export const ST_TONE: Record<Status, ChipTone> = { new: "muted", work: "info", done: "warn", closed: "plus" };
 const fail = (e: unknown) => { toast.error(errMsg(e)); };
 const KIND_LABEL: Partial<Record<CommentKind, string>> = { problem: "проблема", done: "сдано", return: "вернули в работу" };
 const KIND_BOX: Record<CommentKind, string> = { comment: "bg-background/60 dark:bg-white/5", problem: "bg-warn-soft", done: "bg-plus-soft", return: "bg-minus-soft" };
 const KIND_TEXT: Record<CommentKind, string> = { comment: "text-muted-foreground", problem: "font-semibold text-warn", done: "font-semibold text-plus", return: "font-semibold text-minus" };
-
-export function TaskCard({ t, comments, files, today, open, onToggle, act, i, w }: {
-  t: Task; comments: TaskComment[]; files: TaskFile[]; today: string; open: boolean; onToggle: () => void; act: Actions; i: number; w: Who;
-}) {
-  const od = isOverdue(t, today), an = assigneeName(w, t);
-  return (
-    <motion.div {...(i < 12 ? land(i) : {})} className="glass-inner min-w-0 rounded-2xl px-3.5 py-3">
-      <div role="button" tabIndex={0} aria-expanded={open} onClick={onToggle}
-        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } }}
-        className="flex cursor-pointer flex-col gap-1.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-        <div className="flex items-start gap-3">
-          <b className="min-w-0 flex-1 text-[14px] leading-snug font-semibold [overflow-wrap:anywhere]">{t.title}</b>
-          {files.length > 0 && <span className="mt-0.5 flex shrink-0 items-center gap-0.5 text-[12px] text-muted-foreground"><Paperclip className="size-3.5" />{files.length}</span>}
-          <ChevronDown aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {t.source === "seller" && t.urgent ? <Chip tone="minus">Срочно</Chip> : <Chip tone={PRI_TONE[t.priority]}>{PRI[t.priority]}</Chip>}
-          <Chip tone={ST_TONE[t.status]}>{ST[t.status]}</Chip>
-          {t.due && <Chip tone={od ? "minus" : "muted"}>{od ? "Просрочено · " : "Срок "}{fmtD(t.due)}{t.due_time ? " " + t.due_time : ""}</Chip>}
-          <ScopeChip s={t} w={w} />
-          {t.source === "seller" && <Chip tone="warn">{t.ptype ? "Проблема · " + PTYPE_NAME[t.ptype].toLowerCase() : "от продавца"}</Chip>}
-          {an && t.scope !== "person" && <span className="min-w-0 truncate text-[12px] text-muted-foreground">Ответственный: {an}</span>}
-        </div>
-      </div>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div key="more" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: DUR.base, ease: EASE.out }} className="overflow-hidden">
-            <Details t={t} comments={comments} files={files} w={w} act={act} />
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
-  );
-}
 
 /** миниатюра файла: фото — картинка по подписанной ссылке (10 минут), PDF — значок; нажатие — открыть в новой вкладке. В демо — значок без ссылки */
 function FileThumb({ f }: { f: TaskFile }) {
