@@ -82,8 +82,10 @@ export function Check22({ done, wait, can, label, onClick }: { done: boolean; wa
   const cls = cn("grid size-[22px] shrink-0 place-items-center rounded-[7px] transition-colors", done ? "bg-plus text-[#04202b]" : wait ? "bg-warn-soft text-warn shadow-[inset_0_0_0_2px_var(--warn)]" : "shadow-[inset_0_0_0_2px_var(--border)]");
   const body = done ? <Check className="size-3.5" strokeWidth={3} /> : wait ? <Hourglass className="size-3" strokeWidth={2.4} /> : null;
   if (!can) return <span aria-hidden="true" className={cn(cls, !done && "opacity-60")}>{body}</span>;
+  // цель касания 44×44 (поля по 11 px съедены отрицательным отступом — вид и раскладка как у квадрата 22×22)
   return <button type="button" role="checkbox" aria-checked={done} aria-label={label} onClick={(e) => { e.stopPropagation(); onClick?.(); }}
-    className={cn(cls, "cursor-pointer outline-none hover:shadow-[inset_0_0_0_2px_var(--primary)] focus-visible:ring-2 focus-visible:ring-primary/50", done && "hover:opacity-85")}>{body}</button>;
+    className="group relative -m-[11px] grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] outline-none focus-visible:[&>span]:ring-2 focus-visible:[&>span]:ring-primary/50">
+    <span className={cn(cls, "group-hover:shadow-[inset_0_0_0_2px_var(--primary)]", done && "group-hover:opacity-85")}>{body}</span></button>;
 }
 
 /** плитка даты у события: число и месяц */

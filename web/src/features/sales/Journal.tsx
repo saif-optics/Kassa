@@ -36,6 +36,9 @@ const ckKey = (pt: string, g: G, j: number) => `${pt}|${g.c || g.items[0].id}|${
 // чек 55,5 + зазор 6, кнопка «Ещё» с отступом 46, зазор между плитками 12. «Строка» — половина чека с зазором (≈31 px).
 const SHOW = 6, TILE_MIN = 21, SUB_MIN = 17, GAP = 12, PAD = 28;
 const T_BASE = 40, T_HEAD = 81.2, T_MONEY = 21.5, T_CHECK = 61.5, T_BTN = 46, ROW = T_CHECK / 2, VOID_MAX = 2.5 * ROW;
+// раскрытый чек под карточкой: зазор, рамка, поля и шапка 52 px, позиция 36 px (+19,5 за вторую строку — количество, скидка, долг)
+const T_OPEN = 52, T_ITEM = 36, T_ITEM2 = 19.5;
+const openH = (g: G) => T_OPEN + g.items.reduce((a, s) => a + T_ITEM + ((s.qty || 0) > 1 || discOf(s) || s.debt ? T_ITEM2 : 0), 0);
 /** колонок чеков внутри плитки шириной w (px): чек не уже 17rem, не больше трёх */
 const subCols = (w: number, rem: number) => Math.max(1, Math.min(3, Math.floor((w - PAD + 6) / (SUB_MIN * rem + 6))));
 /** сколько чеков показано: порция SHOW×колонки на каждую ступень; «Ещё 1» не бывает — последний чек показывается сразу */
@@ -76,8 +79,11 @@ function splitCols<T>(gs: T[], n: number, h: (g: T) => number): T[][] {
 /** колонки плиток. Для каждого k (плитка не уже 21rem, не больше четырёх и числа точек) — DP-разбиение; в колонке ниже самой высокой
  *  плитки (с последней) получают меньше колонок чеков (вплоть до одной), пока колонка не выше общей, затем показываются их скрытые чеки,
  *  пока есть место. Берётся наибольшее k, при котором пустота в каждой колонке ≤ 2,5 строки (её добирают растянутые чеки последней
- *  плитки); нет такого — k с наименьшей суммарной пустотой */
-type Lay = { cols: Col[][]; subs: Record<string, number>; fill: Record<string, number> };
+ *  плитки); нет такого — k с наименьшей суммарной пустотой. После выбора k остаток колонки заполняется содержимым: чеки плиток с одной
+ *  колонкой чеков показываются раскрытыми с первого (auto — номера), пока по оценке помещаются; чек, который не влезает, пропускается,
+ *  а последний может вылезти за остаток меньше, чем на половину своей высоты раскрытия (перебор добирают растянутые чеки соседних колонок);
+ *  что осталось — растяжение чеков */
+type Lay = { cols: Col[][]; subs: Record<string, number>; fill: Record<string, number>; auto: Record<string, number[]> };
 function layTiles(full: Col[], w: number, rem: number, step: (pt: string) => number, money?: JournalMoney): Lay {
   const fit = Math.max(1, Math.min(4, full.length, Math.floor((w + GAP) / (TILE_MIN * rem + GAP))));
   const plan = (k: number): Lay & { voids: number[] } => {
@@ -96,8 +102,20 @@ function layTiles(full: Col[], w: number, rem: number, step: (pt: string) => num
         fill[c.pt] = add;
       });
     });
-    const hs = cols.map(colH), top = Math.max(...hs);
-    return { cols, subs, fill, voids: hs.map((x) => top - x) };
+    const hs = cols.map(colH), top = Math.max(...hs), auto: Record<string, number[]> = {};
+    // раскрытие с первого чека — в выбор k не входит (иначе широкие раскладки «добирали» бы дыры раскрытием)
+    cols.forEach((cc, i) => {
+      let d = top - hs[i];
+      for (const c of cc) {
+        if (subs[c.pt] !== 1) continue;
+        const n = c.groups.length, sh = c.groups.slice(0, Math.min(n, shownOf(n, SHOW, step(c.pt)) + (fill[c.pt] || 0)));
+        const js: number[] = [];
+        for (let j = 0; j < sh.length && d > 0; j++) { const o = openH(sh[j]); if (o < 2 * d) { js.push(j); d -= o; } }
+        if (js.length) auto[c.pt] = js;
+        if (d <= 0) break;
+      }
+    });
+    return { cols, subs, fill, auto, voids: hs.map((x) => top - x) };
   };
   if (fit < 2) return plan(1);
   let best: Lay | null = null, bs = Infinity;
@@ -187,8 +205,9 @@ function PointMoney({ col, money, className }: { col: Col; money?: JournalMoney;
 }
 
 /** плитка точки: итог, деньги, чеки (в sub колонок); step — сколько порций «Ещё» раскрыто, fill — сколько чеков показать сверх порции */
-/** open/setOpen — раскрытый чек плитки; хранится в Journal, чтобы не теряться при переносе плитки в другую колонку */
-function PointTile({ col, p, sub, step, fill, setStep, open, setOpen }: { col: Col; p: JProps; sub: number; step: number; fill: number; setStep: (n: number) => void; open: string | null; setOpen: (k: string | null) => void }) {
+/** open/setOpen — раскрыт ли чек (ключ, номер); хранится в Journal, чтобы не теряться при переносе плитки в другую колонку;
+ *  picked — раскрыт нажатием (подсвечивается; раскрытый раскладкой выглядит обычной строкой) */
+function PointTile({ col, p, sub, step, fill, setStep, open, setOpen, picked }: { col: Col; p: JProps; sub: number; step: number; fill: number; setStep: (n: number) => void; open: (key: string, j: number) => boolean; setOpen: (key: string, v: boolean) => void; picked: (key: string) => boolean }) {
   const color = pointColor(col.pt, p.c.settings.points), n = col.groups.length;
   const lim = SHOW * sub, cnt = Math.min(n, shownOf(n, lim, step) + fill), shown = col.groups.slice(0, cnt), rest = n - cnt, add = rest <= lim + 1 ? rest : lim;
   const kk = pickCols(shown.length, Infinity, 0, 0, sub), L = fillLayout(shown.length, kk);
@@ -204,11 +223,11 @@ function PointTile({ col, p, sub, step, fill, setStep, open, setOpen }: { col: C
       </div>
       <div className="grid min-w-0 flex-1 gap-1.5" style={L.style}>
         {shown.map((g, j) => {
-          const key = ckKey(col.pt, g, j), o = open === key;
+          const key = ckKey(col.pt, g, j), o = open(key, j);
           return (
             <div key={key} className="flex min-w-0 flex-col gap-1" style={o ? { gridColumn: "1 / -1" } : L.span(j)}>
-              <button type="button" aria-expanded={o} onClick={() => setOpen(o ? null : key)}
-                className={cn("flex w-full min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-xl bg-muted/45 px-2.5 py-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-primary/40", o && "bg-accent ring-2 ring-primary/35")}>
+              <button type="button" aria-expanded={o} onClick={() => setOpen(key, !o)}
+                className={cn("flex w-full min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-xl bg-muted/45 px-2.5 py-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-primary/40", o && picked(key) && "bg-accent ring-2 ring-primary/35")}>
                 <span className="flex w-full min-w-0 items-center gap-2">
                   <span className="num shrink-0 text-[13px] font-semibold text-muted-foreground">{g.c ? "№" + g.c : "б/н"}</span>
                   <span className="flex min-w-0 gap-1 overflow-hidden">{paysOf(g).map((x) => <PayChip key={x} k={x} />)}</span>
@@ -216,13 +235,13 @@ function PointTile({ col, p, sub, step, fill, setStep, open, setOpen }: { col: C
                 </span>
                 <span className="w-full truncate text-[13px] text-muted-foreground">{itemsLine(g)}</span>
               </button>
-              {o && <CheckOpen g={g} p={p} onClose={() => setOpen(null)} />}
+              {o && <CheckOpen g={g} p={p} onClose={() => setOpen(key, false)} />}
             </div>);
         })}
       </div>
       {(rest > 0 || step > 0) && <div className="mt-auto flex flex-wrap justify-center gap-1">
         {rest > 0 && <button type="button" onClick={() => setStep(step + 1)} className={btn}>Ещё {add} {plural(add, "чек", "чека", "чеков")}{rest > add && <span className="font-normal text-muted-foreground">из {rest}</span>}<ChevronDown className="size-4" /></button>}
-        {step > 0 && <button type="button" onClick={() => { setStep(0); setOpen(null); }} className={btn}>Свернуть<ChevronUp className="size-4" /></button>}
+        {step > 0 && <button type="button" onClick={() => setStep(0)} className={btn}>Свернуть<ChevronUp className="size-4" /></button>}
       </div>}
     </div>
   );
@@ -234,12 +253,12 @@ export function Journal(p: JProps) {
   const [steps, setSteps] = useState<{ day: string; m: Record<string, number> }>({ day: "", m: {} });
   const step = (pt: string) => (steps.day === J.day ? steps.m[pt] || 0 : 0);
   const setStep = (pt: string, n: number) => setSteps((s) => ({ day: J.day, m: { ...(s.day === J.day ? s.m : {}), [pt]: n } }));
-  // раскрытый чек по точкам — так же на день
-  const [opens, setOpens] = useState<{ day: string; m: Record<string, string | null> }>({ day: "", m: {} });
-  const openOf = (pt: string) => (opens.day === J.day ? opens.m[pt] ?? null : null);
-  const setOpen = (pt: string, k: string | null) => setOpens((s) => ({ day: J.day, m: { ...(s.day === J.day ? s.m : {}), [pt]: k } }));
+  // раскрытые чеки — нажатия пользователя по ключу чека, на день; поверх них — раскрытие раскладкой (первые lay.auto чеков плитки)
+  const [opens, setOpens] = useState<{ day: string; m: Record<string, boolean> }>({ day: "", m: {} });
+  const setOpen = (k: string, v: boolean) => setOpens((s) => ({ day: J.day, m: { ...(s.day === J.day ? s.m : {}), [k]: v } }));
   const full = J.cols.filter((c) => c.items.length), empty = J.cols.filter((c) => !c.items.length);
-  const lay = full.length ? layTiles(full, w, remPx(), step, p.money) : { cols: [], subs: {}, fill: {} } as Lay;
+  const lay = full.length ? layTiles(full, w, remPx(), step, p.money) : { cols: [], subs: {}, fill: {}, auto: {} } as Lay;
+  const openOf = (pt: string) => (k: string, j: number) => (opens.day === J.day ? opens.m[k] : undefined) ?? !!lay.auto[pt]?.includes(j);
   return (
     <Card title="Журнал продаж по дням" i={p.i}>
       {/* полоса дня и пустые точки — маленькими плитками в той же строке */}
@@ -255,7 +274,7 @@ export function Journal(p: JProps) {
       <div ref={ref} className={cn("grid min-w-0 items-stretch gap-3", !full.length && "hidden")} style={{ gridTemplateColumns: `repeat(${Math.max(1, lay.cols.length)}, minmax(0, 1fr))` }}>
         {lay.cols.map((cc, k) => (
           <div key={k} className="flex min-w-0 flex-col gap-3">
-            {cc.map((col) => <PointTile key={col.pt} col={col} p={p} sub={lay.subs[col.pt] || 1} step={step(col.pt)} fill={lay.fill[col.pt] || 0} setStep={(n) => setStep(col.pt, n)} open={openOf(col.pt)} setOpen={(k) => setOpen(col.pt, k)} />)}
+            {cc.map((col) => <PointTile key={col.pt} col={col} p={p} sub={lay.subs[col.pt] || 1} step={step(col.pt)} fill={lay.fill[col.pt] || 0} setStep={(n) => setStep(col.pt, n)} open={openOf(col.pt)} setOpen={setOpen} picked={(k) => opens.day === J.day && opens.m[k] === true} />)}
           </div>))}
       </div>
       {!J.dayList.length && <p className="py-4 text-center text-[13.5px] text-muted-foreground">В этот день продаж нет. Выберите другой день.</p>}

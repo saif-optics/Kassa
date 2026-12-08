@@ -207,7 +207,13 @@ export function ListView(P: LP) {
     if (rgt < 0.6 * leftOf(no.c1, no.cs)) return no;
     // левая часть подгоняется к правой числом колонок карточек: меньше колонок — выше блоки, меньше растяжения карточек
     let best = { on: true, c1: no.c1, cs: no.cs }, bs = Infinity;
-    for (const c1 of [2, 1]) for (const cs of W >= 1600 ? [3, 2, 1] : [2, 1]) {
+    // на ≥1600 карточки остаются минимум в две колонки: правую колонку тянут карточки «Ждут проверки» (до 1,6×); не сходится — «Ближайшие» вниз
+    if (W >= 1600) {
+      const chkRows = chk.reduce((a, t) => a + (th(t) ? 4 : 2), 0);
+      for (const cs of [3, 2]) { const l = leftOf(2, cs); if (rgt <= l * 1.1 && l - rgt <= 0.6 * chkRows) return { on: true, c1: 2, cs }; }
+      return no;
+    }
+    for (const c1 of [2, 1]) for (const cs of [2, 1]) {
       const sc = Math.abs(Math.log(leftOf(c1, cs) / rgt)) + (c1 !== no.c1 ? 0.05 : 0) + (cs !== no.cs ? 0.03 : 0);
       if (sc < bs - 1e-9) { bs = sc; best = { on: true, c1, cs }; }
     }
@@ -221,7 +227,7 @@ export function ListView(P: LP) {
     if (!wide || r2.length < 2) return def;
     const unit = (W - 11 * 12) / 12, bw = (sp: number) => unit * sp + 12 * (sp - 1) - 28;
     let best = def, bs = Infinity;
-    for (const span of [8, 6, 4]) for (const soon of [1, 2, 3]) for (const check of [1, 2]) {
+    for (const span of [8, 6, 4]) for (const soon of W >= 1600 ? [2, 3] : [1, 2, 3]) for (const check of [1, 2]) {
       const hs = blockH(g.soon, 8, bw(span), 15 * rem, soon, () => false), hc = blockH(g.check, 6, bw(12 - span), 19 * rem, check, th);
       const sc = Math.abs(Math.log(hs / hc)) + (span !== 8 ? 0.08 : 0) + (soon !== 2 ? 0.04 : 0) + (check !== 1 ? 0.04 : 0);
       if (sc < bs - 1e-9) { bs = sc; best = { span, soon, check }; }

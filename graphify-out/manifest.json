@@ -678,9 +678,9 @@
     "semantic_hash": ""
   },
   "web/src/features/sales/Journal.tsx": {
-    "mtime": 1796722171.1109908,
-    "seen": 1796722248.2770462,
-    "ast_hash": "326c9a932174b213e6779986db42793a",
+    "mtime": 1796723907.9812024,
+    "seen": 1796724058.6089485,
+    "ast_hash": "20b35cfe473bf67fce274c2f027785d2",
     "semantic_hash": ""
   },
   "web/src/features/sales/SaleForm.tsx": {
@@ -1230,9 +1230,9 @@
     "semantic_hash": ""
   },
   "web/src/features/tasks/ListView.tsx": {
-    "mtime": 1796722171.11199,
-    "seen": 1796722248.2800443,
-    "ast_hash": "e7c1083bb158892f7f91cb8cf6ef5271",
+    "mtime": 1796723703.4169042,
+    "seen": 1796724058.6119478,
+    "ast_hash": "1222c925bc47febfd55df326db26734b",
     "semantic_hash": ""
   },
   "web/src/features/tasks/calendar.ts": {
@@ -1242,9 +1242,9 @@
     "semantic_hash": ""
   },
   "web/src/features/tasks/common.tsx": {
-    "mtime": 1796715851.177595,
-    "seen": 1796717441.0884597,
-    "ast_hash": "dff03fa25dfbe19ede32deafdeae34b5",
+    "mtime": 1796723703.415905,
+    "seen": 1796724058.6129496,
+    "ast_hash": "71728e7e73045e6100d05914e64fe636",
     "semantic_hash": ""
   },
   "web/src/features/tasks/details.tsx": {
@@ -1491,6 +1491,12 @@
     "mtime": 1796717141.283456,
     "seen": 1796717441.0884597,
     "ast_hash": "efd4daf243a5a9b6474f1cb5ac7605a4",
+    "semantic_hash": ""
+  },
+  "web/src/lib/mockUi.ts": {
+    "mtime": 1796723950.922856,
+    "seen": 1796724058.615948,
+    "ast_hash": "758e5733ae7063cca4e6468fa23808cb",
     "semantic_hash": ""
   }
 }
