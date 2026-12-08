@@ -10,9 +10,12 @@ import { Field, Sel, digits, fmtIn } from "./parts";
 import { PAYS, fmt, normPay, normS, payOf, pointColor, todayTash, type SaleX, type Settings } from "./logic";
 
 export type SaleRec = Record<string, unknown>;
-type St = { date: string; point: string; check: string; cat: string; product: string; qty: string; price: string; sum: string; pay: string; mx: string[]; debt: string; note: string };
-const empty = (s: Settings, date = todayTash(), point = s.points[0]): St => ({ date, point, check: "", cat: s.cats[0], product: "", qty: "1", price: "", sum: "", pay: PAYS[0], mx: ["", "", "", ""], debt: "", note: "" });
+type St = { date: string; point: string; check: string; cat: string; product: string; sku: string; qty: string; price: string; sum: string; pay: string; mx: string[]; debt: string; note: string };
+const empty = (s: Settings, date = todayTash(), point = s.points[0]): St => ({ date, point, check: "", cat: s.cats[0], product: "", sku: "", qty: "1", price: "", sum: "", pay: PAYS[0], mx: ["", "", "", ""], debt: "", note: "" });
 const MIXED = "Смешанная";
+/** код с бирки: одна строка без переносов, не длиннее 40 знаков (так же проверяет сервер для кассира) */
+const cleanSku = (v: string) => v.replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").slice(0, 40);
+const isBillz = (s: SaleX | null) => !!s && (!!s.billz || s.src === "billz");
 
 export function SaleForm({ sales, settings, editing, onSave, onCancel, dates, extra, onTall, i = 0 }: { i?: number; extra?: React.ReactNode; onTall?: (tall: boolean) => void; dates?: { min: string; max: string }; sales: SaleX[]; settings: Settings; editing: SaleX | null; onSave: (id: string | null, rec: SaleRec) => Promise<void>; onCancel: () => void }) {
   const phone = useIsPhone();
@@ -26,7 +29,7 @@ export function SaleForm({ sales, settings, editing, onSave, onCancel, dates, ex
   useEffect(() => {
     if (!editing) return;
     const s = editing, mixed = !!(s.pays && Object.keys(s.pays).length > 1), o = payOf(s);
-    setF({ date: s.date, point: s.point, check: s.check || "", cat: s.cat || settings.cats[0], product: s.product || "", qty: String(s.qty ?? 1), price: fmt(s.price || 0), sum: fmt(s.sum), pay: mixed ? MIXED : normPay(s.pay), mx: PAYS.map((p) => (mixed && o[p] ? fmt(o[p]) : "")), debt: s.debt ? fmt(s.debt) : "", note: s.note || "" });
+    setF({ date: s.date, point: s.point, check: s.check || "", cat: s.cat || settings.cats[0], product: s.product || "", sku: s.sku || "", qty: String(s.qty ?? 1), price: fmt(s.price || 0), sum: fmt(s.sum), pay: mixed ? MIXED : normPay(s.pay), mx: PAYS.map((p) => (mixed && o[p] ? fmt(o[p]) : "")), debt: s.debt ? fmt(s.debt) : "", note: s.note || "" });
     setTouched(true); root.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [editing, settings.cats]);
   // точка могла исчезнуть из настроек
@@ -61,6 +64,8 @@ export function SaleForm({ sales, settings, editing, onSave, onCancel, dates, ex
       if (tot !== sum) return note(`Сумма частей (${fmt(tot)}) не равна оплаченному (${fmt(sum)}).`, true);
       rec.pays = pays; rec.pay = MIXED;
     } else { rec.pay = f.pay; rec.pays = null; }
+    // код с бирки: пустое поле при правке явно убирает код из записи; у продаж Billz код не трогаем (только чтение)
+    if (!isBillz(editing)) rec.sku = cleanSku(f.sku).trim() || undefined;
     const nt = f.note.trim(); if (nt || editing?.note) rec.note = nt;
     const debt = digits(f.debt); rec.debt = !isNaN(debt) && debt > 0 ? debt : undefined;
     setBusy(true);
@@ -80,9 +85,9 @@ export function SaleForm({ sales, settings, editing, onSave, onCancel, dates, ex
     <div ref={root} className="h-full"><Card title={editing ? "Изменить продажу" : "Новая продажа"} i={i}
       action={<span role="status" className={cn("text-[13px] font-normal", msg ? (msg.bad ? "text-minus" : "text-plus") : "text-muted-foreground")}>{msg ? msg.t : "чек можно дополнить позже"}</span>}>
       <form onSubmit={submit} autoComplete="off" className="flex min-h-0 flex-1 flex-col gap-2.5">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 @min-[640px]/main:grid-cols-3">
-          <Field label="Дата" className="col-span-2 @min-[640px]/main:col-span-1"><Input type="date" value={f.date} min={dates?.min} max={dates?.max} onChange={(e) => set("date", e.target.value)} aria-label="Дата" className={cn("num", IN)} /></Field>
-          <div className="col-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5"><span className="text-[13px] text-muted-foreground">Точка</span>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 @min-[640px]/main:grid-cols-12">
+          <Field label="Дата" className="col-span-2 @min-[640px]/main:col-span-4"><Input type="date" value={f.date} min={dates?.min} max={dates?.max} onChange={(e) => set("date", e.target.value)} aria-label="Дата" className={cn("num", IN)} /></Field>
+          <div className="col-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5 @min-[640px]/main:col-span-8"><span className="text-[13px] text-muted-foreground">Точка</span>
             {settings.points.length < 2 ? <span className="inline-flex h-10 w-fit items-center gap-2 text-[15px] font-medium"><i className="size-2.5 rounded-full" style={{ background: pointColor(settings.points[0], settings.points) }} />{settings.points[0]}</span>
             : phone
               ? <Segments size="sm" aria-label="Точка" value={f.point} onChange={(v) => set("point", v)} items={settings.points.map((p) => ({ key: p, label: <><i className="size-2.5 rounded-full" style={{ background: pointColor(p, settings.points) }} />{p}</> }))} />
@@ -90,15 +95,16 @@ export function SaleForm({ sales, settings, editing, onSave, onCancel, dates, ex
               <button key={p} type="button" role="radio" aria-checked={f.point === p} onClick={() => set("point", p)}
                 className={cn("inline-flex h-9 items-center gap-1.5 rounded-full border px-2 text-[13px] @min-[1600px]/main:gap-2 @min-[1600px]/main:px-3 @min-[1600px]/main:text-[14px] font-medium transition outline-none focus-visible:ring-3 focus-visible:ring-primary/30", f.point === p ? "border-primary bg-accent text-accent-foreground" : "border-border hover:bg-muted")}>
                 <i className="size-2.5 rounded-full" style={{ background: pointColor(p, settings.points) }} />{p}</button>))}</div>}</div>
-          <Field label="Товар" className="col-span-2"><Input ref={productRef} list="sales-products" value={f.product} onChange={(e) => set("product", e.target.value)} onBlur={pickProduct} onInput={(e) => { if (!(e.nativeEvent as InputEvent).inputType) pickProduct(); }} placeholder="Например: Оправа 5802 или Линзы 1.61 блок" aria-label="Товар" className={IN} /></Field>
+          <Field label="Товар" className="col-span-2 @min-[640px]/main:col-span-8"><Input ref={productRef} list="sales-products" value={f.product} onChange={(e) => set("product", e.target.value)} onBlur={pickProduct} onInput={(e) => { if (!(e.nativeEvent as InputEvent).inputType) pickProduct(); }} placeholder="Например: Оправа 5802 или Линзы 1.61 блок" aria-label="Товар" className={IN} /></Field>
           <datalist id="sales-products">{names.map((n) => <option key={n} value={n} />)}</datalist>
-          <Field label="Чек №"><Input value={f.check} onChange={(e) => set("check", e.target.value)} placeholder="необязательно" aria-label="Чек №" className={IN} /></Field>
-          <Field label="Категория"><Sel label="Категория" value={f.cat} onChange={(v) => set("cat", v)} options={settings.cats.includes(f.cat) ? settings.cats : [f.cat, ...settings.cats]} className="data-[size=default]:h-9 text-[15px]" /></Field>
-          <Field label="Кол-во"><Input ref={qtyRef} inputMode="numeric" value={f.qty} onChange={(e) => setQty(e.target.value)} aria-label="Количество" className={cn("num", IN)} /></Field>
-          <Field label="Цена, сум"><Input ref={priceRef} inputMode="numeric" value={f.price} onChange={(e) => setPrice(e.target.value)} placeholder="450 000" aria-label="Цена" className={cn("num", IN)} /></Field>
-          <Field label="Оплачено, сум"><Input inputMode="numeric" value={f.sum} onChange={(e) => setSum(e.target.value)} placeholder="авто" aria-label="Оплачено" className={cn("num", IN)} /></Field>
-          <Field label="Оплата"><Sel label="Оплата" value={f.pay} onChange={(v) => set("pay", v)} options={[...PAYS, MIXED]} className="data-[size=default]:h-9 text-[15px]" /></Field>
-          <Field label="Долг, сум" className="max-sm:col-span-2"><Input inputMode="numeric" value={f.debt} onChange={(e) => set("debt", fmtIn(e.target.value, fmt))} placeholder="если ещё должен" aria-label="Долг" className={cn("num", IN)} /></Field>
+          <Field label="Код с бирки" className="@min-[640px]/main:col-span-4"><Input value={f.sku} maxLength={40} readOnly={isBillz(editing)} title={isBillz(editing) ? "код из Billz" : "если на оправе есть код"} onChange={(e) => set("sku", cleanSku(e.target.value))} placeholder="если есть на оправе" aria-label="Код с бирки" className={cn(IN, isBillz(editing) && "text-muted-foreground")} /></Field>
+          <Field label="Чек №" className="@min-[640px]/main:col-span-3"><Input value={f.check} onChange={(e) => set("check", e.target.value)} placeholder="если есть" aria-label="Чек №" className={IN} /></Field>
+          <Field label="Категория" className="@min-[640px]/main:col-span-4"><Sel label="Категория" value={f.cat} onChange={(v) => set("cat", v)} options={settings.cats.includes(f.cat) ? settings.cats : [f.cat, ...settings.cats]} className="data-[size=default]:h-9 text-[15px]" /></Field>
+          <Field label="Кол-во" className="@min-[640px]/main:col-span-2"><Input ref={qtyRef} inputMode="numeric" value={f.qty} onChange={(e) => setQty(e.target.value)} aria-label="Количество" className={cn("num", IN)} /></Field>
+          <Field label="Цена, сум" className="@min-[640px]/main:col-span-3"><Input ref={priceRef} inputMode="numeric" value={f.price} onChange={(e) => setPrice(e.target.value)} placeholder="450 000" aria-label="Цена" className={cn("num", IN)} /></Field>
+          <Field label="Оплачено, сум" className="@min-[640px]/main:col-span-4"><Input inputMode="numeric" value={f.sum} onChange={(e) => setSum(e.target.value)} placeholder="авто" aria-label="Оплачено" className={cn("num", IN)} /></Field>
+          <Field label="Оплата" className="@min-[640px]/main:col-span-4"><Sel label="Оплата" value={f.pay} onChange={(v) => set("pay", v)} options={[...PAYS, MIXED]} className="data-[size=default]:h-9 text-[15px]" /></Field>
+          <Field label="Долг, сум" className="@min-[640px]/main:col-span-4"><Input inputMode="numeric" value={f.debt} onChange={(e) => set("debt", fmtIn(e.target.value, fmt))} placeholder="если ещё должен" aria-label="Долг" className={cn("num", IN)} /></Field>
         </div>
         {mixed && <div className="glass-inner grid grid-cols-2 gap-x-4 gap-y-2 rounded-2xl p-3 @min-[640px]/main:grid-cols-4">
           {PAYS.map((p, k) => <Field key={p} label={p}><Input inputMode="numeric" value={f.mx[k]} aria-label={"Оплачено: " + p} className={cn("num", IN)} onChange={(e) => setF((x) => ({ ...x, mx: x.mx.map((v, j) => (j === k ? fmtIn(e.target.value, fmt) : v)) }))} /></Field>)}

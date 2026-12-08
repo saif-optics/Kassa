@@ -40,7 +40,8 @@ export const PAYCOL: Record<string, string> = { "Наличные": "var(--chart
 
 export interface Lens { type?: string; index?: string; coat?: string; brand?: string }
 /** продажа с полями, которых нет в общем типе Sale */
-export interface SaleX extends Sale { cat?: string; product?: string; qty?: number; price?: number; check?: string; lens?: Lens | null; photo?: string; note?: string; debt?: number }
+/** sku — код с бирки оправы (у продаж Billz — артикул товара Billz, пишет billz-sync) */
+export interface SaleX extends Sale { cat?: string; product?: string; qty?: number; price?: number; check?: string; lens?: Lens | null; photo?: string; note?: string; debt?: number; sku?: string; billz?: string; src?: string }
 export interface Settings { points: string[]; cats: string[]; plan: number }
 export interface PlanCfg { months: Record<string, { total?: number; shares?: Record<string, number> }>; sellers: Record<string, string>; off: number[] }
 export interface DayExp extends Entry { fact?: number }

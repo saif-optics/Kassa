@@ -164,7 +164,7 @@ function ItemLine({ s, editingId, onEdit, onDelete, can }: { s: SaleX; editingId
   return (
     <div className={cn("flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5", s.id === editingId && "bg-accent")}>
       <span className="min-w-0 flex-1 text-[13.5px] leading-snug">
-        <span className="block truncate">{s.product || s.cat}</span>
+        <span className="block truncate">{s.product || s.cat}{s.sku ? <small className="ml-1.5 text-[12px] text-muted-foreground" title="Код с бирки">{s.sku}</small> : null}</span>
         {((s.qty || 0) > 1 || d || s.debt) ? <span className="block truncate text-[13px] text-muted-foreground">
           {[(s.qty || 0) > 1 ? `${s.qty} × ${fmt(s.price || 0)}` : "", d ? `скидка ${fmt(d)}` : ""].filter(Boolean).join(" · ")}
           {s.debt ? <span className="font-semibold text-minus">{(s.qty || 0) > 1 || d ? " · " : ""}долг {fmt(s.debt)}</span> : null}</span> : null}
