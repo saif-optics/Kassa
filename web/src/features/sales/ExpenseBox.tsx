@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
 import { useAccess } from "@/lib/access";
 import { BILLZ_EXP_PTS, isBillzExp } from "../recon/billzExp";
 import { Field, Note, Pager, Sel, digits, fmtIn, usePager } from "./parts";
-import { KASSA_POINTS, dShort, expTitle, expVal, fmt, pointColor, todayTash, type DayExp, type Settings } from "./logic";
+import { KASSA_POINTS, dLong, dShort, expTitle, expVal, fmt, pointColor, todayTash, type DayExp, type Settings } from "./logic";
+import { activePoints, isClosed, joinRu, ptGen } from "@/lib/closed";
 
 const LIST = ["Такси", "Доставка", "Доставка линз", "Мастер", "Линзы", "Вода", "Моющие средства", "Хоз. нужды"];
 
@@ -20,7 +21,7 @@ export type ExpMode = "full" | "simple" | "view";
 export function ExpenseBox({ exp, settings, onAdd, onDelete, mode = "full", onAddSimple, tpl, canDelete = () => true, billzFrom, dates, bare, preset, i = 0 }: { i?: number; preset?: { name: string; n: number }; bare?: boolean; exp: DayExp[]; settings: Settings; onAdd: (v: { date: string; point: string; name: string; amount: number }) => Promise<void>; onDelete: (id: string) => Promise<void>;
   mode?: ExpMode; tpl?: Record<string, string[]>; onAddSimple?: (v: { date: string; name: string; amount: number }) => Promise<void>; canDelete?: (e: DayExp) => boolean; billzFrom?: (pt: string) => string | null; dates?: { min: string; max: string } }) {
   const phone = useIsPhone(), { isAdmin } = useAccess();
-  const [date, setDate] = useState(todayTash()), [point, setPoint] = useState(settings.points[0]), [name, setName] = useState(""), [amount, setAmount] = useState("");
+  const [date, setDate] = useState(todayTash()), [point, setPoint] = useState(settings.points[0] || ""), [name, setName] = useState(""), [amount, setAmount] = useState("");
   const amountRef = useRef<HTMLInputElement>(null);
   // название из чипа блока «Расходы дня» (n меняется при каждом нажатии)
   const lastN = useRef(0); // каждое нажатие чипа применяется один раз; SalesPage сбрасывает preset, когда форма закрыта
@@ -31,7 +32,12 @@ export function ExpenseBox({ exp, settings, onAdd, onDelete, mode = "full", onAd
   const bp: Record<string, number> = {}; all.forEach((e) => (bp[e.branch as string] = (bp[e.branch as string] || 0) + expVal(e)));
   const mx = Math.max(1, ...Object.values(bp));
   const say = (t: string, bad?: boolean) => { setMsg({ t, bad }); setTimeout(() => setMsg(null), 5000); };
-  const pt = settings.points.includes(point) ? point : settings.points[0];
+  // точки на дату расхода: закрытая точка (settings.closed) — только по её последний рабочий день
+  const day = date || todayTash(), pts = activePoints(settings.points, settings.closed, day);
+  // закрытая к выбранной дате точка не подменяется молча: выбор пуст, пока не выбрана другая
+  const gonePt = !pts.includes(point) && !!point && isClosed(settings.closed, point, day) ? point : "";
+  const pt = pts.includes(point) ? point : gonePt ? "" : pts[0] || "";
+  const shut = settings.points.filter((p) => isClosed(settings.closed, p, day));
   // Сергели и C1 после перехода: расходы вносятся только в Billz
   const bzBlock = BILLZ_EXP_PTS.includes(pt) && (() => { const f = billzFrom?.(pt); return !!f && (date || todayTash()) >= f; })();
   const chips = tpl && Array.isArray(tpl[pt]) ? tpl[pt].filter((n) => typeof n === "string" && n) : [];
@@ -41,6 +47,8 @@ export function ExpenseBox({ exp, settings, onAdd, onDelete, mode = "full", onAd
     const n = name.trim(), a = digits(amount);
     if (!n) return say("Впишите статью расхода.", true);
     if (!a) return say("Укажите сумму.", true);
+    if (!pt && gonePt && pts.length) return say(`Точка ${gonePt} закрыта ${dShort(settings.closed[gonePt])} — выберите другую.`, true);
+    if (!pt) return say(shut.length === 1 ? `${shut[0]} закрыта ${dLong(settings.closed[shut[0]])}: расходы после этой даты не вносятся.` : "На эту дату нет открытых точек.", true);
     setBusy(true);
     try { if (mode === "simple" && onAddSimple) await onAddSimple({ date: date || todayTash(), name: n, amount: a }); else await onAdd({ date: date || todayTash(), point: pt, name: n, amount: a }); setName(""); setAmount(""); say(`Расход добавлен${KASSA_POINTS.includes(pt) ? " и учтён в кассе" : ""}`); }
     catch (er) { say(er instanceof Error && er.message ? er.message : "Не удалось сохранить расход.", true); } finally { setBusy(false); }
@@ -64,17 +72,19 @@ export function ExpenseBox({ exp, settings, onAdd, onDelete, mode = "full", onAd
   ];
   return (
     <Wrap bare={bare} i={i}>
-      {mode !== "view" && <>{!bare && <Note>Такси, доставка, мастер, вода и т.п. Расходы Премиума, Яшнабада и C1 сразу попадают в кассу.</Note>}
+      {mode !== "view" && <>{!bare && <Note>Такси, доставка, мастер, вода и т.п. Расходы {joinRu(KASSA_POINTS.filter((p) => !isClosed(settings.closed, p, day)).map(ptGen))} сразу попадают в кассу.</Note>}
       {bzBlock && isAdmin && <Note>Расходы точки {pt} с даты перехода приходят из Billz; ручная запись здесь — только для исправлений владельца.</Note>}
       {bzBlock && !isAdmin ? <div className="grid gap-2 rounded-2xl bg-muted/50 p-3 text-[13.5px]"><p>Расходы точки {pt} вносятся в Billz: Финансы → Расход, тип «Сквозной». В Кассу они приходят сами при загрузке в 20:00 или по кнопке «Обновить сейчас» в Сверке.</p><Button type="button" variant="secondary" onClick={() => { location.hash = "recon"; window.scrollTo({ top: 0, behavior: "smooth" }); }}>Открыть «Сверку»</Button></div> : <form onSubmit={submit} autoComplete="off" className="grid gap-3 sm:grid-cols-2">
         <Field label="Дата"><Input type="date" value={date} min={dates?.min} max={dates?.max} onChange={(e) => setDate(e.target.value)} aria-label="Дата расхода" className="num" /></Field>
-        {mode === "full" && settings.points.length > 1 && <Field label="Точка"><Sel label="Точка расхода" value={pt} onChange={setPoint} options={settings.points} /></Field>}
+        {mode === "full" && (pts.length > 1 || (!pt && pts.length > 0)) && <Field label="Точка"><Sel label="Точка расхода" value={pt} onChange={setPoint} options={pt ? pts : [{ v: "", l: "Выберите точку" }, ...pts]} /></Field>}
+        {!pt && gonePt && pts.length > 0 && <p role="status" className="text-[13.5px] text-warn sm:col-span-2">Точка {gonePt} закрыта {dShort(settings.closed[gonePt])} — выберите другую</p>}
+        {!pt && !(gonePt && pts.length > 0) && <p role="status" className="text-[13.5px] text-muted-foreground sm:col-span-2">{shut.length === 1 ? `Точка закрыта ${dLong(settings.closed[shut[0]])}, новые записи не вносятся` : "На эту дату нет открытых точек"}</p>}
         {chips.length > 0 && <div className="flex flex-wrap gap-2 sm:col-span-2" role="group" aria-label="Подсказки названий">
           {chips.map((n) => <button key={n} type="button" onClick={() => { setName(n); amountRef.current?.focus(); }} className="inline-flex h-8 items-center rounded-full border border-input bg-muted/50 px-3.5 text-[13px] font-medium transition-colors hover:bg-muted active:scale-[.97] max-sm:h-11">{n}</button>)}</div>}
         <Field label="Статья" className="sm:col-span-2"><Input list="sales-dx" value={name} onChange={(e) => setName(e.target.value)} placeholder="Такси" aria-label="Статья расхода" /></Field>
         <datalist id="sales-dx">{LIST.map((n) => <option key={n} value={n} />)}</datalist>
         <Field label="Сумма, сум" className="sm:col-span-2"><Input ref={amountRef} inputMode="numeric" value={amount} onChange={(e) => setAmount(fmtIn(e.target.value, fmt))} placeholder="50 000" aria-label="Сумма расхода" className="num" /></Field>
-        <div className="flex flex-wrap items-center gap-2 sm:col-span-2"><Button type="submit" disabled={busy} className="max-sm:h-11 max-sm:w-full">Добавить расход</Button><span role="status" className={cn("text-[13px]", msg?.bad ? "text-minus" : "text-plus")}>{msg?.t}</span></div>
+        <div className="flex flex-wrap items-center gap-2 sm:col-span-2"><Button type="submit" disabled={busy || !pt} className="max-sm:h-11 max-sm:w-full">Добавить расход</Button><span role="status" className={cn("text-[13px]", msg?.bad ? "text-minus" : "text-plus")}>{msg?.t}</span></div>
       </form>}</>}
       {all.length > 0 && !openList && <div className="grid gap-3">
         <h3 className="text-[13px] font-semibold text-muted-foreground">Расходы за период по точкам</h3>

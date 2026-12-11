@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import type { Data } from "@/lib/types";
 import { useMutations } from "@/lib/useData";
 import { useIsPhone } from "@/lib/useMedia";
-import { buildPlanDoc, fmt, parseAmt, plPrevShares, type PlanCalc, type PlanCfg, type PlanEnv } from "./logic";
+import { buildPlanDoc, fmt, parseAmt, plPoints, plPrevShares, type PlanCalc, type PlanCfg, type PlanEnv } from "./logic";
 import { DUR, EASE } from "@/lib/motion";
 
 const comma = (v: number | undefined) => String(v ?? 0).replace(".", ",");
@@ -24,15 +24,17 @@ const Stop = ({ children }: { children: React.ReactNode }) => (
 
 export function PlanSettings({ i = 0, d, env, cfg, month, K, open, setOpen }: { i?: number; d: Data; env: PlanEnv; cfg: PlanCfg; month: string; K: PlanCalc; open: boolean; setOpen: (f: (o: boolean) => boolean) => void }) {
   const mu = useMutations(), phone = useIsPhone();
+  // точки месяца: закрытая точка (settings/sales.closed) в месяцах после закрытия не планируется
+  const pts = plPoints(env, month);
   const [total, setTotal] = useState(K.c.total ? fmt(K.c.total) : "");
-  const [sh, setSh] = useState<Record<string, string>>(() => Object.fromEntries(env.points.map((p) => [p, comma(K.shares[p])])));
-  const [sel, setSel] = useState<Record<string, string>>(() => Object.fromEntries(env.points.map((p) => [p, cfg.sellers[p] || ""])));
-  const [be, setBe] = useState<Record<string, string>>(() => Object.fromEntries(env.points.map((p) => { const v = cfg.months?.[month]?.be?.[p]; return [p, v && +v > 0 ? fmt(+v) : ""]; })));
+  const [sh, setSh] = useState<Record<string, string>>(() => Object.fromEntries(pts.map((p) => [p, comma(K.shares[p])])));
+  const [sel, setSel] = useState<Record<string, string>>(() => Object.fromEntries(pts.map((p) => [p, cfg.sellers[p] || ""])));
+  const [be, setBe] = useState<Record<string, string>>(() => Object.fromEntries(pts.map((p) => { const v = cfg.months?.[month]?.be?.[p]; return [p, v && +v > 0 ? fmt(+v) : ""]; })));
   const [msg, setMsg] = useState<{ t: string; bad?: boolean }>({ t: "" });
   const [busy, setBusy] = useState(false);
 
-  const fillAuto = () => { const a = plPrevShares(env, month); setSh(Object.fromEntries(env.points.map((p) => [p, comma(a[p])]))); setMsg({ t: "Доли подставлены — нажмите «Сохранить план»" }); };
-  const sumShares = env.points.reduce((a, p) => a + (parseFloat(String(sh[p] ?? "").replace(",", ".")) || 0), 0);
+  const fillAuto = () => { const a = plPrevShares(env, month); setSh(Object.fromEntries(pts.map((p) => [p, comma(a[p])]))); setMsg({ t: "Доли подставлены — нажмите «Сохранить план»" }); };
+  const sumShares = pts.reduce((a, p) => a + (parseFloat(String(sh[p] ?? "").replace(",", ".")) || 0), 0);
   const save = async () => {
     const r = buildPlanDoc((d.rows.settings || {}).plan as Record<string, unknown> | undefined, cfg, month, total, sh, sel, be);
     if (!r.ok) { setMsg({ t: r.msg, bad: true }); return; }
@@ -60,7 +62,7 @@ export function PlanSettings({ i = 0, d, env, cfg, month, K, open, setOpen }: { 
                   <Label htmlFor="plTotal">План месяца, сум</Label>
                   <Input id="plTotal" value={total} inputMode="numeric" autoComplete="off" className="num" onChange={(e) => { const v = parseAmt(e.target.value); setTotal(isNaN(v) ? "" : fmt(v)); }} />
                 </div>
-                <RowCards columns={cols} rows={env.points} rowKey={(p) => p} dense
+                <RowCards columns={cols} rows={pts} rowKey={(p) => p} dense
                   footer={<div className="flex justify-between gap-3 font-semibold"><span>Сумма долей</span><span className="num">{String(Math.round(sumShares * 10) / 10).replace(".", ",")}%</span></div>} />
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                   <Button type="submit" disabled={busy} className="max-sm:w-full"><Save />Сохранить план</Button>

@@ -102,4 +102,6 @@ export interface Data {
   entries: Entry[];
   report: Record<string, BankDay>;
   points: string[];
+  /** закрытые точки (settings/sales.closed): точка → последняя рабочая дата; пусто — все точки работают */
+  closed: Record<string, string>;
 }

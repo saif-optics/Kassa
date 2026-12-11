@@ -29,7 +29,9 @@ import { Journal } from "./Journal";
 import { ExpDayCard, ExpTile, MineCard, PlanTile, useMonthPlan } from "./Mine";
 import { Photos, SettingsBox } from "./Extras";
 import { downloadCsv, downloadXlsx } from "./files";
-import { agg, cmpText, csvOf, ctxOf, addD, dayCashBlocks, dayCashRows, dShort, expFiltered, expVal, filtered, fmt, fmtM, fname, lowerFirst, newId, prevList, rangeOf, sheetsOf, type SaleX, type Settings } from "./logic";
+import { agg, cmpText, csvOf, ctxOf, addD, dayCashBlocks, dayCashRows, dLong, dShort, expFiltered, expVal, filtered, fmt, fmtM, fname, KASSA_POINTS, lowerFirst, newId, prevList, rangeOf, sheetsOf, type SaleX, type Settings } from "./logic";
+import { isClosed, joinRu, ptGen } from "@/lib/closed";
+import { Card } from "@/components/Card";
 
 /** дельта к прошлому периоду пилюлей: «▲ 9%»; полный текст — в подсказке, на широком экране hero дописывает «к прошлому» */
 function Cmp({ cur, prev, long }: { cur: number; prev: number | null | undefined; long?: boolean }) {
@@ -100,14 +102,16 @@ export function SalesPage({ d }: { d: Data }) {
   const c = useMemo(() => { const x = ctxOf(dv); return lim && access.point ? { ...x, settings: { ...x.settings, points: multi ? ps.sel : [access.point] } } : x; }, [dv, lim, access.point, multi, ps.sel.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const ptLabel = multi ? (ps.value === ALL ? "все мои точки" : ps.value) : access.point;
   const today = c.today, yest = addD(today, -1);
-  const canWrite = onMain && canPerm(access, "sales_write"), canEditAny = onMain && canPerm(access, "sales_edit");
+  // точка роли закрыта (settings/sales.closed) на сегодня и вчера: новые записи не вносятся — кнопки и формы скрыты, журнал и история видны
+  const shutPt = lim && onMain && access.point && isClosed(c.settings.closed, access.point, yest) ? access.point : null;
+  const canWrite = !shutPt && onMain && canPerm(access, "sales_write"), canEditAny = !shutPt && onMain && canPerm(access, "sales_edit");
   const cashView = !lim || (onMain && canPerm(access, "cash_view")), debtsView = !lim || (onMain && canPerm(access, "debts_view")), planV = lim && canPerm(access, "plan_view");
   const mp = useMonthPlan(dv, today, lim && planV);
   // вкладки телефона: «Продажа» → «Расход», когда вносить продажи нельзя, а расход можно; без обоих вкладки нет
   const tabs = useMemo(() => (!lim || canWrite || canEditAny ? TABS : TABS.filter((x) => x.key !== "sale" || !!(canPerm(access, "exp_add") || canPerm(access, "exp_view") || canPerm(access, "exp_edit"))).map((x) => (x.key === "sale" && !canWrite && !canEditAny ? { ...x, label: "Расход" } : x))), [lim, canWrite, canEditAny, access]);
   const tab: Tab = tabs.some((x) => x.key === tabRaw) ? tabRaw : "overview";
   const canEditSale = (s: SaleX) => !lim || (canEditAny && !s.id.startsWith("bz") && s.date >= yest && s.date <= today);
-  const expMode: ExpMode | null = !lim ? "full" : !onMain ? (canPerm(access, "exp_view") ? "view" : null)
+  const expMode: ExpMode | null = !lim ? "full" : !onMain || shutPt ? (canPerm(access, "exp_view") ? "view" : null)
     : canPerm(access, "exp_edit") ? "full" : canPerm(access, "exp_add") ? "simple" : canPerm(access, "exp_view") ? "view" : null;
   const formSettings = c.settings;
   const canDeleteExp = () => !lim; // удаление расхода — только владелец и админ (сервер ограниченным откажет)
@@ -118,7 +122,8 @@ export function SalesPage({ d }: { d: Data }) {
   const a = agg(list), pv = prevList(c, F), pa = pv ? agg(pv.list) : null;
   const expSum = ex.reduce((x, e) => x + expVal(e), 0);
   const rows = useMemo(() => dayCashRows(list, ex, c.settings.points), [list, ex, c.settings.points]);
-  const blocks = useMemo(() => dayCashBlocks(rows, c.settings.points, F), [rows, c.settings.points, F]);
+  // касса по точкам: точка, закрытая до начала периода (settings/sales.closed), без строк не показывается пустым блоком
+  const blocks = useMemo(() => dayCashBlocks(rows, c.settings.points.filter((p) => !isClosed(c.settings.closed, p, F.from)), F), [rows, c.settings.points, c.settings.closed, F]);
   const dr = useDebts(c.sales, F), r = rangeOf(F, list, today);
 
   const [jDay, setJDay] = useState(""), [editing, setEditing] = useState<SaleX | null>(null), [xmsg, setXmsg] = useState<{ t: string; bad?: boolean } | null>(null);
@@ -257,6 +262,7 @@ export function SalesPage({ d }: { d: Data }) {
       {phone && tab === "overview" && <div className="flex flex-wrap items-center gap-2"><Segments aria-label="Период" className="min-w-0 flex-1 [&>div]:w-full" items={PRESETS.map(([key, label]) => ({ key, label }))} value={F.preset === "custom" ? "" : F.preset} onChange={setPreset} />
         <Button type="button" variant="secondary" className="h-10 shrink-0 gap-1.5 rounded-full px-3.5" onClick={() => setFOpen(true)}><SlidersHorizontal className="size-4" />Фильтры</Button></div>}
 
+      {shutPt && <Card title={shutPt} note="только просмотр"><p role="status" className="text-[15px]">Точка закрыта {dLong(c.settings.closed[shutPt])}, новые записи не вносятся. Журнал и история продаж остаются.</p></Card>}
       {lim ? <Pack mode={mode} groups={limGroups} nodes={limNodes} className={LIM_ROWS} /> : <div className={GRID}>
         <Item k="rev" c={cn(C.rev, vis("overview"))}>{nRev}</Item>
         <Item k="checks" c={C.checks}>{nChecks}</Item>
@@ -282,7 +288,7 @@ export function SalesPage({ d }: { d: Data }) {
       </div></div>
 
       <SalesFilterSheet d={d} open={fOpen} onOpenChange={setFOpen} />
-      <Panel open={eOpen && !phone} onClose={() => setEOpen(false)} title="Расход дня" desc="Такси, доставка, мастер, вода и т.п. Расходы Премиума, Яшнабада и C1 сразу попадают в кассу."><ExpenseBox {...expProps} preset={preset} bare i={0} /></Panel>
+      <Panel open={eOpen && !phone} onClose={() => setEOpen(false)} title="Расход дня" desc={`Такси, доставка, мастер, вода и т.п. Расходы ${joinRu(KASSA_POINTS.filter((p) => !isClosed(c.settings.closed, p, today)).map(ptGen))} сразу попадают в кассу.`}><ExpenseBox {...expProps} preset={preset} bare i={0} /></Panel>
       <Panel open={dOpen} onClose={() => setDOpen(false)} title="Долги" desc="Возникшие в периоде и все ещё открытые старые долги" wide><DebtsTable r={dr} /></Panel>
       <Panel open={!!openPt} onClose={() => setPt(null)} title={openPt ? `Касса: ${openPt.pt}` : ""} desc="Оплаты, расходы дня и наличные после расходов по дням" wide>
         {openPt && <><div className="mb-3"><KassaChip kassa={openPt.kassa} /></div><PointTable b={openPt} /></>}</Panel>

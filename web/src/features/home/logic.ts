@@ -1,6 +1,7 @@
 // Расчёты раздела «Главная» — перенос один в один из renderHome в dev/base.html.
 // Возвращает готовые значения: плитки сверху, «коротко о месяце», 14 дней, карточки разделов, точки и последние продажи.
 import type { Data } from "../../lib/types";
+import { isClosed, joinRu, ptGen } from "../../lib/closed";
 import { cashState, compute, KASSA_POINTS, lastM, recFor } from "../kassa/logic";
 import { addM, dDiff, monthRows } from "../pay/logic";
 import { repDocs, rsDays } from "../report/logic";
@@ -93,7 +94,7 @@ export function homeData(d: Data, today: string, extra?: HomeExtra) {
   const gr = prevM ? Math.round(((mRev - prevM) / prevM) * 100) : null;
   const kd = k.diff;
   const cards: SectionCard[] = [
-    { id: "kassa", icon: "cash", title: "Касса", hint: "Наличные Премиума, Яшнабада и C1, расходы и пересчёт",
+    { id: "kassa", icon: "cash", title: "Касса", hint: `Наличные ${joinRu(KASSA_POINTS.filter((p) => !isClosed(d.closed, p, today)).map(ptGen))}, расходы и пересчёт`,
       nums: [[fmtM(k.expected), "должно быть"], [k.actual != null ? (kd! >= 0 ? "+" : "−") + fmtM(Math.abs(kd!)) : "—", k.actual != null ? (kd! >= 0 ? "излишек" : "недостача") : "не пересчитано"]] },
     { id: "sales", icon: "receipt", title: "Продажи", hint: "Внести продажу или расход дня, касса дня по точкам", nums: [[fmtM(dayRev), "выручка " + lbl], [String(dayList.length), "позиций " + lbl]] },
     { id: "analytics", icon: "chart", title: "Аналитика", hint: "58 показателей и графиков за любой период", nums: [[fmtM(mRev), "за месяц"], [gr == null ? "—" : (gr >= 0 ? "+" : "") + gr + "%", "к прошлому месяцу"]] },
@@ -129,7 +130,8 @@ export function homeData(d: Data, today: string, extra?: HomeExtra) {
   const week = { bars, sum: wkSum, prev: wkPrev, delta: wkD, note: `последние 7 дней ${fmtM(wkSum)}` };
 
   // точки за последний день
-  const pts: PointToday[] = env.points.filter((p) => !only || p === only).map((p) => { const l = dayList.filter((s) => s.point === p); return { p, r: sum(l), n: new Set(l.map(checkKey)).size }; })
+  // закрытая точка (settings/sales.closed) — только если последний день с продажами ещё до её закрытия
+  const pts: PointToday[] = env.points.filter((p) => (!only || p === only) && !isClosed(d.closed, p, lastDay)).map((p) => { const l = dayList.filter((s) => s.point === p); return { p, r: sum(l), n: new Set(l.map(checkKey)).size }; })
     .filter((o) => o.r || K.shares[o.p]).map((o) => {
       const mp = sum(month.filter((s) => s.point === o.p));
       return { ...o, checks: chk(o.n), seller: env.cfg.sellers[o.p] || "", month: mp, planPct: pt && K.shares[o.p] ? pctF(mp / ((pt * K.shares[o.p]) / 100)) : null };
@@ -179,7 +181,8 @@ export function homeData(d: Data, today: string, extra?: HomeExtra) {
   const days7: string[] = []; for (let i = 7; i >= 1; i--) { const x = addD(today, -i); if (wdayOf(x) !== 0) days7.push(x); }
   const noRep = repKeys.length ? days7.filter((x) => x > repKeys[0] && !hasRs(x)) : [];
   if (noRep.length) alerts.push({ tone: "warn", icon: "report", title: "Нет выписки р/с", sub: "за " + noRep.map(dShort).join(", "), go: { tab: "report" } });
-  KASSA_POINTS.forEach((p) => {
+  // «нет продаж» — только у точек, работающих сегодня (закрытая точка не тревожит каждый день)
+  KASSA_POINTS.filter((p) => !isClosed(d.closed, p, today)).forEach((p) => {
     const own = sales.filter((s) => s.point === p), first = own.reduce((a, s) => (s.date && (!a || s.date < a) ? s.date : a), "");
     const have = new Set(own.map((s) => s.date)), miss = first ? days7.filter((x) => x > first && !have.has(x)) : [];
     if (miss.length) alerts.push({ tone: "warn", icon: "sales", title: `${p}: нет продаж`, sub: "за " + miss.map(dShort).join(", "), go: { tab: "sales" } });

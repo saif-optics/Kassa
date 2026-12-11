@@ -13,6 +13,7 @@ import { Segments } from "@/components/Segments";
 import { Chip, Tile, TileLabel, TileSub, TileValue } from "@/components/Tile";
 import { DUR, EASE, land } from "@/lib/motion";
 import { getSession, isDemo, killSessions, signOutEverywhere } from "@/lib/source";
+import { isClosed } from "@/lib/closed";
 import { useIsPhone, useNarrowMain } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
 import { pl } from "@/features/pay/logic";
@@ -38,7 +39,9 @@ const bodyOf = (v: FormVals, limited?: boolean) => {
 type Run = (action: string, body: Record<string, unknown>, ok: string) => Promise<boolean>;
 type Me = { email: string; role: Role };
 
-export function UsersTab({ search, wide, addOpen, setAddOpen, points }: { search: string; wide: boolean; addOpen: boolean; setAddOpen: (v: boolean) => void; points: string[] }) {
+export function UsersTab({ search, wide, addOpen, setAddOpen, points, closed }: { search: string; wide: boolean; addOpen: boolean; setAddOpen: (v: boolean) => void; points: string[]; closed?: Record<string, string> }) {
+  // закрытые сегодня точки (settings/sales.closed): новому пользователю не предлагаются, у существующих остаются
+  const shut = points.filter((p) => isClosed(closed, p, todayStr()));
   const phone = useIsPhone(), narrow = useNarrowMain(860), cards = phone || narrow;
   const qc = useQueryClient();
   const col = usePointCol(points);
@@ -88,7 +91,7 @@ export function UsersTab({ search, wide, addOpen, setAddOpen, points }: { search
   const ptItems = [{ key: "all", label: "Все" }, ...[...points, ...rows.map((u) => u.point || "")].filter((p, i, a) => p && a.indexOf(p) === i).map((p) => ({ key: p, label: p }))];
 
   let k = 0; const nx = () => Math.min(k++, 8);
-  const form = <UserForm key={formKey} mode="create" init={emptyForm(points)} points={points} me={me.role} busy={busy} submitLabel="Добавить" onSubmit={create} onCancel={wide ? undefined : () => setAddOpen(false)} />;
+  const form = <UserForm key={formKey} mode="create" init={emptyForm(points.filter((p) => !shut.includes(p)))} points={points} shut={shut} me={me.role} busy={busy} submitLabel="Добавить" onSubmit={create} onCancel={wide ? undefined : () => setAddOpen(false)} />;
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -191,7 +194,7 @@ export function UsersTab({ search, wide, addOpen, setAddOpen, points }: { search
       <Sheet open={!!edit} onOpenChange={(o) => { if (!o) setEdit(null); }}>
         <SheetContent side={phone ? "bottom" : "right"} className={cn("glass gap-0 overflow-y-auto p-0", phone ? "max-h-[calc(92dvh/var(--ui-z))] rounded-t-[24px]" : "sm:max-w-md")}>
           <SheetHeader className="border-b border-border p-4"><SheetTitle>{edit?.label || edit?.email || "Пользователь"}</SheetTitle><SheetDescription>{edit?.email}</SheetDescription></SheetHeader>
-          {edit && <EditForm key={edit.email} u={edit} me={me} points={points} busy={busy} run={run} onDone={() => setEdit(null)} />}
+          {edit && <EditForm key={edit.email} u={edit} me={me} points={points} shut={shut} busy={busy} run={run} onDone={() => setEdit(null)} />}
         </SheetContent>
       </Sheet>
     </div>
@@ -214,11 +217,11 @@ function Statuses({ plain }: { plain?: boolean }) {
 }
 
 /** правка пользователя в листе: форма «Сохранить» */
-function EditForm({ u, me, points, busy, run, onDone }: { u: UserRow; me: Me; points: string[]; busy: boolean; run: Run; onDone: () => void }) {
+function EditForm({ u, me, points, shut, busy, run, onDone }: { u: UserRow; me: Me; points: string[]; shut: string[]; busy: boolean; run: Run; onDone: () => void }) {
   const c = can(u, me);
   if (!c.edit) return <p className="p-4 text-[13px] text-muted-foreground">Этого пользователя вы менять не можете.</p>;
   const save = async (v: FormVals) => { if (await run("update", { email: u.email, ...bodyOf(v, c.limited) }, "Сохранено")) onDone(); };
-  return <div className="p-4"><UserForm mode="edit" init={formOf(u, points)} points={points} me={me.role} limited={c.limited} busy={busy} submitLabel="Сохранить" onSubmit={save} onCancel={onDone} /></div>;
+  return <div className="p-4"><UserForm mode="edit" init={formOf(u, points)} points={points} shut={shut} me={me.role} limited={c.limited} busy={busy} submitLabel="Сохранить" onSubmit={save} onCancel={onDone} /></div>;
 }
 
 type LineProps = { u: UserRow; i: number; phone?: boolean; me: Me; busy: boolean; run: Run; onEdit: (u: UserRow) => void; onPass: (pw: string) => void };

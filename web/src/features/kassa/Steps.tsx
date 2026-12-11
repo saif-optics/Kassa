@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { DUR, EASE } from "@/lib/motion";
 import type { Entry } from "@/lib/types";
 import { dShort, fmt, val, type Kassa } from "./logic";
+import { joinRu, ptGen } from "@/lib/closed";
 import { pl } from "../pay/logic";
 import { Fold } from "@/components/Fold";
 
@@ -19,16 +20,21 @@ const Items = ({ id, arr }: { id: string; arr: Entry[] }) => (
 );
 
 /** title — заголовок «Расчёт по шагам» внутри блока (большой блок Кассы); без него заголовок рисует внешняя Card.
+ *  pts — точки кассы месяца (monthPoints): закрытая точка без данных месяца в подписях не участвует.
  *  Список шагов прокручивается внутри блока, итог прижат к низу, высота блока не меняется. */
-export function Steps({ c, rsvBal, title }: { c: Kassa; rsvBal: number; title?: boolean }) {
+export function Steps({ c, rsvBal, title, pts }: { c: Kassa; rsvBal: number; title?: boolean; pts?: { p: string; until: string }[] }) {
+  // точки подписи: C1 — только если у неё есть Б/Ч месяца (как раньше); Премиум и Яшнабад — если они в точках месяца
+  const P = (pts || [{ p: "Премиум", until: "" }, { p: "Яшнабад", until: "" }, { p: "C1", until: "" }]).filter((x) => x.p !== "C1" || c.bcC);
+  const on = (p: string) => P.some((x) => x.p === p), amt: Record<string, number> = { "Премиум": c.bcP, "Яшнабад": c.bcY, "C1": c.bcC };
+  const bcTitle = joinRu(P.map((x) => ptGen(x.p) + (x.until ? ` (до ${dShort(x.until)})` : "")));
   const [open, setOpen] = useState<Set<string>>(new Set());
   const tog = (k: string) => setOpen((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
   const last = c.days.length ? c.days[c.days.length - 1].d : "", nX = c.days.filter((d) => d.src === "Excel").length, nS = c.days.length - nX;
   type S = { k: string; sign: string; tone: string; title: string; sub: string; amt: string; n: number; body: React.ReactNode };
   const steps: S[] = [];
-  steps.push({ k: "bc", sign: "=", tone: "bg-primary/15 text-primary", title: `Б/Ч ${c.bcC ? "Премиума, Яшнабада и C1" : "Премиума и Яшнабада"}${c.days.length ? " с " + dShort(c.days[0].d) : ""}${last ? " по " + dShort(last) : ""}`,
-    sub: `Премиум ${fmt(c.bcP)} + Яшнабад ${fmt(c.bcY)}${c.bcC ? ` + C1 ${fmt(c.bcC)}` : ""}${nS ? ` · из продаж: ${nS} дн.` : ""}${nX ? ` · из отчёта: ${nX} дн.` : ""}`, amt: fmt(c.bcT), n: c.days.length,
-    body: <Fold id="kassa.step.days" rows={c.days}>{(shown) => <ul className="mt-1 mb-2 flex flex-col">{shown.map((d) => <li key={d.d} className="flex justify-between gap-3 border-b border-border py-1.5 text-[13px] last:border-0"><span className="min-w-0 truncate">{dShort(d.d)} · Премиум {fmt(d.p)} · Яшнабад {fmt(d.y)}{d.c ? ` · C1 ${fmt(d.c)}` : ""} <span className="text-muted-foreground">({d.src === "Excel" ? "отчёт" : "продажи"})</span></span><span className="num">{fmt(d.p + d.y + (d.c || 0))}</span></li>)}</ul>}</Fold> });
+  steps.push({ k: "bc", sign: "=", tone: "bg-primary/15 text-primary", title: `Б/Ч ${bcTitle}${c.days.length ? " с " + dShort(c.days[0].d) : ""}${last ? " по " + dShort(last) : ""}`,
+    sub: `${P.map((x) => `${x.p} ${fmt(amt[x.p] || 0)}`).join(" + ")}${nS ? ` · из продаж: ${nS} дн.` : ""}${nX ? ` · из отчёта: ${nX} дн.` : ""}`, amt: fmt(c.bcT), n: c.days.length,
+    body: <Fold id="kassa.step.days" rows={c.days}>{(shown) => <ul className="mt-1 mb-2 flex flex-col">{shown.map((d) => <li key={d.d} className="flex justify-between gap-3 border-b border-border py-1.5 text-[13px] last:border-0"><span className="min-w-0 truncate">{dShort(d.d)} · Премиум {fmt(d.p)}{on("Яшнабад") || d.y ? ` · Яшнабад ${fmt(d.y)}` : ""}{d.c ? ` · C1 ${fmt(d.c)}` : ""} <span className="text-muted-foreground">({d.src === "Excel" ? "отчёт" : "продажи"})</span></span><span className="num">{fmt(d.p + d.y + (d.c || 0))}</span></li>)}</ul>}</Fold> });
   steps.push({ k: "inc", sign: "+", tone: "bg-plus-soft text-plus", title: "Приходы", sub: c.inc.length ? "добавлено к Б/Ч" : "пока нет", amt: "+" + fmt(c.sInc), n: c.inc.length, body: <Items id="inc" arr={c.inc} /> });
   steps.push({ k: "op", sign: "−", tone: "bg-primary/12 text-primary", title: "Операционные расходы", sub: "расходы дня", amt: "−" + fmt(c.sOp), n: c.op.length, body: <Items id="op" arr={c.op} /> });
   steps.push({ k: "oth", sign: "−", tone: "bg-warn-soft text-warn", title: "Прочие расходы", sub: "поставщики, бухгалтер, мастера", amt: "−" + fmt(c.sOth), n: c.oth.length, body: <Items id="oth" arr={c.oth} /> });

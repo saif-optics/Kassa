@@ -1,6 +1,7 @@
 // Расчёты раздела «План» — перенос один в один из скрипта продаж в dev/base.html (plCalc, plStats, plFcast, plPrevShares…).
 // Все функции чистые: «сегодня» передаётся снаружи (в браузере — todayTash()), данные — в PlanEnv.
 import type { Data, Sale } from "../../lib/types";
+import { isClosed } from "../../lib/closed";
 
 /** строка продажи со всеми полями, которые нужны плану и Главной */
 export type SaleRow = Sale & { qty?: number; price?: number; cat?: string; product?: string; check?: string | number; cost?: number; batchKey?: string; batchId?: string };
@@ -8,7 +9,8 @@ export type SaleRow = Sale & { qty?: number; price?: number; cat?: string; produ
 /** be — выручка безубыточности точки за месяц (нет или 0 — не показываем) */
 export interface PlanMonth { total: number; shares: Record<string, number>; be?: Record<string, number> }
 export interface PlanCfg { months: Record<string, PlanMonth>; sellers: Record<string, string>; off: number[] }
-export interface PlanEnv { sales: SaleRow[]; points: string[]; cfg: PlanCfg; today: string }
+/** closed — закрытые точки (settings/sales.closed): точка → последняя рабочая дата; нет — все точки работают */
+export interface PlanEnv { sales: SaleRow[]; points: string[]; cfg: PlanCfg; today: string; closed?: Record<string, string> }
 
 // имена продавцов приходят из settings.plan; в коде по умолчанию пусто, репозиторий публичный
 export const PL_DEF_SELLERS: Record<string, string> = {};
@@ -49,7 +51,9 @@ export function readPlanCfg(d: Data): PlanCfg {
   if (!raw) return defaultCfg();
   return { months: (raw.months as PlanCfg["months"]) || {}, sellers: { ...PL_DEF_SELLERS, ...((raw.sellers as Record<string, string>) || {}) }, off: Array.isArray(raw.off) ? raw.off : [0] };
 }
-export const planEnv = (d: Data, today: string): PlanEnv => ({ sales: d.sales as SaleRow[], points: d.points, cfg: readPlanCfg(d), today });
+export const planEnv = (d: Data, today: string): PlanEnv => ({ sales: d.sales as SaleRow[], points: d.points, cfg: readPlanCfg(d), today, closed: d.closed });
+/** точки месяца m: без точек, закрытых до начала месяца (в месяце закрытия точка остаётся) */
+export const plPoints = (env: PlanEnv, m: string) => env.points.filter((p) => !isClosed(env.closed, p, m + "-01"));
 
 export const plOff = (cfg: PlanCfg, d: string) => (cfg.off || [0]).includes(dow(d));
 export const plDays = (m: string) => { const out: string[] = [], e = +monthEnd(m).slice(8); for (let i = 1; i <= e; i++) out.push(m + "-" + pad(i)); return out; };
@@ -58,8 +62,10 @@ export const plDays = (m: string) => { const out: string[] = [], e = +monthEnd(m
 export function plPrevShares(env: PlanEnv, m: string): Record<string, number> {
   const pm = addD(m + "-01", -1).slice(0, 7), by: Record<string, number> = {};
   env.sales.filter((s) => (s.date || "").startsWith(pm)).forEach((s) => { by[s.point] = (by[s.point] || 0) + (+s.sum || 0); });
-  const tot = Object.values(by).reduce((a, b) => a + b, 0), out: Record<string, number> = {};
-  env.points.forEach((p) => { out[p] = tot ? Math.round(((by[p] || 0) / tot) * 1000) / 10 : 0; });
+  // точки, закрытые до начала месяца m, в долях не участвуют — и их выручка не входит в знаменатель (доли дают 100)
+  const pts = plPoints(env, m), gone = env.points.filter((p) => !pts.includes(p));
+  const tot = Object.values(by).reduce((a, b) => a + b, 0) - gone.reduce((a, p) => a + (by[p] || 0), 0), out: Record<string, number> = {};
+  pts.forEach((p) => { out[p] = tot ? Math.round(((by[p] || 0) / tot) * 1000) / 10 : 0; });
   return out;
 }
 export function plConf(cfg: PlanCfg, m: string): PlanMonth {
@@ -82,7 +88,14 @@ export type PlanCalc = ReturnType<typeof plCalc>;
 /** Прогноз остатка месяца: индекс дня недели (как день торгует относительно среднего, за 8 недель до сегодня)
  *  × уровень продаж текущего месяца; в начале месяца уровень сглаживается средним за 8 недель. Вилка ~80%. */
 export function plFcast(env: PlanEnv, pt: string | null | undefined, done: string[], left: string[], factBefore: number) {
-  const today = env.today, own = env.sales.filter((s) => s.date && (!pt || s.point === pt));
+  const today = env.today, gone = (p: string) => isClosed(env.closed, p, today);
+  // точка, закрытая на сегодня: дальше продаж нет — прогноз равен факту
+  if (pt && gone(pt)) return { fc: factBefore, lo: factBefore, hi: factBefore };
+  // по всем точкам: темп и история — без закрытых на сегодня точек (их прошлые продажи месяца остаются в факте)
+  const own = env.sales.filter((s) => s.date && (pt ? s.point === pt : !gone(s.point)));
+  const mk = (done[0] || left[0] || "").slice(0, 7);
+  const fb0 = !pt && mk ? sumOf(env.sales.filter((s) => s.date && s.date.startsWith(mk) && s.date < today && gone(s.point))) : 0;
+  factBefore -= fb0;
   let from = addD(today, -56);
   const first = own.reduce((m, s) => (!m || s.date < m ? s.date : m), "");
   if (first > from) from = first;
@@ -94,10 +107,10 @@ export function plFcast(env: PlanEnv, pt: string | null | undefined, done: strin
   if (mean > 0) for (let w = 0; w < 7; w++) { const xs = hist.filter((x) => x.w === w); if (xs.length >= 2) idx[w] = xs.reduce((a, x) => a + x.v, 0) / xs.length / mean; }
   const ix = (d: string) => idx[dow(d)] || 1;
   const base = done.reduce((a, d) => a + ix(d), 0), lvlM = base ? factBefore / base : mean, k = Math.min(1, done.length / 12), lvl = mean > 0 ? k * lvlM + (1 - k) * mean : lvlM;
-  const exp = left.map((d) => lvl * ix(d)), fc = factBefore + exp.reduce((a, b) => a + b, 0);
+  const exp = left.map((d) => lvl * ix(d)), fc = factBefore + fb0 + exp.reduce((a, b) => a + b, 0);
   const res = mean > 0 ? hist.map((x) => x.v / (mean * (idx[x.w] || 1)) - 1) : [], sd = res.length > 2 ? Math.sqrt(res.reduce((a, r) => a + r * r, 0) / (res.length - 1)) : 0;
   const band = 1.28 * sd * Math.sqrt(exp.reduce((a, e) => a + e * e, 0));
-  return { fc, lo: Math.max(factBefore, fc - band), hi: fc + band };
+  return { fc, lo: Math.max(factBefore + fb0, fc - band), hi: fc + band };
 }
 
 export function plStats(env: PlanEnv, total: number, fact: number, factBefore: number, work: string[], done: string[], left: string[], past: boolean, pt?: string | null) {
@@ -157,7 +170,7 @@ export function planWeeks(env: PlanEnv, K: PlanCalc, byD: Record<string, number>
 export interface PointRow { p: string; pt: number; f: number; st: PlanStats; n: number; avg: number; fl: number | null; disc: number; dp: number; seller: string; rank: number }
 /** точки и продавцы: план точки, выполнение, прогноз, чеки, «оправа + линзы», скидки */
 export function planPoints(env: PlanEnv, K: PlanCalc, total: number): PointRow[] {
-  const pts = env.points.filter((p) => (K.shares[p] || 0) > 0 || K.list.some((s) => s.point === p));
+  const pts = plPoints(env, K.days[0].slice(0, 7)).filter((p) => (K.shares[p] || 0) > 0 || K.list.some((s) => s.point === p));
   const rows = pts.map((p) => {
     const l = K.list.filter((s) => s.point === p), pt = (total * (K.shares[p] || 0)) / 100, f = sumOf(l), fb = sumOf(l.filter((s) => s.date < K.today));
     const st = plStats(env, pt, f, fb, K.work, K.done, K.left, K.past, p);

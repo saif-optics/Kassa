@@ -93,7 +93,7 @@ const Pick = ({ value, onChange, items, placeholder, label, error }: { value: st
 );
 
 /** «Кому видно»: все / точка / человек + выбор точки или человека */
-function Whom({ f, users, errors }: { f: ReturnType<typeof useForm<any>>; users: UserRow[]; errors: Record<string, { message?: string } | undefined> }) { // eslint-disable-line @typescript-eslint/no-explicit-any
+function Whom({ f, users, points, errors }: { f: ReturnType<typeof useForm<any>>; users: UserRow[]; points: string[]; errors: Record<string, { message?: string } | undefined> }) { // eslint-disable-line @typescript-eslint/no-explicit-any
   const scope = f.watch("scope") as Scope;
   const set = (k: string, v: string) => f.setValue(k, v, { shouldValidate: true, shouldDirty: true });
   return (
@@ -102,7 +102,7 @@ function Whom({ f, users, errors }: { f: ReturnType<typeof useForm<any>>; users:
         <Segments size="sm" aria-label="Кому видно" value={scope} onChange={(k) => { set("scope", k); }} items={(Object.keys(SCOPE_NAME) as Scope[]).map((k) => ({ key: k, label: SCOPE_NAME[k] }))} />
         <p className="text-[12px] text-muted-foreground">{scope === "all" ? "Увидят все сотрудники с доступом к заданиям." : scope === "point" ? "Увидят те, у кого доступ к этой точке." : "Увидит только этот человек и админы."}</p>
       </Field>
-      {scope === "point" && <Pick label="Точка" value={f.watch("point")} onChange={(v) => set("point", v)} placeholder="Выберите точку" items={TASK_POINTS.map((p) => ({ key: p, label: p }))} error={errors.point?.message} />}
+      {scope === "point" && <Pick label="Точка" value={f.watch("point")} onChange={(v) => set("point", v)} placeholder="Выберите точку" items={points.map((p) => ({ key: p, label: p }))} error={errors.point?.message} />}
       {scope === "person" && <Pick label="Человек" value={f.watch("person")} onChange={(v) => set("person", v)} placeholder={users.length ? "Выберите человека" : "Список людей недоступен"}
         items={users.map((u) => ({ key: u.email.toLowerCase(), label: userName(u), hint: userHint(u) }))} error={errors.person?.message} />}
     </>
@@ -110,7 +110,7 @@ function Whom({ f, users, errors }: { f: ReturnType<typeof useForm<any>>; users:
 }
 
 /** кому задание: точке (ответственный — из людей точки), человеку или каждой точке (таблица «точка → человек») */
-function TaskWhom({ f, users, errors }: { f: ReturnType<typeof useForm<TF>>; users: UserRow[]; errors: ReturnType<typeof useForm<TF>>["formState"]["errors"] }) {
+function TaskWhom({ f, users, points, errors }: { f: ReturnType<typeof useForm<TF>>; users: UserRow[]; points: string[]; errors: ReturnType<typeof useForm<TF>>["formState"]["errors"] }) {
   const scope = f.watch("scope") as Who, point = f.watch("point"), each = f.watch("each");
   const opt = { shouldValidate: f.formState.isSubmitted, shouldDirty: true };
   const ppl = pointPeople(users, point), all = taskPeople(users);
@@ -127,7 +127,7 @@ function TaskWhom({ f, users, errors }: { f: ReturnType<typeof useForm<TF>>; use
         <Segments size="sm" aria-label="Кому" value={scope} onChange={(k) => setScope(k as Who)} items={(Object.keys(WHO_NAME) as Who[]).map((k) => ({ key: k, label: WHO_NAME[k] }))} />
         <p className="text-[12px] text-muted-foreground">{scope === "point" ? "Видят все на точке, отвечает один человек." : scope === "person" ? "Видит только этот человек и админы." : "По заданию на каждую точку, у каждой — свой ответственный."}</p>
       </Field>
-      {scope === "point" && <Pick label="Точка" value={point} onChange={setPoint} placeholder="Выберите точку" items={TASK_POINTS.map((p) => ({ key: p, label: p }))} error={errors.point?.message} />}
+      {scope === "point" && <Pick label="Точка" value={point} onChange={setPoint} placeholder="Выберите точку" items={points.map((p) => ({ key: p, label: p }))} error={errors.point?.message} />}
       {scope === "point" && <Pick label="Ответственный" value={f.watch("person")} onChange={(v) => f.setValue("person", v, opt)} placeholder={ppl.length ? "Выберите человека точки" : users.length ? "В точке нет людей с доступом к заданиям" : "Список людей недоступен"}
         items={ppl.map((u) => ({ key: lc(u.email), label: userName(u), hint: u.position || undefined }))} error={errors.person?.message} />}
       {scope === "person" && <Pick label="Ответственный" value={f.watch("person")} onChange={(v) => f.setValue("person", v, opt)} placeholder={all.length ? "Выберите человека" : "Список людей недоступен"}
@@ -135,7 +135,7 @@ function TaskWhom({ f, users, errors }: { f: ReturnType<typeof useForm<TF>>; use
       {scope === "each" && (
         <Field label="Точка → ответственный" error={(errors.each as { message?: string } | undefined)?.message}>
           <div className="flex flex-col gap-2">
-            {TASK_POINTS.map((p) => {
+            {points.map((p) => {
               const pp = pointPeople(users, p), row = each[p] || { person: "", skip: true };
               return (
                 <div key={p} className={cn("grid min-w-0 grid-cols-[minmax(0,88px)_minmax(0,1fr)_auto] items-center gap-2", row.skip && "opacity-60")}>
@@ -161,7 +161,8 @@ const Actions = ({ busy, ok, onClose }: { busy: boolean; ok: string; onClose: ()
   </div>
 );
 
-export interface FormEnv { users: UserRow[]; point: string }
+/** points — точки для новых заданий и событий (без закрытых, settings/sales.closed); нет — все TASK_POINTS */
+export interface FormEnv { users: UserRow[]; point: string; points?: string[] }
 
 /** новое задание (админ) */
 export function TaskSheet({ open, onClose, day, env, onSave, onBatch }: { open: boolean; onClose: () => void; day: string; env: FormEnv; onSave: (v: NewTask) => Promise<void>; onBatch: (v: NewBatch) => Promise<void> }) {
@@ -169,8 +170,9 @@ export function TaskSheet({ open, onClose, day, env, onSave, onBatch }: { open: 
 }
 type TF = z.infer<typeof taskSchema>;
 function TaskForm({ day, env, onSave, onBatch, onClose }: { day: string; env: FormEnv; onSave: (v: NewTask) => Promise<void>; onBatch: (v: NewBatch) => Promise<void>; onClose: () => void }) {
-  const p0 = env.point && TASK_POINTS.includes(env.point) ? env.point : TASK_POINTS[0];
-  const each0 = Object.fromEntries(TASK_POINTS.map((p) => { const d = defPerson(env.users, p); return [p, { person: d, skip: !pointPeople(env.users, p).length }]; }));
+  const pts = env.points || TASK_POINTS, p0 = env.point && pts.includes(env.point) ? env.point : pts[0] || "";
+  // закрытая точка в режиме «каждой точке» сразу пропущена: задание на неё не создаётся
+  const each0 = Object.fromEntries(TASK_POINTS.map((p) => { const d = defPerson(env.users, p); return [p, { person: d, skip: !pts.includes(p) || !pointPeople(env.users, p).length }]; }));
   const f = useForm<TF>({ resolver: zodResolver(taskSchema), defaultValues: { title: "", body: "", priority: "normal", due: day, time: "", scope: "point", point: p0, person: defPerson(env.users, p0), each: each0 } });
   const [busy, setBusy] = useState(false), { errors } = f.formState, v = f.watch();
   const name = (em: string) => userName(env.users.find((u) => lc(u.email) === lc(em)));
@@ -204,7 +206,7 @@ function TaskForm({ day, env, onSave, onBatch, onClose }: { day: string; env: Fo
         <Field label="Срок" error={errors.due?.message}><Input type="date" {...f.register("due")} required aria-invalid={!!errors.due} className="h-10" /></Field>
         <Field label="Время (необязательно)" error={errors.time?.message}><Input type="time" {...f.register("time")} aria-invalid={!!errors.time} className="h-10" /></Field>
       </div>
-      <TaskWhom f={f} users={env.users} errors={errors} />
+      <TaskWhom f={f} users={env.users} points={pts} errors={errors} />
       <Actions busy={busy} ok={busy ? "Создаём…" : v.scope === "each" ? `Создать (${TASK_POINTS.filter((p) => !v.each[p]?.skip).length})` : "Создать"} onClose={onClose} />
     </form>
   );
@@ -216,7 +218,7 @@ export function EventSheet({ open, onClose, day, env, onSave }: { open: boolean;
 }
 type EF = z.infer<typeof eventSchema>;
 function EventForm({ day, env, onSave, onClose }: { day: string; env: FormEnv; onSave: (v: NewEvent) => Promise<void>; onClose: () => void }) {
-  const f = useForm<EF>({ resolver: zodResolver(eventSchema), defaultValues: { title: "", body: "", kind: "meeting", date: day, allDay: false, startTime: "", endDate: "", endTime: "", scope: "all", point: env.point || TASK_POINTS[0], person: "" } });
+  const f = useForm<EF>({ resolver: zodResolver(eventSchema), defaultValues: { title: "", body: "", kind: "meeting", date: day, allDay: false, startTime: "", endDate: "", endTime: "", scope: "all", point: env.point && (env.points || TASK_POINTS).includes(env.point) ? env.point : (env.points || TASK_POINTS)[0] || "", person: "" } });
   const [busy, setBusy] = useState(false), { errors } = f.formState, v = f.watch();
   const submit = f.handleSubmit(async (x) => {
     setBusy(true);
@@ -241,7 +243,7 @@ function EventForm({ day, env, onSave, onClose }: { day: string; env: FormEnv; o
           <Field label="Конец (время)" error={errors.endTime?.message}><Input type="time" {...f.register("endTime")} aria-invalid={!!errors.endTime} className="h-10" /></Field>
         </div>
       )}
-      <Whom f={f as never} users={env.users} errors={errors as never} />
+      <Whom f={f as never} users={env.users} points={env.points || TASK_POINTS} errors={errors as never} />
       <Actions busy={busy} ok="Создать" onClose={onClose} />
     </form>
   );

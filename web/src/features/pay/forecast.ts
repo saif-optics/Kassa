@@ -3,6 +3,7 @@
 import type { Data, Sale } from "../../lib/types";
 import { kassaNow } from "../analytics/logic";
 import { inKassa } from "../kassa/logic";
+import { isClosed } from "../../lib/closed";
 import { repDocs } from "../report/logic";
 import { addDays, dow } from "../tasks/calendar";
 import { addM, dim, isOn, list, matcher, monthRows } from "./logic";
@@ -24,19 +25,20 @@ export function startBalances(d: Data) {
 
 const payOf = (s: Sale): Record<string, number> => (s.pays && typeof s.pays === "object" ? s.pays : { [s.pay || "Наличные"]: +s.sum || 0 });
 
-/** средний приход по дням недели за 28 дней до сегодня (ровно по 4 каждого дня): касса и счёт */
+/** средний приход по дням недели за 28 дней до сегодня (ровно по 4 каждого дня): касса и счёт.
+ *  Точка, закрытая на дату прогноза T (settings/sales.closed), в среднее не входит вовсе: новых денег от неё не будет. */
 export function avgIncome(d: Data, T: string) {
-  const from = addDays(T, -28), cash = new Array<number>(7).fill(0), bank = new Array<number>(7).fill(0);
+  const from = addDays(T, -28), cash = new Array<number>(7).fill(0), bank = new Array<number>(7).fill(0), gone = (pt: string) => isClosed(d.closed, pt, T);
   for (const s of d.sales) {
-    if (!s.date || s.date < from || s.date >= T) continue;
+    if (!s.date || s.date < from || s.date >= T || gone(s.point)) continue;
     const w = dow(s.date), p = payOf(s);
-    for (const [k, v] of Object.entries(p)) { if (k === "Наличные") { if (inKassa(s.point, s.date)) cash[w] += +v || 0; } else bank[w] += +v || 0; }
+    for (const [k, v] of Object.entries(p)) { if (k === "Наличные") { if (inKassa(s.point, s.date, d.closed)) cash[w] += +v || 0; } else bank[w] += +v || 0; }
   }
   // расходы дня, которые сами — оплата платежа из общей кассы, уже считаются через «осталось» платежей: из прихода не вычитаем (и резерв кассу не трогает)
   const pays = list(d).filter((it) => isOn(it) && it.src === "cash" && !it.local).map(matcher).filter((m): m is (n: string) => boolean => !!m);
   for (const e of d.entries) {
     // точки те же, что в разделе «Касса»: чьи наличные сдаются в общую кассу (inKassa)
-    if (e.type !== "exp" || e.source !== "day" || e.fund === "reserve" || !e.date || !inKassa(e.branch || "", e.date) || e.date < from || e.date >= T) continue;
+    if (e.type !== "exp" || e.source !== "day" || e.fund === "reserve" || !e.date || !inKassa(e.branch || "", e.date, d.closed) || gone(e.branch || "") || e.date < from || e.date >= T) continue;
     if (pays.some((m) => m(e.name))) continue;
     cash[dow(e.date)] -= typeof e.fact === "number" ? e.fact : +(e.amount || 0);
   }

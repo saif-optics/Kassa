@@ -13,7 +13,8 @@ import type { Data, Entry } from "@/lib/types";
 import { useMutations } from "@/lib/useData";
 import { fmtM } from "../plan/logic";
 import { pl } from "../pay/logic";
-import { analysis, cashState, compute, fmt, kAll, kMonths, lastM, monthName, newId, recFor, recM, reserve, todayTash } from "./logic";
+import { analysis, cashState, compute, dShort, fmt, kAll, kMonths, lastM, monthName, monthPoints, newId, recFor, recM, reserve, todayTash } from "./logic";
+import { joinRu, ptGen } from "@/lib/closed";
 import { CashHero, ReserveTile } from "./Tiles";
 import { Steps } from "./Steps";
 import { AddForm, type FormVal } from "./AddForm";
@@ -82,11 +83,15 @@ export function KassaPage({ d, focus }: { d: Data; focus?: "expense" | "cash" | 
   const delTpl = (id: string) => mu.delTemplate(id).catch(() => toast.error("Не удалось удалить шаблон"));
   const cancel = () => { setEditing(null); setSheet(false); };
   const hint = (t: string) => <p className="-mt-1 text-[12.5px] leading-snug text-muted-foreground">{t}</p>;
-  const legend = <span className="inline-flex items-center gap-3"><span className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: "var(--chart-1)" }} />Премиум</span><span className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: "var(--chart-2)" }} />Яшнабад</span></span>;
+  // подписи по точкам месяца: закрытая точка — пока у неё есть данные месяца, с пометкой «до DD.MM»
+  const mp = useMemo(() => monthPoints(d, M), [d, M]), mpLabel = joinRu(mp.map((x) => ptGen(x.p) + (x.until ? ` (до ${dShort(x.until)})` : "")));
+  const hasY = c.days.some((x) => x.y), hasC = c.days.some((x) => x.c);
+  const lg = (t: string, col: string) => <span key={t} className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: col }} />{t}</span>;
+  const legend = <span className="inline-flex items-center gap-3">{lg("Премиум", "var(--chart-1)")}{(hasY || !c.days.length) && lg("Яшнабад", "var(--chart-2)")}{hasC && lg("C1", "var(--chart-4)")}</span>;
   const reserveBal = reserve(d).bal;
   return (
     <div className="flex flex-col gap-4">
-      <PageHead title="Касса" sub={`Наличные Премиума, Яшнабада и C1 · ${monthName(M).toLowerCase()}`}
+      <PageHead title="Касса" sub={`Наличные ${mpLabel} · ${monthName(M).toLowerCase()}`}
         actions={<>
           {ms.length > 1 && <Segments aria-label="Месяц" items={ms.map((m) => ({ key: m, label: monthName(m).split(" ")[0] }))} value={M} onChange={setSel} />}
           <Button variant="secondary" size="lg" onClick={xlsx}><FileSpreadsheet />Выгрузить Excel</Button></>} />
@@ -95,7 +100,7 @@ export function KassaPage({ d, focus }: { d: Data; focus?: "expense" | "cash" | 
         <Item c={C.hero}>
           <CashHero c={c} M={M} isLast={isLast} rec={rec} st={st} lastRecNote={lastRecNote} i={0}
             onCash={(v) => mu.saveCash(v, compute(d, LM).expected, LM, newId()).then(() => { toast.success("Пересчёт сохранён"); })}>
-            <Steps c={c} rsvBal={reserve(d, isLast ? null : M).bal} title />
+            <Steps c={c} pts={mp} rsvBal={reserve(d, isLast ? null : M).bal} title />
           </CashHero>
         </Item>
         <Item c={C.arts}>
@@ -111,7 +116,7 @@ export function KassaPage({ d, focus }: { d: Data; focus?: "expense" | "cash" | 
           <div ref={formRef} className="h-full min-h-0">
             {isLast ? (
               <Card title={editing ? "Изменить запись" : "Добавить расход"} note="шаблон заполняет форму, итог пересчитывается сразу" i={4} className="gap-2.5">
-                <AddForm bento templates={d.templates} editing={editing} reserveBal={reserveBal} onSubmit={submit} onCancel={cancel} focusKey={fk} onDelTpl={delTpl} />
+                <AddForm bento points={d.points} closed={d.closed} templates={d.templates} editing={editing} reserveBal={reserveBal} onSubmit={submit} onCancel={cancel} focusKey={fk} onDelTpl={delTpl} />
               </Card>
             ) : (
               <Card title="Выводы" note={monthName(M).toLowerCase()} i={4} className="gap-2.5">
@@ -130,7 +135,7 @@ export function KassaPage({ d, focus }: { d: Data; focus?: "expense" | "cash" | 
           <Tile i={5} to={{ tab: "sales", params: { sec: "exp" } }} label="расходы дня в продажах" icon={Receipt} tone="warn"><TileLabel>Расходы с Б/Ч</TileLabel><div className="min-w-0"><TileValue count={a.sSmall} format="mln" /><TileSub><span>прочие {fmtM(c.sOth)}</span></TileSub></div></Tile>
         </Item>
         <Item c={C.steps}>
-          <Card title="Расчёт по шагам" note="нажмите шаг" i={6}><Steps c={c} rsvBal={reserve(d, isLast ? null : M).bal} /></Card>
+          <Card title="Расчёт по шагам" note="нажмите шаг" i={6}><Steps c={c} pts={mp} rsvBal={reserve(d, isLast ? null : M).bal} /></Card>
         </Item>
         {isLast && <Item c={C.add}>
           <div className="glass flex items-center justify-center rounded-3xl p-3"><Button size="lg" className="h-[46px] w-full" onClick={() => setSheet(true)}><Plus />Добавить расход</Button></div>
@@ -141,7 +146,7 @@ export function KassaPage({ d, focus }: { d: Data; focus?: "expense" | "cash" | 
         <SheetContent side="bottom" className="max-h-[calc(85dvh/var(--ui-z))] gap-3 overflow-y-auto rounded-t-[28px] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           <SheetTitle>{editing ? "Изменить запись" : "Добавить расход"}</SheetTitle>
           <SheetDescription className="text-[12.5px] leading-snug">{FORM_HINT}</SheetDescription>
-          {sheet && <AddForm templates={d.templates} editing={editing} reserveBal={reserveBal} onSubmit={submit} onCancel={cancel} focusKey={fk} onDelTpl={delTpl} />}
+          {sheet && <AddForm points={d.points} closed={d.closed} templates={d.templates} editing={editing} reserveBal={reserveBal} onSubmit={submit} onCancel={cancel} focusKey={fk} onDelTpl={delTpl} />}
         </SheetContent>
       </Sheet>
 

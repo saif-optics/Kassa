@@ -30,6 +30,7 @@ import { ListView } from "./ListView";
 import { FormShell, ProblemForm } from "./parts";
 import { ProblemsView } from "./ProblemsView";
 import { TypesSheet } from "./TypesSheet";
+import { activePoints } from "@/lib/closed";
 import { TASK_POINTS, errMsg, isNewProblem, problemTypes, taskStats, todayTash, useEvents, useTaskActions, useTasks, type Task } from "./logic";
 
 const ROW = "flex flex-col gap-1.5 @min-[1060px]/main:flex-row @min-[1060px]/main:items-end @min-[1060px]/main:justify-between @min-[1060px]/main:gap-3"; // значение и пояснение: на узких плитках друг под другом
@@ -108,7 +109,8 @@ export function TasksPage({ d }: { d: Data }) {
   }, [view, phone, narrow, q.isLoading]);
 
   const P: CalP = { ym, setYm, sel, setSel, today, byDay, dayItems, upcoming: soon, w, eventsOk, onToggle: toggle, onOpen: open, onAdd: (day) => setTaskForm(day), onAllEvents: () => setView("list"), point: filt.point !== "all" ? filt.point : a.point || "" };
-  const env = { users, point: P.point };
+  // новые задания и события — только на работающие сегодня точки (закрытая точка, settings/sales.closed, не предлагается; старые задания видны как есть)
+  const env = { users, point: P.point, points: activePoints(TASK_POINTS, d.closed, today) };
 
   const pointItems = [{ key: "all", label: "Все точки" }, ...TASK_POINTS.map((p) => ({ key: p, label: p }))];
   const userItems = [{ key: "all", label: "Все исполнители" }, ...users.map((u) => ({ key: u.email, label: userName(u) }))];

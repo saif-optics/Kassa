@@ -43,7 +43,8 @@ export function SettingsBox({ settings, onSave, i = 0 }: { settings: Settings; o
   const save = async () => {
     const p = pts.split(",").map((s) => s.trim()).filter(Boolean), c = cats.split(",").map((s) => s.trim()).filter(Boolean);
     if (!p.length || !c.length) { setMsg("Нужна хотя бы одна точка и одна категория"); return; }
-    try { await onSave({ points: [...new Set(p)], cats: [...new Set(c)], plan: digits(plan) || 0 }); setMsg("Сохранено"); } catch { setMsg("Не удалось сохранить"); }
+    // остальные поля настроек (пометки закрытых точек closed) сохраняются как были: документ settings/sales пишется целиком
+    try { await onSave({ ...settings, points: [...new Set(p)], cats: [...new Set(c)], plan: digits(plan) || 0 }); setMsg("Сохранено"); } catch { setMsg("Не удалось сохранить"); }
     setTimeout(() => setMsg(""), 4000);
   };
   return (
@@ -51,6 +52,7 @@ export function SettingsBox({ settings, onSave, i = 0 }: { settings: Settings; o
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 text-left text-[17px] font-semibold tracking-tight"><ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />Настройки точек, категорий и плана</button>
       {open && <div className="mt-4 grid gap-3">
         <Field label="Точки (через запятую)"><Input value={pts} onChange={(e) => setPts(e.target.value)} aria-label="Точки" /></Field>
+        {Object.keys(settings.closed).length > 0 && <p className="text-[13px] text-muted-foreground">Закрытые точки остаются в списке ради истории: {Object.entries(settings.closed).map(([p, d]) => `${p} — последний день ${dShort(d)}.${d.slice(0, 4)}`).join(", ")}. Новые записи по ним после этой даты не вносятся.</p>}
         <Field label="Категории товаров (через запятую)"><Input value={cats} onChange={(e) => setCats(e.target.value)} aria-label="Категории" /></Field>
         <Field label="План выручки на месяц, сум" className="sm:max-w-xs"><Input inputMode="numeric" value={plan} onChange={(e) => setPlan(fmtIn(e.target.value, fmt))} placeholder="не задан" aria-label="План выручки" className="num" /></Field>
         <div className="flex items-center gap-3"><Button type="button" onClick={save} className="max-sm:h-11 max-sm:w-full">Сохранить настройки</Button><span role="status" className="text-[13px] text-muted-foreground">{msg}</span></div>

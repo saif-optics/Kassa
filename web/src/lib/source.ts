@@ -2,6 +2,7 @@
 // Пишем в те же документы docs, что и рабочий сайт, — обе версии видят одни данные.
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import type { BankDay, BcDoc, CashRec, Data, Entry, PayItem, PayMark, Sale, Template } from "./types";
+import { readClosed } from "./closed";
 
 const URL = "https://qvblxhyftwivkzxucfak.supabase.co";
 const KEY = "sb_publishable_-ceoJkpmAZ7Y8osbPHaOlg_3nqUsdB7"; // публичный ключ, доступ даёт только вход
@@ -39,8 +40,15 @@ function carrySession() {
 export const client = () => (sb ??= (carrySession(), createClient(URL, KEY, { auth: { persistSession: true, storageKey: AUTH_KEY } })));
 
 
+/** демо: одна точка закрыта 10 дней назад (выдуманная дата от «сегодня»), чтобы ?demo показывал закрытие.
+ *  Только здесь, не в demoRows(): сверки берут demoRows() и должны видеть данные без закрытия. */
+function demoClosed(rows: Row[]): Row[] {
+  const day = new Date(Date.now() + 5 * 3600e3 - 10 * 864e5).toISOString().slice(0, 10);
+  return rows.map((r) => (r.col === "settings" && r.id === "sales" ? { ...r, data: { ...r.data, closed: { "Яшнабад": day } } } : r));
+}
+
 async function loadRows(): Promise<Row[]> {
-  if (isDemo) { const all = (await import("./demoAll")).demoAll(); return limited ? limitRows(all, limWho) : all; } // только в браузере (Vite)
+  if (isDemo) { const all = demoClosed((await import("./demoAll")).demoAll()); return limited ? limitRows(all, limWho) : all; } // только в браузере (Vite)
   const c = client(), out: Row[] = [], N = 1000;
   if (limited) { const { data, error } = await c.rpc("role_docs_all"); if (error) throw error; return Array.isArray(data) ? (data as Row[]) : []; }
   for (let from = 0; ; from += N) {
@@ -86,7 +94,7 @@ function limitRows(rows: Row[], who: LimWho): Row[] {
 }
 
 export function toData(rows: Row[]): Data {
-  const d: Data = { rows: {}, cash: null, cashlog: [], templates: [], bc: [], items: {}, marks: {}, sales: [], entries: [], report: {}, points: ["Премиум", "Яшнабад", "Сергели", "C1"] };
+  const d: Data = { rows: {}, cash: null, cashlog: [], templates: [], bc: [], items: {}, marks: {}, sales: [], entries: [], report: {}, points: ["Премиум", "Яшнабад", "Сергели", "C1"], closed: {} };
   // одна запись на col+id (последняя побеждает) — как в базе и на рабочем сайте
   const uniq = new Map<string, Row>(); rows.forEach((r) => uniq.set(r.col + "/" + r.id, r));
   for (const r of uniq.values()) {
@@ -101,7 +109,7 @@ export function toData(rows: Row[]): Data {
     else if (r.col === "cashlog") d.cashlog.push(x as CashRec);
     else if (r.col === "templates") d.templates.push({ ...(x as Template), id: r.id });
     else if (r.col === "bc") d.bc.push({ ...(x as BcDoc), id: r.id });
-    else if (r.col === "settings" && r.id === "sales") { const p = (x as { points?: string[] }).points; if (Array.isArray(p) && p.length) d.points = p; }
+    else if (r.col === "settings" && r.id === "sales") { const p = (x as { points?: string[] }).points; if (Array.isArray(p) && p.length) d.points = p; d.closed = readClosed((x as { closed?: unknown }).closed); }
   }
   return d;
 }

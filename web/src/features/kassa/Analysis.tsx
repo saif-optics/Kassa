@@ -81,7 +81,7 @@ export function Insights({ items }: { items: string[] }) {
 export function DayChart({ days, fill }: { days: BcDay[]; fill?: boolean }) {
   const data = days.map((d) => ({ d: dShort(d.d), Премиум: d.p, Яшнабад: d.y, C1: d.c || 0 }));
   if (!data.length) return <p className="py-6 text-center text-muted-foreground">В этом месяце продаж наличными ещё нет.</p>;
-  const hasC = days.some((d) => d.c); // серия C1 — только если есть данные
+  const hasC = days.some((d) => d.c), hasY = days.some((d) => d.y); // серии C1 и Яшнабада — только если есть данные (закрытая точка без данных месяца не рисуется)
   return (
     <div className={fill ? "min-h-0 flex-1" : "h-[340px]"}>
       <ResponsiveContainer width="100%" height="100%">
@@ -90,7 +90,7 @@ export function DayChart({ days, fill }: { days: BcDay[]; fill?: boolean }) {
           <XAxis dataKey="d" fontSize={12} interval="preserveStartEnd" minTickGap={8} tickLine={false} axisLine={false} stroke="var(--muted-foreground)" />
           <YAxis width={60} fontSize={12} tickLine={false} axisLine={false} stroke="var(--muted-foreground)" tickFormatter={(v) => String(+(v / 1e6).toFixed(1)).replace(".", ",") + " млн"} />
           <Tooltip cursor={{ fill: "var(--muted)" }} formatter={(v) => fmt(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--foreground)" }} />
-          <Bar dataKey="Премиум" stackId="a" fill="var(--chart-1)" /><Bar dataKey="Яшнабад" stackId="a" fill="var(--chart-2)" radius={hasC ? 0 : [6, 6, 0, 0]} />{hasC && <Bar dataKey="C1" stackId="a" fill="var(--chart-4)" radius={[6, 6, 0, 0]} />}
+          <Bar dataKey="Премиум" stackId="a" fill="var(--chart-1)" radius={hasC || hasY ? 0 : [6, 6, 0, 0]} />{hasY && <Bar dataKey="Яшнабад" stackId="a" fill="var(--chart-2)" radius={hasC ? 0 : [6, 6, 0, 0]} />}{hasC && <Bar dataKey="C1" stackId="a" fill="var(--chart-4)" radius={[6, 6, 0, 0]} />}
         </BarChart>
       </ResponsiveContainer>
     </div>

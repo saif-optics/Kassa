@@ -1,14 +1,17 @@
 // Расчёты раздела «Касса» — перенос один в один из скрипта Кассы в dev/base.html рабочего сайта.
-// Касса = наличные (Б/Ч) Премиума, Яшнабада и C1 + приходы − расходы − переводы в резерв.
+// Касса = наличные (Б/Ч) точек кассы (KASSA_POINTS) + приходы − расходы − переводы в резерв.
+// Закрытая точка (settings/sales.closed) идёт в кассу по последний рабочий день включительно — история прошлых дней не меняется.
 // Сергели в кассу не идёт; C1 в кассе с 01.11.2026 (решение владельца 27.11.2026). Остаток Б/Ч дня (kind bc) показывается в журнале, но второй раз не прибавляется.
 import type { CashRec, Data, Entry, Sale } from "../../lib/types";
+import { isClosed, type Closed } from "../../lib/closed";
 
 export const KASSA_POINTS = ["Премиум", "Яшнабад", "C1"];
 // C1 в кассе с C1_FROM (решение владельца 27.11.2026)
 const KFROM = "2026-10-02", C1_FROM = "2026-11-01";
 export const MN = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 export const monthName = (m: string) => MN[+m.slice(5, 7) - 1] + " " + m.slice(0, 4);
-export const inKassa = (pt: string, date: string) => KASSA_POINTS.includes(pt) && (pt !== "C1" || (date || "") >= C1_FROM);
+/** наличные и расходы дня точки идут в кассу: C1 — с C1_FROM; закрытая точка (closed, settings/sales) — по последний рабочий день включительно */
+export const inKassa = (pt: string, date: string, closed?: Closed) => KASSA_POINTS.includes(pt) && (pt !== "C1" || (date || "") >= C1_FROM) && !isClosed(closed, pt, date || "");
 const payOf = (s: Sale) => (s.pays && typeof s.pays === "object" ? s.pays : { [s.pay || "Наличные"]: +s.sum || 0 });
 const cashOf = (s: Sale) => +(payOf(s)["Наличные"] || 0);
 
@@ -34,15 +37,15 @@ export function article(name: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** записи Кассы: расходы дня Сергели в кассу не идут; C1 — с 01.11.2026 */
-export const kAll = (d: Data) => d.entries.filter((e) => !(e.source === "day" && !inKassa(e.branch || "", e.date)));
+/** записи Кассы: расходы дня Сергели в кассу не идут; C1 — с 01.11.2026; закрытой точки — по дату закрытия */
+export const kAll = (d: Data) => d.entries.filter((e) => !(e.source === "day" && !inKassa(e.branch || "", e.date, d.closed)));
 export const kEntries = (d: Data, M: string) => kAll(d).filter((e) => (e.date || "").slice(0, 7) === M);
 
 export function kMonths(d: Data) {
   const s = new Set<string>();
   d.bc.forEach((x) => x.date && s.add(x.date.slice(0, 7)));
   d.entries.forEach((e) => e.date && e.date >= "2026-09" && s.add(e.date.slice(0, 7)));
-  d.sales.forEach((x) => { if (x.date && inKassa(x.point, x.date)) s.add(x.date.slice(0, 7)); });
+  d.sales.forEach((x) => { if (x.date && inKassa(x.point, x.date, d.closed)) s.add(x.date.slice(0, 7)); });
   return [...s].sort();
 }
 export const lastM = (d: Data) => { const m = kMonths(d); return m[m.length - 1] || new Date().toISOString().slice(0, 7); };
@@ -52,7 +55,7 @@ export interface BcDay { d: string; p: number; y: number; c: number; src: "Пр�
 export function bcDays(d: Data, M: string): BcDay[] {
   const m: Record<string, BcDay> = {};
   d.sales.forEach((s) => {
-    if (!s.date || s.date.slice(0, 7) !== M || (s.date < KFROM && M === KFROM.slice(0, 7)) || !inKassa(s.point, s.date)) return;
+    if (!s.date || s.date.slice(0, 7) !== M || (s.date < KFROM && M === KFROM.slice(0, 7)) || !inKassa(s.point, s.date, d.closed)) return;
     const o = m[s.date] || (m[s.date] = { d: s.date, p: 0, y: 0, c: 0, src: "Продажи" });
     if (s.point === "Премиум") o.p += cashOf(s); else if (s.point === "C1") o.c += cashOf(s); else o.y += cashOf(s);
   });
@@ -73,6 +76,15 @@ export function compute(d: Data, M: string) {
 }
 export type Kassa = ReturnType<typeof compute>;
 
+/** точки кассы для подписей месяца M: работающие на конец месяца и закрытые, у которых в месяце есть наличные или расходы дня;
+ *  until — последний рабочий день закрытой точки (для «Точка (до DD.MM)»). Без закрытых точек — весь KASSA_POINTS. */
+export function monthPoints(d: Data, M: string): { p: string; until: string }[] {
+  const end = M + "-" + String(new Date(Date.UTC(+M.slice(0, 4), +M.slice(5, 7), 0)).getUTCDate()).padStart(2, "0");
+  const has = (p: string) => d.sales.some((s) => s.point === p && (s.date || "").startsWith(M) && inKassa(p, s.date, d.closed))
+    || d.entries.some((e) => e.source === "day" && e.branch === p && (e.date || "").startsWith(M) && inKassa(p, e.date, d.closed));
+  return KASSA_POINTS.filter((p) => !isClosed(d.closed, p, end) || has(p)).map((p) => ({ p, until: isClosed(d.closed, p, end) ? d.closed[p] : "" }));
+}
+
 /** остаток резерва; с месяцем M — на конец этого месяца и движение за месяц */
 export function reserve(d: Data, M?: string | null) {
   const all = M ? kAll(d).filter((e) => (e.date || "").slice(0, 7) <= M) : kAll(d);
@@ -86,7 +98,7 @@ export function reserve(d: Data, M?: string | null) {
 export function recM(d: Data, r: CashRec) {
   if (r.month) return r.month;
   let m = ""; const chk = (x: { createdAt?: number; date?: string }) => { const ca = +(x.createdAt || 0); if (ca >= 1e12 && ca <= r.at && x.date) { const k = x.date.slice(0, 7); if (k > m) m = k; } };
-  d.sales.forEach((x) => { if (inKassa(x.point, x.date)) chk(x); }); kAll(d).forEach((x) => { if ((x.date || "") >= "2026-09") chk(x); });
+  d.sales.forEach((x) => { if (inKassa(x.point, x.date, d.closed)) chk(x); }); kAll(d).forEach((x) => { if ((x.date || "") >= "2026-09") chk(x); });
   return m || new Date(r.at || 0).toISOString().slice(0, 7);
 }
 /** последний пересчёт, относящийся к месяцу M (журнал пересчётов + текущий) */
@@ -105,7 +117,7 @@ export function cashState(d: Data, r: CashRec, M: string) {
   const after = kEntries(d, M).filter((x) => (x.createdAt || 0) > (r.at || 0) && (!x.date || x.date >= cday));
   const afterExp = after.filter((e) => (e.type !== "inc" && !fromRsv(e)) || toRsv(e)).reduce((a, e) => a + val(e), 0);
   const afterInc = after.filter((e) => e.type === "inc" && !isBc(e) && !isRsvIn(e)).reduce((a, e) => a + val(e), 0);
-  const afterSales = d.sales.filter((s) => s.date && s.date.slice(0, 7) === M && inKassa(s.point, s.date) && (s.createdAt || 0) > (r.at || 0) && s.date >= cday).reduce((a, s) => a + cashOf(s), 0);
+  const afterSales = d.sales.filter((s) => s.date && s.date.slice(0, 7) === M && inKassa(s.point, s.date, d.closed) && (s.createdAt || 0) > (r.at || 0) && s.date >= cday).reduce((a, s) => a + cashOf(s), 0);
   return { afterExp, afterInc, afterSales, actual: r.amount - afterExp + afterInc + afterSales, at: r.at };
 }
 
@@ -125,7 +137,6 @@ export function analysis(d: Data, M: string, c: Kassa) {
   if (smallOp) ins.push(`Операционные расходы точек: ${fmt(smallOp)} сум, это **${((smallOp / (c.bcT || 1)) * 100).toFixed(1).replace(".", ",")}% от Б/Ч**, в среднем ${fmt(smallOp / Math.max(1, c.days.length))} в рабочий день.`);
   const taxi = map["Такси"], dlv = (map["Доставка"]?.v || 0) + (map["Доставка линз"]?.v || 0);
   if (taxi && dlv) ins.push(`Такси (${fmt(taxi.v)}) и доставка (${fmt(dlv)}) вместе дают ${fmt(taxi.v + dlv)}. Если это развоз заказов, выгоднее договориться с одним курьером на фиксированную ставку.`);
-  if (!small.some((e) => e.branch === "Яшнабад")) ins.push("У Яшнабада пока нет ни одного расхода с Б/Ч. Все мелкие расходы приходятся на Премиум.");
   const big = c.oth.filter((e) => +(e.amount || 0) >= 1000000).reduce((a, e) => a + val(e), 0);
   if (big) ins.push(`Крупные прочие платежи (${fmt(big)}) съедают ${Math.round((big / ((c.bcT + c.sInc) || 1)) * 100)}% налички месяца. Основная нагрузка не в мелочах, а в них.`);
   return { arts, sSmall, byPoint, byDay, ndays: Object.keys(bd).length, insights: ins };

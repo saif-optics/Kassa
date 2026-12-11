@@ -1,6 +1,7 @@
 // Расчёты раздела «Продажи» — перенос один в один из скрипта продаж в dev/base.html рабочего сайта.
 // Чистые функции: данные и «сегодня» приходят снаружи, ничего не читается из страницы.
 import type { Data, Entry, Sale } from "../../lib/types";
+import { isClosed, readClosed } from "../../lib/closed";
 import { fmt } from "../pay/logic";
 
 export { fmt };
@@ -42,7 +43,8 @@ export interface Lens { type?: string; index?: string; coat?: string; brand?: st
 /** продажа с полями, которых нет в общем типе Sale */
 /** sku — код с бирки оправы (у продаж Billz — артикул товара Billz, пишет billz-sync) */
 export interface SaleX extends Sale { cat?: string; product?: string; qty?: number; price?: number; check?: string; lens?: Lens | null; photo?: string; note?: string; debt?: number; sku?: string; billz?: string; src?: string }
-export interface Settings { points: string[]; cats: string[]; plan: number }
+/** closed — закрытые точки: точка → последняя рабочая дата (YYYY-MM-DD); точки в points остаются (история, цвета) */
+export interface Settings { points: string[]; cats: string[]; plan: number; closed: Record<string, string> }
 export interface PlanCfg { months: Record<string, { total?: number; shares?: Record<string, number> }>; sellers: Record<string, string>; off: number[] }
 export interface DayExp extends Entry { fact?: number }
 
@@ -68,9 +70,10 @@ export const expTitle = (e: DayExp) => String(e.name).replace(/^\S+\s+(за|на
 
 // ===================== настройки и данные =====================
 export function settingsOf(d: Data): Settings {
-  const r = (d.rows.settings?.sales || null) as { points?: string[]; cats?: string[]; plan?: number } | null;
-  if (r && Array.isArray(r.points) && r.points.length) return { points: r.points.slice(), cats: (Array.isArray(r.cats) && r.cats.length ? r.cats : DEF_CATS).slice(), plan: +(r.plan as number) || 0 };
-  return { points: DEF_POINTS.slice(), cats: DEF_CATS.slice(), plan: 0 };
+  const r = (d.rows.settings?.sales || null) as { points?: string[]; cats?: string[]; plan?: number; closed?: unknown } | null;
+  const closed = readClosed(r?.closed);
+  if (r && Array.isArray(r.points) && r.points.length) return { points: r.points.slice(), cats: (Array.isArray(r.cats) && r.cats.length ? r.cats : DEF_CATS).slice(), plan: +(r.plan as number) || 0, closed };
+  return { points: DEF_POINTS.slice(), cats: DEF_CATS.slice(), plan: 0, closed };
 }
 export function planCfgOf(d: Data): PlanCfg {
   const p = (d.rows.settings?.plan || null) as Partial<PlanCfg> | null;
@@ -191,7 +194,8 @@ export function journalOf(c: Ctx, F: Filter, list: SaleX[], jDay: string) {
   const day = jDay || (inP.length ? inP[inP.length - 1] : days.length ? days[days.length - 1] : c.today);
   const dayList = c.sales.filter((s) => s.date === day && match(s));
   const dex = c.exp.filter((e) => e.date === day && (F.point === "all" || e.branch === F.point));
-  const base = DEF_POINTS.filter((p) => c.settings.points.includes(p));
+  // постоянные колонки — точки, работавшие в этот день; закрытая точка позже закрытия — только если у неё есть продажи дня
+  const base = DEF_POINTS.filter((p) => c.settings.points.includes(p) && !isClosed(c.settings.closed, p, day));
   let pts = c.settings.points.filter((p) => base.includes(p) || dayList.some((s) => s.point === p));
   dayList.forEach((s) => { if (!pts.includes(s.point)) pts.push(s.point); });
   if (F.point !== "all") pts = pts.filter((p) => p === F.point);
@@ -225,8 +229,10 @@ const plDays = (m: string) => { const out: string[] = []; const e = +monthEnd(m)
 function plPrevShares(c: Ctx, m: string) {
   const d = pd(m + "-01"); d.setDate(0); const pm = iso(d).slice(0, 7);
   const by: Record<string, number> = {}; c.sales.filter((s) => (s.date || "").startsWith(pm)).forEach((s) => { by[s.point] = (by[s.point] || 0) + (+s.sum || 0); });
-  const tot = Object.values(by).reduce((a, b) => a + b, 0); const out: Record<string, number> = {};
-  c.settings.points.forEach((p) => { out[p] = tot ? Math.round((by[p] || 0) / tot * 1000) / 10 : 0; });
+  // как plan/logic.ts: точки, закрытые до начала месяца m, в долях не участвуют, их выручка не входит в знаменатель
+  const pts = c.settings.points.filter((p) => !isClosed(c.settings.closed, p, m + "-01")), gone = c.settings.points.filter((p) => !pts.includes(p));
+  const tot = Object.values(by).reduce((a, b) => a + b, 0) - gone.reduce((a, p) => a + (by[p] || 0), 0); const out: Record<string, number> = {};
+  pts.forEach((p) => { out[p] = tot ? Math.round((by[p] || 0) / tot * 1000) / 10 : 0; });
   return out;
 }
 export function plCalc(c: Ctx, m: string) {
@@ -242,7 +248,13 @@ export function plCalc(c: Ctx, m: string) {
 }
 // прогноз остатка месяца: индекс дня недели × уровень продаж текущего месяца (как в разделе «План»)
 function plFcast(c: Ctx, pt: string | null, done: string[], left: string[], factBefore: number) {
-  const today = c.today, own = c.sales.filter((s) => s.date && (!pt || s.point === pt));
+  // как plan/logic.ts: закрытая на сегодня точка — прогноз равен факту; по всем точкам темп и история без закрытых (их факт месяца остаётся)
+  const today = c.today, gone = (p: string) => isClosed(c.settings.closed, p, today);
+  if (pt && gone(pt)) return { fc: factBefore, lo: factBefore, hi: factBefore };
+  const own = c.sales.filter((s) => s.date && (pt ? s.point === pt : !gone(s.point)));
+  const mk = (done[0] || left[0] || "").slice(0, 7);
+  const fb0 = !pt && mk ? plRev(c.sales.filter((s) => s.date && s.date.startsWith(mk) && s.date < today && gone(s.point))) : 0;
+  factBefore -= fb0;
   let from = addD(today, -56); const first = own.reduce((m, s) => (!m || s.date < m ? s.date : m), ""); if (first > from) from = first;
   const byD: Record<string, SaleX[]> = {}; own.forEach((s) => { if (s.date >= from && s.date < today) (byD[s.date] = byD[s.date] || []).push(s); });
   const hist: { w: number; v: number }[] = []; for (let d = from; d && d < today; d = addD(d, 1)) { if (!plOff(c, d)) hist.push({ w: pd(d).getDay(), v: plRev(byD[d] || []) }); }
@@ -250,10 +262,10 @@ function plFcast(c: Ctx, pt: string | null, done: string[], left: string[], fact
   if (mean > 0) for (let w = 0; w < 7; w++) { const xs = hist.filter((x) => x.w === w); if (xs.length >= 2) idx[w] = xs.reduce((a, x) => a + x.v, 0) / xs.length / mean; }
   const ix = (d: string) => idx[pd(d).getDay()] || 1;
   const base = done.reduce((a, d) => a + ix(d), 0), lvlM = base ? factBefore / base : mean, k = Math.min(1, done.length / 12), lvl = mean > 0 ? k * lvlM + (1 - k) * mean : lvlM;
-  const exp = left.map((d) => lvl * ix(d)), fc = factBefore + exp.reduce((a, b) => a + b, 0);
+  const exp = left.map((d) => lvl * ix(d)), fc = factBefore + fb0 + exp.reduce((a, b) => a + b, 0);
   const res = mean > 0 ? hist.map((x) => x.v / (mean * (idx[x.w] || 1)) - 1) : [], sd = res.length > 2 ? Math.sqrt(res.reduce((a, r) => a + r * r, 0) / (res.length - 1)) : 0;
   const band = 1.28 * sd * Math.sqrt(exp.reduce((a, e) => a + e * e, 0));
-  return { fc, lo: Math.max(factBefore, fc - band), hi: fc + band };
+  return { fc, lo: Math.max(factBefore + fb0, fc - band), hi: fc + band };
 }
 export function plStats(c: Ctx, total: number, fact: number, factBefore: number, work: string[], done: string[], left: string[], past: boolean, pt: string | null) {
   const pace = done.length ? factBefore / done.length : 0, need = Math.max(0, total - fact);

@@ -35,15 +35,17 @@ function Field({ label, error, children, className }: { label: string; error?: s
 }
 
 type Props = {
-  mode: "create" | "edit"; init: FormVals; points: string[]; me: Role; limited?: boolean; busy?: boolean;
+  mode: "create" | "edit"; init: FormVals; points: string[]; /** закрытые точки: выбрать можно, только если они уже у пользователя */ shut?: string[]; me: Role; limited?: boolean; busy?: boolean;
   submitLabel: string; onSubmit: (v: FormVals) => void; extra?: React.ReactNode; onCancel?: () => void;
 };
 type Errs = Partial<Record<"email" | "password" | "point", string>>;
 
-export function UserForm({ mode, init, points, me, limited, busy, submitLabel, onSubmit, extra, onCancel }: Props) {
+export function UserForm({ mode, init, points: all, shut, me, limited, busy, submitLabel, onSubmit, extra, onCancel }: Props) {
   const [v, setV] = useState<FormVals>(init);
   const [errs, setErrs] = useState<Errs>({}), [noteOpen, setNoteOpen] = useState(!!init.note);
-  const col = usePointCol(points);
+  const col = usePointCol(all);
+  // закрытая точка (settings/sales.closed) не предлагается; у существующего пользователя (основная или «также видит») остаётся
+  const points = all.filter((p) => !shut?.includes(p) || p === init.point || init.view.includes(p));
   const set = <K extends keyof FormVals>(k: K, x: FormVals[K]) => { setV((o) => ({ ...o, [k]: x })); if (k in errs) setErrs((e) => ({ ...e, [k]: undefined })); };
   const adm = v.role === "admin";
   const ps = v.point && !points.includes(v.point) ? [...points, v.point] : points;

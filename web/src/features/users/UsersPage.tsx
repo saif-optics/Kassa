@@ -66,7 +66,7 @@ export function UsersPage() {
     <div className="flex flex-col gap-3.5">
       <PageHead title="Пользователи" sub={sub === "users" ? "доступы и отметки сотрудников" : "приход сотрудников по лицу"} mid={mid} actions={actions} />
       <motion.div key={sub} {...fade}>
-        {sub === "users" ? <UsersTab search={search} wide={wide} addOpen={addOpen} setAddOpen={setAddOpen} points={dd?.points || []} /> : <AttTab nav={nav} live={live} wide={wide} />}
+        {sub === "users" ? <UsersTab search={search} wide={wide} addOpen={addOpen} setAddOpen={setAddOpen} points={dd?.points || []} closed={dd?.closed} /> : <AttTab nav={nav} live={live} wide={wide} />}
       </motion.div>
     </div>
   );

@@ -7,11 +7,12 @@ import { Segments } from "@/components/Segments";
 import { useIsPhone } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
 import { Field, Sel, digits, fmtIn } from "./parts";
-import { PAYS, fmt, normPay, normS, payOf, pointColor, todayTash, type SaleX, type Settings } from "./logic";
+import { PAYS, dLong, dShort, fmt, normPay, normS, payOf, pointColor, todayTash, type SaleX, type Settings } from "./logic";
+import { formPoints, isClosed } from "@/lib/closed";
 
 export type SaleRec = Record<string, unknown>;
 type St = { date: string; point: string; check: string; cat: string; product: string; sku: string; qty: string; price: string; sum: string; pay: string; mx: string[]; debt: string; note: string };
-const empty = (s: Settings, date = todayTash(), point = s.points[0]): St => ({ date, point, check: "", cat: s.cats[0], product: "", sku: "", qty: "1", price: "", sum: "", pay: PAYS[0], mx: ["", "", "", ""], debt: "", note: "" });
+const empty = (s: Settings, date = todayTash(), point = formPoints(s.points, s.closed, date)[0] || ""): St => ({ date, point, check: "", cat: s.cats[0], product: "", sku: "", qty: "1", price: "", sum: "", pay: PAYS[0], mx: ["", "", "", ""], debt: "", note: "" });
 const MIXED = "Смешанная";
 /** код с бирки: одна строка без переносов, не длиннее 40 знаков (так же проверяет сервер для кассира) */
 const cleanSku = (v: string) => v.replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").slice(0, 40);
@@ -32,8 +33,18 @@ export function SaleForm({ sales, settings, editing, onSave, onCancel, dates, ex
     setF({ date: s.date, point: s.point, check: s.check || "", cat: s.cat || settings.cats[0], product: s.product || "", sku: s.sku || "", qty: String(s.qty ?? 1), price: fmt(s.price || 0), sum: fmt(s.sum), pay: mixed ? MIXED : normPay(s.pay), mx: PAYS.map((p) => (mixed && o[p] ? fmt(o[p]) : "")), debt: s.debt ? fmt(s.debt) : "", note: s.note || "" });
     setTouched(true); root.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [editing, settings.cats]);
-  // точка могла исчезнуть из настроек
-  useEffect(() => { if (!settings.points.includes(f.point)) setF((x) => ({ ...x, point: settings.points[0] })); }, [settings.points, f.point]);
+  // точки на дату продажи: закрытая точка (settings.closed) — только по её последний рабочий день; точка правимой записи остаётся всегда
+  const pts = useMemo(() => formPoints(settings.points, settings.closed, f.date, editing?.point), [settings.points, settings.closed, f.date, editing?.point]);
+  // точка могла исчезнуть из настроек или закрыться к выбранной дате
+  // закрытая к новой дате точка не подменяется молча: выбор сбрасывается и просим выбрать другую; пропавшая из настроек — первая из списка
+  const [gonePt, setGonePt] = useState("");
+  useEffect(() => {
+    if (!f.point || pts.includes(f.point)) return;
+    if (isClosed(settings.closed, f.point, f.date)) { setGonePt(f.point); setF((x) => ({ ...x, point: "" })); }
+    else if (pts.length) setF((x) => ({ ...x, point: pts[0] }));
+  }, [pts, f.point, f.date, settings.closed]);
+  useEffect(() => { if (f.point) setGonePt(""); }, [f.point]);
+  const shut = settings.points.filter((p) => isClosed(settings.closed, p, f.date || todayTash()));
 
   const autoSum = (qty: string, price: string, t = touched) => { if (t) return ""; const q = digits(qty), p = digits(price); return q && p ? fmt(q * p) : ""; };
   const setQty = (v: string) => { const n = digits(v); const qty = isNaN(n) ? "" : String(n); setF((x) => ({ ...x, qty, sum: touched ? x.sum : autoSum(qty, x.price) })); };
@@ -53,6 +64,9 @@ export function SaleForm({ sales, settings, editing, onSave, onCancel, dates, ex
     const product = f.product.trim(), qty = digits(f.qty) || 0, price = digits(f.price) || 0;
     let sum = digits(f.sum); if (isNaN(sum)) sum = qty * price;
     if (!f.date) return note("Укажите дату.", true);
+    // закрытая точка: новые продажи — только по последний рабочий день (старую запись можно поправить, не меняя точку и дату)
+    if (!f.point || (isClosed(settings.closed, f.point, f.date) && !(editing && editing.point === f.point && editing.date === f.date)))
+      return note(f.point ? `${f.point} закрыта ${dLong(settings.closed[f.point])}: продажи после этой даты не вносятся.` : pts.length ? "Выберите точку." : "Нет открытой точки на эту дату.", true);
     if (!product) { note("Впишите товар.", true); productRef.current?.focus(); return; }
     if (!qty) { note("Количество должно быть больше нуля.", true); qtyRef.current?.focus(); return; }
     if (!sum) { note("Укажите цену или сумму.", true); priceRef.current?.focus(); return; }
@@ -88,13 +102,15 @@ export function SaleForm({ sales, settings, editing, onSave, onCancel, dates, ex
         <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 @min-[640px]/main:grid-cols-12">
           <Field label="Дата" className="col-span-2 @min-[640px]/main:col-span-4"><Input type="date" value={f.date} min={dates?.min} max={dates?.max} onChange={(e) => set("date", e.target.value)} aria-label="Дата" className={cn("num", IN)} /></Field>
           <div className="col-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5 @min-[640px]/main:col-span-8"><span className="text-[13px] text-muted-foreground">Точка</span>
-            {settings.points.length < 2 ? <span className="inline-flex h-10 w-fit items-center gap-2 text-[15px] font-medium"><i className="size-2.5 rounded-full" style={{ background: pointColor(settings.points[0], settings.points) }} />{settings.points[0]}</span>
+            {!pts.length ? <span role="status" className="inline-flex min-h-10 items-center text-[14px] text-muted-foreground">{shut.length === 1 ? `Точка закрыта ${dLong(settings.closed[shut[0]])}, новые записи не вносятся` : "На эту дату нет открытых точек"}</span>
+            : pts.length < 2 && f.point === pts[0] ? <span className="inline-flex h-10 w-fit items-center gap-2 text-[15px] font-medium"><i className="size-2.5 rounded-full" style={{ background: pointColor(pts[0], settings.points) }} />{pts[0]}</span>
             : phone
-              ? <Segments size="sm" aria-label="Точка" value={f.point} onChange={(v) => set("point", v)} items={settings.points.map((p) => ({ key: p, label: <><i className="size-2.5 rounded-full" style={{ background: pointColor(p, settings.points) }} />{p}</> }))} />
-              : <div role="radiogroup" aria-label="Точка" className="flex flex-wrap gap-1">{settings.points.map((p) => (
+              ? <Segments size="sm" aria-label="Точка" value={f.point} onChange={(v) => set("point", v)} items={pts.map((p) => ({ key: p, label: <><i className="size-2.5 rounded-full" style={{ background: pointColor(p, settings.points) }} />{p}</> }))} />
+              : <div role="radiogroup" aria-label="Точка" className="flex flex-wrap gap-1">{pts.map((p) => (
               <button key={p} type="button" role="radio" aria-checked={f.point === p} onClick={() => set("point", p)}
                 className={cn("inline-flex h-9 items-center gap-1.5 rounded-full border px-2 text-[13px] @min-[1600px]/main:gap-2 @min-[1600px]/main:px-3 @min-[1600px]/main:text-[14px] font-medium transition outline-none focus-visible:ring-3 focus-visible:ring-primary/30", f.point === p ? "border-primary bg-accent text-accent-foreground" : "border-border hover:bg-muted")}>
-                <i className="size-2.5 rounded-full" style={{ background: pointColor(p, settings.points) }} />{p}</button>))}</div>}</div>
+                <i className="size-2.5 rounded-full" style={{ background: pointColor(p, settings.points) }} />{p}</button>))}</div>}
+            {!f.point && pts.length > 0 && <span role="status" className="text-[13px] text-warn">{gonePt ? `Точка ${gonePt} закрыта ${dShort(settings.closed[gonePt])} — выберите другую` : "Выберите точку"}</span>}</div>
           <Field label="Товар" className="col-span-2 @min-[640px]/main:col-span-8"><Input ref={productRef} list="sales-products" value={f.product} onChange={(e) => set("product", e.target.value)} onBlur={pickProduct} onInput={(e) => { if (!(e.nativeEvent as InputEvent).inputType) pickProduct(); }} placeholder="Например: Оправа 5802 или Линзы 1.61 блок" aria-label="Товар" className={IN} /></Field>
           <datalist id="sales-products">{names.map((n) => <option key={n} value={n} />)}</datalist>
           <Field label="Код с бирки" className="@min-[640px]/main:col-span-4"><Input value={f.sku} maxLength={40} readOnly={isBillz(editing)} title={isBillz(editing) ? "код из Billz" : "если на оправе есть код"} onChange={(e) => set("sku", cleanSku(e.target.value))} placeholder="если есть на оправе" aria-label="Код с бирки" className={cn(IN, isBillz(editing) && "text-muted-foreground")} /></Field>
@@ -110,7 +126,7 @@ export function SaleForm({ sales, settings, editing, onSave, onCancel, dates, ex
           {PAYS.map((p, k) => <Field key={p} label={p}><Input inputMode="numeric" value={f.mx[k]} aria-label={"Оплачено: " + p} className={cn("num", IN)} onChange={(e) => setF((x) => ({ ...x, mx: x.mx.map((v, j) => (j === k ? fmtIn(e.target.value, fmt) : v)) }))} /></Field>)}
           <p className={cn("col-span-2 text-[13px] @min-[640px]/main:col-span-4", mxTot && mxTot === (digits(f.sum) || 0) ? "text-plus" : "text-muted-foreground")}>Сумма частей: <b className="num">{fmt(mxTot)}</b> из <b className="num">{fmt(digits(f.sum) || 0)}</b></p></div>}
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2.5">
-          <Button type="submit" disabled={busy} className="h-9 rounded-full px-5 text-[15px] max-sm:h-11 max-sm:w-full">{editing ? "Сохранить изменения" : "Добавить продажу"}</Button>
+          <Button type="submit" disabled={busy || !pts.length || !f.point} className="h-9 rounded-full px-5 text-[15px] max-sm:h-11 max-sm:w-full">{editing ? "Сохранить изменения" : "Добавить продажу"}</Button>
           {editing && <Button type="button" variant="secondary" onClick={cancel} className="h-9 rounded-full px-5 text-[15px] max-sm:h-11 max-sm:w-full">Отменить правку</Button>}
           {extra}
           <div className="min-w-[10rem] flex-1 max-sm:min-w-full"><Input value={f.note} onChange={(e) => set("note", e.target.value)} placeholder="скидка, долг, задаток" aria-label="Пометка" className={IN} /></div>

@@ -19,6 +19,7 @@ import { Pack, useMode, type Group, type Mode } from "@/lib/pack";
 import { cn } from "@/lib/utils";
 import { myStats, useTasks } from "../tasks/logic";
 import { todayTash } from "../kassa/logic";
+import { dLongC, isClosed } from "@/lib/closed";
 import { MiniRing } from "../plan/parts";
 import { pointColor } from "../plan/Points";
 import { fmt, fmtM, pctF, plural } from "../plan/logic";
@@ -55,7 +56,10 @@ const ROWS = "gap-2.5 auto-rows-[minmax(118px,auto)] @min-[640px]/main:gap-4 @mi
 export function HomeLimited({ d }: { d: Data }) {
   const today = todayTash(), a = useAccess(), mode = useMode(), tq = useTasks(a);
   // выбор точки (только у роли с точками просмотра); без них — своя точка, как раньше
-  const ps = usePointSel(a, d.points), all = ps.multi && ps.value === ALL, onMain = ps.onMain;
+  const ps = usePointSel(a, d.points), all = ps.multi && ps.value === ALL;
+  // основная точка закрыта (settings/sales.closed) и на сегодня, и на вчера: новые записи не вносятся — только просмотр
+  const yest = new Date(Date.parse(today + "T12:00:00Z") - 864e5).toISOString().slice(0, 10), shut = !!a.point && isClosed(d.closed, a.point, yest);
+  const onMain = ps.onMain && !shut;
   const pt = ps.multi ? (all ? null : ps.value) : a.point;
   const dv = useMemo(() => (ps.multi ? sliceData(d, ps.sel) : d), [d, ps.multi, ps.sel.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const ah = useMemo(() => (ps.multi ? { ...a, point: pt } : a), [a, ps.multi, pt]);
@@ -71,13 +75,13 @@ export function HomeLimited({ d }: { d: Data }) {
     const out: Al[] = h.alerts.filter((x) => x.icon === "tasks").map((x) => ({ tone: x.tone, icon: "tasks" as const, title: x.title, sub: x.sub, go: hashOf(x.go.tab, x.go.params) }));
     if (onMain && canPerm(a, "exp_add") && pt && !d.entries.some((e) => e.date === today && e.type === "exp" && (!e.branch || e.branch === pt)))
       out.push({ tone: "warn", icon: "exp", title: "Расход дня не внесён", sub: "за сегодня расходов точки нет", go: "sales?sec=exp" });
-    if (onMain && canPerm(a, "debts_view")) {
+    if (ps.onMain && canPerm(a, "debts_view")) { // долги закрытой точки остаются видны
       const r = debtsOf(dv.sales as Parameters<typeof debtsOf>[0], today.slice(0, 7) + "-01", today, pt || "all");
       if (r.openCount) out.push({ tone: "minus", icon: "debt", title: `Открытые долги: ${r.openCount}`, sub: fmtM(r.openSum), go: "sales?debts=1" });
     }
     return out;
-  }, [h.alerts, a, pt, d, dv, today, onMain]);
-  const showAttn = !all && (canPerm(a, "tasks") || (onMain && canPerm(a, "debts_view")) || (onMain && canPerm(a, "exp_add") && !!pt));
+  }, [h.alerts, a, pt, d, dv, today, onMain, ps.onMain]);
+  const showAttn = !all && (canPerm(a, "tasks") || (ps.onMain && canPerm(a, "debts_view")) || (onMain && canPerm(a, "exp_add") && !!pt));
 
   const nodes: Record<string, ReactNode> = {};
   let k = 0; const nx = () => Math.min(k++, 8);
@@ -175,7 +179,7 @@ export function HomeLimited({ d }: { d: Data }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHead eyebrow="Касса оптики" title="Главная" sub={<>{dateTitle(today)}{!onMain && !all && <> · только просмотр</>}</>}
+      <PageHead eyebrow="Касса оптики" title="Главная" sub={<>{dateTitle(today)}{shut ? <> · точка закрыта {dLongC(d.closed[a.point!])}, только просмотр</> : !onMain && !all && <> · только просмотр</>}</>}
         mid={<PointSwitch s={ps} all={d.points} />} actions={onMain ? <>
         {canPerm(a, "sales_write") && canTab(a, "sales") && <Button size="lg" onClick={GO("sales", F_SALE)}><Plus />Продажа</Button>}
         {canPerm(a, "exp_add") && canTab(a, "sales") && <Button size="lg" variant="secondary" onClick={GO("sales?sec=exp")}><Plus />Расход</Button>}

@@ -1,6 +1,7 @@
 // Расчёты «Аналитики» — перенос один в один из renderAnalytics в dev/base.html.
 // buildAnalytics собирает плитки и данные графиков для включённых показателей; рисует их AnalyticsPage.
 import type { Data } from "../../lib/types";
+import { isClosed, joinRu } from "../../lib/closed";
 import { agg, CATCOL, dayList, expFiltered, filtered, inRange, matchOf, PAYCOL, pointColor, prevList, rangeOf, type Bar, type Card, type Flt } from "./base";
 import { checkKey, entAmt, isFrame, isLens, KASSA_POINTS, PAYS, payOf, type Ctx, type S } from "./cost";
 import { addD, dLong, dow, dShort, fmt, fmtM, MONTHS, monthEnd, normS, pctF, pl, today, WD, weekStart, wdIdx } from "./util";
@@ -14,13 +15,21 @@ const plRev = (l: S[]) => l.reduce((a, s) => a + (+s.sum || 0), 0);
 export function plPrevShares(c: Ctx, m: string) {
   const pm = prevMonth(m), by: Record<string, number> = {};
   c.sales.filter((s) => (s.date || "").startsWith(pm)).forEach((s) => { by[s.point] = (by[s.point] || 0) + (+s.sum || 0); });
-  const tot = Object.values(by).reduce((a, b) => a + b, 0), out: Record<string, number> = {};
-  c.points.forEach((p) => { out[p] = tot ? Math.round(((by[p] || 0) / tot) * 1000) / 10 : 0; }); return out;
+  // как plan/logic.ts: точки, закрытые до начала месяца m, в долях не участвуют, их выручка не входит в знаменатель
+  const pts = c.points.filter((p) => !isClosed(c.d.closed, p, m + "-01")), gone = c.points.filter((p) => !pts.includes(p));
+  const tot = Object.values(by).reduce((a, b) => a + b, 0) - gone.reduce((a, p) => a + (by[p] || 0), 0), out: Record<string, number> = {};
+  pts.forEach((p) => { out[p] = tot ? Math.round(((by[p] || 0) / tot) * 1000) / 10 : 0; }); return out;
 }
 export function plConf(c: Ctx, m: string) { const x = c.planCfg.months && c.planCfg.months[m]; return x ? { total: +(x.total || 0), shares: Object.assign({}, x.shares || {}) } : { total: 0, shares: {} as Record<string, number> }; }
 // прогноз остатка месяца: индекс дня недели × уровень продаж месяца, с вилкой (как на рабочем сайте)
 export function plFcast(c: Ctx, pt: string | null, done: string[], left: string[], factBefore: number) {
-  const td = today(), own = c.sales.filter((s) => s.date && (!pt || s.point === pt));
+  // как plan/logic.ts: закрытая на сегодня точка — прогноз равен факту; по всем точкам темп и история без закрытых (их факт месяца остаётся)
+  const td = today(), gone = (p: string) => isClosed(c.d.closed, p, td);
+  if (pt && gone(pt)) return { fc: factBefore, lo: factBefore, hi: factBefore };
+  const own = c.sales.filter((s) => s.date && (pt ? s.point === pt : !gone(s.point)));
+  const mk = (done[0] || left[0] || "").slice(0, 7);
+  const fb0 = !pt && mk ? plRev(c.sales.filter((s) => s.date && s.date.startsWith(mk) && s.date < td && gone(s.point))) : 0;
+  factBefore -= fb0;
   let from = addD(td, -56); const first = own.reduce((m, s) => (!m || s.date < m ? s.date : m), ""); if (first > from) from = first;
   const byD: Record<string, S[]> = {}; own.forEach((s) => { if (s.date >= from && s.date < td) (byD[s.date] = byD[s.date] || []).push(s); });
   const hist: { w: number; v: number }[] = []; for (let d = from; d && d < td; d = addD(d, 1)) { if (!plOff(c, d)) hist.push({ w: dow(d), v: plRev(byD[d] || []) }); }
@@ -28,10 +37,10 @@ export function plFcast(c: Ctx, pt: string | null, done: string[], left: string[
   if (mean > 0) for (let w = 0; w < 7; w++) { const xs = hist.filter((x) => x.w === w); if (xs.length >= 2) idx[w] = xs.reduce((a, x) => a + x.v, 0) / xs.length / mean; }
   const ix = (d: string) => idx[dow(d)] || 1;
   const base = done.reduce((a, d) => a + ix(d), 0), lvlM = base ? factBefore / base : mean, k = Math.min(1, done.length / 12), lvl = mean > 0 ? k * lvlM + (1 - k) * mean : lvlM;
-  const exp = left.map((d) => lvl * ix(d)), fc = factBefore + exp.reduce((a, b) => a + b, 0);
+  const exp = left.map((d) => lvl * ix(d)), fc = factBefore + fb0 + exp.reduce((a, b) => a + b, 0);
   const res = mean > 0 ? hist.map((x) => x.v / (mean * (idx[x.w] || 1)) - 1) : [], sd = res.length > 2 ? Math.sqrt(res.reduce((a, r) => a + r * r, 0) / (res.length - 1)) : 0;
   const band = 1.28 * sd * Math.sqrt(exp.reduce((a, e) => a + e * e, 0));
-  return { fc, lo: Math.max(factBefore, fc - band), hi: fc + band };
+  return { fc, lo: Math.max(factBefore + fb0, fc - band), hi: fc + band };
 }
 
 // ---------- прибыль собственнику за месяц (settings/finance) ----------
@@ -187,7 +196,9 @@ export function buildAnalytics(c: Ctx, F: Flt, on: (id: number) => boolean, pgCa
   if (on(18)) W([18], "Рейтинг точек", "По выручке, в скобках — изменение к прошлому периоду", { kind: "hbars", rank: true, items: ptItems.map((o) => ({ label: o.k, value: o.r, color: PC(o.k), sub: gpp[o.k] ? pctTxt(o.r, gpp[o.k].r) : "" })) });
   if (on(19)) W([19], "Выручка на рабочий день", "Выручка точки, делённая на дни, когда у неё были продажи", { kind: "hbars", items: ptItems.map((o) => ({ label: o.k, value: o.r / o.days.size, color: PC(o.k), sub: `${o.days.size} дн.` })).sort((x, y) => y.value - x.value) });
   const cashBy: Record<string, number> = {}; list.forEach((s) => (cashBy[s.point] = (cashBy[s.point] || 0) + +(payOf(s)["Наличные"] || 0)));
-  if (on(20)) W([20], "Б/Ч по точкам", "Наличные: Премиум, Яшнабад и C1 идут в кассу, Сергели остаётся на точке", { kind: "hbars", items: Object.entries(cashBy).sort((x, y) => y[1] - x[1]).map(([k, v]) => ({ label: k, value: v, color: PC(k), sub: KASSA_POINTS.includes(k) ? "· в кассу" : "· на точке" })) });
+  // подписи: точки кассы, работавшие в начале периода (закрытая точка — пока период захватывает её рабочие дни); расчёт — по KASSA_POINTS как раньше
+  const kpTxt = joinRu(KASSA_POINTS.filter((p) => !isClosed(c.d.closed, p, r.from)));
+  if (on(20)) W([20], "Б/Ч по точкам", `Наличные: ${kpTxt} идут в кассу, Сергели остаётся на точке`, { kind: "hbars", items: Object.entries(cashBy).sort((x, y) => y[1] - x[1]).map(([k, v]) => ({ label: k, value: v, color: PC(k), sub: KASSA_POINTS.includes(k) ? "· в кассу" : "· на точке" })) });
   if (on(22)) { const py: Record<string, number> = {}; list.forEach((s) => Object.entries(payOf(s)).forEach(([k, v]) => (py[k] = (py[k] || 0) + v))); W([22], "Способы оплаты", "", { kind: "donut", items: PAYS.filter((p) => py[p]).map((p) => ({ label: p, value: py[p], color: PAYCOL[p] })), center: fmtM(a.rev), sub: "всего" }); }
   if (on(23)) {
     const eb: Record<string, number> = {}, ea: Record<string, number> = {};
@@ -196,7 +207,7 @@ export function buildAnalytics(c: Ctx, F: Flt, on: (id: number) => boolean, pgCa
   }
   if (on(25)) {
     const kc = KASSA_POINTS.filter((p) => F.point === "all" || p === F.point), bc = kc.reduce((x, p) => x + (cashBy[p] || 0), 0), ke = ex.filter((e) => kc.includes(e.branch || "")).reduce((x, e) => x + entAmt(e), 0);
-    W([25], "Б/Ч в кассу после расходов", "Премиум, Яшнабад и C1: наличные минус расходы дня", { kind: "waterfall", steps: kc.length ? [{ label: "Б/Ч", value: bc, type: "start" }, { label: "Расходы дня", value: -ke, type: "minus" }, { label: "Остаётся", value: bc - ke, type: "total" }] : null });
+    W([25], "Б/Ч в кассу после расходов", `${kpTxt}: наличные минус расходы дня`, { kind: "waterfall", steps: kc.length ? [{ label: "Б/Ч", value: bc, type: "start" }, { label: "Расходы дня", value: -ke, type: "minus" }, { label: "Остаётся", value: bc - ke, type: "total" }] : null });
   }
   if (on(27)) {
     const cl = [...c.d.cashlog].filter((x) => { const d = new Date((x.at || 0) + 5 * 3600e3).toISOString().slice(0, 10); return d >= r.from && d <= r.to; }).sort((x, y) => (x.at || 0) - (y.at || 0)).slice(-30);
