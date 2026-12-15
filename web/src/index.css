@@ -149,6 +149,11 @@ html { --ui-z: 1; }
 html[data-size="s"] { --ui-z: .9; }
 html[data-size="l"] { --ui-z: 1.1; }
 body { zoom: var(--ui-z); }
+/* Телефоны и планшеты: Safari на iOS сам приближает страницу, когда у поля ввода в фокусе шрифт меньше 16 px
+   (при мелком размере текста zoom .9 делает 16 px → 14,4 px). Держим видимые 16 px в любом размере. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, select { font-size: calc(16px / var(--ui-z)); }
+}
 body { min-height: calc(100dvh / var(--ui-z)); background: var(--background); font-feature-settings: "tnum"; }
 body::before { content: ""; position: fixed; inset: -14px; z-index: -1; pointer-events: none;
   background: var(--bg-tint), var(--bg-img) center 30% / cover no-repeat; filter: blur(3px) saturate(115%); }
