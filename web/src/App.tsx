@@ -25,6 +25,7 @@ import { Section, SectionBoundary, SectionSkeleton, prefetch, prefetchIdle } fro
 // экран входа — в основной части: без него вышедший пользователь не войдёт, и он не должен зависеть от догрузки отдельного файла
 import { Login } from "@/components/Login";
 import { Bell } from "@/components/Bell";
+import { useChatBadge } from "@/features/chat/unread";
 
 // витрина общих компонентов — только в демо-режиме: ?demo#kit
 const KIT = () => isDemo && location.hash === "#kit";
@@ -87,12 +88,16 @@ function useTab(allowed: string[]) {
 }
 
 // кнопка боковой панели: Tooltip всегда на месте (подсказка только в свёрнутом виде), чтобы фокус не терялся
-function SideBtn({ min, label, icon: Icon, on, current, expanded, k, onClick }: { k?: string; min: boolean; label: string; icon: LucideIcon; on?: boolean; current?: boolean; expanded?: boolean; onClick: () => void }) {
+// число непрочитанных на значке раздела (чат)
+const Count = ({ n, className }: { n: number; className?: string }) => (n > 0 ? <span aria-hidden="true" className={cn("num absolute grid h-[18px] min-w-[18px] place-items-center rounded-full bg-minus px-1 text-[10.5px] leading-none font-bold text-white", className)}>{n > 99 ? "99+" : n}</span> : null);
+
+function SideBtn({ min, label, icon: Icon, on, current, expanded, k, badge = 0, onClick }: { k?: string; min: boolean; label: string; icon: LucideIcon; on?: boolean; current?: boolean; expanded?: boolean; badge?: number; onClick: () => void }) {
   return (
     <Tooltip><TooltipTrigger asChild>
-      <button type="button" data-key={k} aria-label={label} aria-current={current ? "page" : undefined} aria-expanded={expanded} onClick={onClick}
+      <button type="button" data-key={k} aria-label={badge ? `${label}: непрочитанных ${badge}` : label} aria-current={current ? "page" : undefined} aria-expanded={expanded} onClick={onClick}
         className={cn("relative z-10 flex h-11 w-full items-center gap-3 rounded-full bg-transparent px-3 text-left text-[14px] font-medium whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary/40", on ? "text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
         <Icon className="size-5 shrink-0" strokeWidth={1.8} /><span className={cn(min && "hidden")}>{label}</span>
+        <Count n={badge} className={min ? "top-1 right-1" : "top-1/2 right-3 -translate-y-1/2"} />
       </button>
     </TooltipTrigger><TooltipContent side="right" hidden={!min}>{label}</TooltipContent></Tooltip>
   );
@@ -105,6 +110,7 @@ function Shell({ email }: { email: string }) {
   const access = useAccess();
   const nav = NAV.filter((n) => n.ready && canTab(access, n.id));
   const [tab, go] = useTab(nav.map((n) => n.id));
+  const chatN = useChatBadge(access, canTab(access, "chat"), tab === "chat"), badgeOf = (id: string) => (id === "chat" ? chatN : 0);
   const sb = useSidebar(), phone = useIsPhone();
   const [more, setMore] = useState(false);
   const sideRef = useRef<HTMLElement>(null), botRef = useRef<HTMLElement>(null);
@@ -123,12 +129,12 @@ function Shell({ email }: { email: string }) {
         {MAIN.map((n) => (
           <button key={n.id} type="button" data-key={n.id} aria-current={n.id === tab ? "page" : undefined} onClick={() => go(n.id)}
             className={cn("relative z-10 flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-full bg-transparent text-[10.5px] font-medium transition", n.id === tab ? "text-primary" : "text-muted-foreground")}>
-            <n.icon className="size-5" strokeWidth={1.8} />{n.label}
+            <n.icon className="size-5" strokeWidth={1.8} />{n.label}<Count n={badgeOf(n.id)} className="top-1.5 left-1/2 ml-2" />
           </button>
         ))}
         {REST.length > 0 && <button type="button" data-key="more" aria-expanded={more} onClick={() => setMore(true)}
           className={cn("relative z-10 flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-full bg-transparent text-[10.5px] font-medium transition", !inMain ? "text-primary" : "text-muted-foreground")}>
-          <MoreHorizontal className="size-5" strokeWidth={1.8} />Ещё
+          <MoreHorizontal className="size-5" strokeWidth={1.8} />Ещё<Count n={REST.reduce((x, n) => x + badgeOf(n.id), 0)} className="top-1.5 left-1/2 ml-2" />
         </button>}
       </nav>
       <Sheet open={more} onOpenChange={setMore}>
@@ -139,6 +145,7 @@ function Shell({ email }: { email: string }) {
               <button key={n.id} type="button" data-key={n.id} aria-current={n.id === tab ? "page" : undefined} onClick={() => { go(n.id); setMore(false); }}
                 className={cn("flex h-12 items-center gap-3 rounded-full px-4 text-left text-[15px] font-medium", n.id === tab ? "bg-primary/12 text-primary" : "text-foreground hover:bg-muted")}>
                 <n.icon className="size-5" strokeWidth={1.8} />{n.label}
+                {badgeOf(n.id) > 0 && <span className="num ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-minus px-1.5 text-[11px] leading-none font-bold text-white">{badgeOf(n.id) > 99 ? "99+" : badgeOf(n.id)}</span>}
               </button>
             ))}
           </div>
@@ -155,7 +162,7 @@ function Shell({ email }: { email: string }) {
         </div>
         <nav ref={sideRef} onPointerOver={warm} onFocus={warm} className="relative mx-3 flex flex-1 flex-col gap-1">
           <FlowPill containerRef={sideRef} activeKey={tab} axis="y" />
-          {nav.map((n) => <SideBtn key={n.id} k={n.id} min={sb.min} label={n.label} icon={n.icon} on={n.id === tab} current={n.id === tab} onClick={() => go(n.id)} />)}
+          {nav.map((n) => <SideBtn key={n.id} k={n.id} badge={badgeOf(n.id)} min={sb.min} label={n.label} icon={n.icon} on={n.id === tab} current={n.id === tab} onClick={() => go(n.id)} />)}
         </nav>
         <div className="mt-3 flex flex-col gap-1 px-3">
           <SideBtn key="theme" min={sb.min} label={dark ? "Светлая тема" : "Тёмная тема"} icon={dark ? Sun : Moon} onClick={toggle} />

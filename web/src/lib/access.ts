@@ -10,14 +10,14 @@ export interface Access { role: Role; isOwner: boolean; isAdmin: boolean; point:
 export const ROLE_LABEL: Record<Role, string> = { owner: "Владелец", admin: "Админ", cashier: "Кассир", seller: "Продавец", marketer: "Маркетолог" };
 const ROLES = Object.keys(ROLE_LABEL) as Role[];
 // право, которое открывает раздел (остальные разделы — только owner/admin); «Главная» открыта всем
-const TABP: Record<string, string> = { sales: "sales_view", analytics: "analytics", tasks: "tasks", plan: "plan_view" };
+const TABP: Record<string, string> = { sales: "sales_view", analytics: "analytics", tasks: "tasks", plan: "plan_view", chat: "chat" };
 // все права (ключи perms) — для набора по умолчанию
-const PERMS = ["sales_view", "sales_write", "sales_edit", "exp_view", "exp_add", "exp_edit", "cash_view", "debts_view", "att_view", "analytics", "export", "tasks", "plan_view"];
+const PERMS = ["sales_view", "sales_write", "sales_edit", "exp_view", "exp_add", "exp_edit", "cash_view", "debts_view", "att_view", "analytics", "export", "tasks", "plan_view", "chat"];
 // набор по умолчанию для статуса (как SQL role_perms и ROLE_ON в users-admin)
 const DEF: Record<string, string[]> = {
   cashier: PERMS.filter((k) => k !== "analytics" && k !== "export"),
-  seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks", "plan_view"],
-  marketer: ["sales_view", "analytics", "plan_view", "tasks"],
+  seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks", "plan_view", "chat"],
+  marketer: ["sales_view", "analytics", "plan_view", "tasks", "chat"],
 };
 const toPerms = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, true]));
 const make = (role: Role, point: string | null, perms: Record<string, boolean>, email: string, view: unknown = []): Access => {
@@ -34,7 +34,9 @@ export async function loadAccess(email: string): Promise<Access | null> {
     // в демо права можно добавить адресом: &perms=sales_write,sales_edit
     const extra = (new URLSearchParams(location.search).get("perms") || "").split(",").filter((k) => PERMS.includes(k));
     // и точки просмотра: &view=Премиум,Яшнабад
-    const a = make(r, lim ? demoPoint || "Премиум" : null, toPerms([...(DEF[r] || []), ...extra]), email, demoView);
+    // и убрать право: &off=chat (кассир без чата)
+    const off = (new URLSearchParams(location.search).get("off") || "").split(",");
+    const a = make(r, lim ? demoPoint || "Премиум" : null, toPerms([...(DEF[r] || []), ...extra].filter((k) => !off.includes(k))), email, demoView);
     setLimited(!a.isAdmin, { point: a.point, view: a.viewPoints, perms: a.perms });
     return a;
   }

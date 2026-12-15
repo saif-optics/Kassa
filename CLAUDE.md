@@ -227,12 +227,12 @@
 - Статусы: **owner** (владелец, одна запись — его почта; триггер `members_guard` не даёт удалить, выключить или понизить) →
   **admin** (всё, кроме владельца и других админов) → **cashier**, **seller**, **marketer** («Гость»). Владелец и админ читают таблицы
   напрямую по RLS (`is_admin()`), точка у них может быть «Все точки» (null). У остальных ровно одна точка.
-- Права (ключи `perms`): `sales_view, sales_write, sales_edit, exp_view, exp_add, exp_edit, cash_view, debts_view, att_view, analytics, export, tasks`
-  (`tasks` — «Задания своей точки», с 23.11.2026; `plan_view` — «План своей точки», с 30.11.2026: оба по умолчанию у cashier и seller).
+- Права (ключи `perms`): `sales_view, sales_write, sales_edit, exp_view, exp_add, exp_edit, cash_view, debts_view, att_view, analytics, export, tasks, chat`
+  (`chat` — «Чат», с 15.12.2026, по умолчанию у cashier, seller и marketer; `tasks` — «Задания своей точки», с 23.11.2026; `plan_view` — «План своей точки», с 30.11.2026: оба по умолчанию у cashier и seller).
   Расходы дня: добавлять могут все с exp_add/exp_edit, удалять — только owner/admin (RPC `cashier_del_entry` для ролей всегда отказывает).
   План для ограниченной роли приходит урезанным: settings/plan с total = план своей точки и долей 100, без продавцов.
-  Набор по умолчанию задаёт статус (`role_perms(role)`): cashier — всё кроме analytics/export; seller — sales_view, exp_view, exp_add, att_view;
-  marketer — sales_view, analytics. `members.perms` — переопределения владельца (итог = по умолчанию || perms). Вкладки и кнопки на сайте
+  Набор по умолчанию задаёт статус (`role_perms(role)`): cashier — всё кроме analytics/export; seller — sales_view, exp_view, exp_add, att_view, chat;
+  marketer — sales_view, analytics, chat. `members.perms` — переопределения владельца (итог = по умолчанию || perms). Вкладки и кнопки на сайте
   идут по правам: «Продажи» (sales_view), «Аналитика» (analytics), «Приход» (att_view).
 - Ограниченные роли читают данные одним вызовом `role_docs_all()` (продажи без `cost/costEst/costSrc/photo`, `settings/sales` без плана,
   расходы только `source=day`; точка фильтруется, если задана) и пишут только через RPC: `cashier_put_sale`/`cashier_del_sale`
@@ -253,6 +253,20 @@
   клиент — `web/src/lib/access.ts` (права и вкладки), `web/src/lib/source.ts` (чтение и запись ограниченных ролей),
   `web/src/features/users/` (панель пользователей), стресс-тест базы — `supabase/tests/stress_roles.sql`.
   Демо ограниченной роли: `?demo&role=seller&point=Премиум`.
+
+## Чат — вкладка «Чат», с 15.12.2026
+- Беседы: `all` (общая, одна), `point` (по точке; пишет только основная точка, точки просмотра — чтение), `dm` (личная: сотрудник ↔ владелец или админ;
+  владелец видит все личные, пишет только в свои; админ — только свои; сотрудник ↔ сотрудник нельзя). Нет права `chat` — вкладки нет.
+- База (миграция `supabase/migrations/20261215_01_chat.sql`): `chat_threads`, `chat_messages`, `chat_reads`, `chat_files_trash`; прямой доступ — только `is_admin()`.
+  Сотрудники — через RPC `chat_threads`, `chat_poll`, `chat_messages`, `chat_send`, `chat_open_dm`, `chat_edit` (15 минут), `chat_delete`, `chat_pin` (admin),
+  `chat_read`, `chat_unread`, `chat_people` (admin), `chat_trash_list`/`chat_trash_done`/`chat_orphans` (owner). Контракт и ошибки — в самой миграции; клиентские вызовы — один файл `web/src/features/chat/api.ts`.
+  Почты сотрудникам не отдаются. Стресс-тест базы — `supabase/tests/stress_chat.sql`.
+- Фото: bucket `chat-files` (private, до 1,5 МБ, jpeg/png/webp), путь `chat/<беседа>/<метка>.jpg`, клиент сжимает через canvas (EXIF убирается); ссылки — signed URL, кэш 8 минут.
+  Чистка: через 90 дней `chat_prune` переносит путь в корзину; файлы из хранилища удаляет владелец кнопкой «Очистить старые фото» (она же чистит неотправленные загрузки).
+- Обновление — опрос `chat_poll` без Realtime: беседа раз в 10 с, список 20 с, бейдж на другой вкладке 30 с; скрытая вкладка и нет связи — пауза. Число непрочитанных — на пункте меню и в заголовке страницы.
+- «Сделать заданием» (owner/admin): заготовка в sessionStorage + переход `#tasks?new=chat`, форма задания открывается с текстом и точкой беседы.
+- Код: `web/src/features/chat/` (`ChatPage.tsx`, `api.ts`, `useChat.ts`, `unread.ts`, `logic.ts`, `demo.ts` — `?demo`, `?demo&role=seller&point=Премиум`, `&off=chat` убирает право).
+- **Порядок выкладки:** 1) миграция в базу; 2) `users-admin` (ключ `chat` в списке прав и `ROLE_ON`) через `dev\deploy-fn.ps1 users-admin`; 3) сайт (push в `main`). Сайт раньше базы покажет «Чат появится после обновления базы».
 
 ## Задания и проблемы по точкам — вкладка «Задания», с 23.11.2026
 - База: `public.tasks` (point, title, body, priority low/normal/high, due, assignee, status new/work/done, source owner/seller,

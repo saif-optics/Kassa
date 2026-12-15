@@ -16,7 +16,7 @@ OUT = os.path.join(ROOT, "graphify-out")
 GRAPH = os.path.join(OUT, "graph.json")
 
 SECTION = {"home": "Главная", "kassa": "Касса", "sales": "Продажи", "report": "Отчёт р/с", "pay": "Платежи",
-           "tasks": "Задания", "users": "Пользователи", "analytics": "Аналитика", "plan": "План", "lens": "Линзы",
+           "tasks": "Задания", "chat": "Чат", "users": "Пользователи", "analytics": "Аналитика", "plan": "План", "lens": "Линзы",
            "recon": "Сверка", "stock": "Склад", "stock-billz": "Склад Billz", "stock-margin": "Склад (файл, маржа)"}
 OLD_MOD = {"bz": "Сверка Billz (bz.js)", "rs": "Отчёт р/с (rs.js)", "fm": "Фискальные модули (fm.js)",
            "pay": "Платежи (pay.js)", "tasks": "Задания (tasks.js)", "role": "Роли и пользователи", "att": "Приход (att.js)",

@@ -25,13 +25,14 @@ import { addDays, dayList, diffDays, gridRange, itemsByDay, passFilter, upcoming
 import { CalendarPhone, CalendarPuzzle, type CalP } from "./CalendarView";
 import { userName, useUsers, useWho } from "./common";
 import { EventDetail, TaskDetail } from "./details";
-import { EventSheet, TaskSheet } from "./forms";
+import { EventSheet, TaskSheet, type TaskInitial } from "./forms";
+import { TASK_STASH } from "@/features/chat/logic";
 import { ListView } from "./ListView";
 import { FormShell, ProblemForm } from "./parts";
 import { ProblemsView } from "./ProblemsView";
 import { TypesSheet } from "./TypesSheet";
 import { activePoints } from "@/lib/closed";
-import { TASK_POINTS, errMsg, isNewProblem, problemTypes, taskStats, todayTash, useEvents, useTaskActions, useTasks, type Task } from "./logic";
+import { MAXLEN, TASK_POINTS, errMsg, isNewProblem, problemTypes, taskStats, todayTash, useEvents, useTaskActions, useTasks, type Task } from "./logic";
 
 const ROW = "flex flex-col gap-1.5 @min-[1060px]/main:flex-row @min-[1060px]/main:items-end @min-[1060px]/main:justify-between @min-[1060px]/main:gap-3"; // значение и пояснение: на узких плитках друг под другом
 const VIEWKEY = "kassa-web.tasks.view";
@@ -53,6 +54,7 @@ export function TasksPage({ d }: { d: Data }) {
   const [view, setViewS] = useState<View>(readView), [ym, setYmS] = useState(ymOf(today)), [sel, setSel] = useState(today);
   const [filt, setFilt] = useState({ point: "all", user: "all" });
   const [taskForm, setTaskForm] = useState<string | null>(null), [eventForm, setEventForm] = useState<string | null>(null), [problem, setProblem] = useState(false);
+  const [seed, setSeed] = useState<TaskInitial | null>(null);
   const [openTask, setOpenTask] = useState<string | null>(null), [openEvent, setOpenEvent] = useState<string | null>(null), [setup, setSetup] = useState(false);
   const types = useMemo(() => problemTypes(d.rows.settings?.problem_types), [d]);
 
@@ -83,6 +85,19 @@ export function TasksPage({ d }: { d: Data }) {
     if (linkTask && q.data?.tasks.some((t) => t.id === linkTask)) setOpenTask(linkTask);
     clearHashParams();
   }, [hp, linkTask, linkView, q.data, q.error]);
+
+  // «Сделать заданием» из чата (#tasks?new=chat): заготовка лежит в sessionStorage, форма открывается с ней
+  const linkNew = hp.get("new");
+  useEffect(() => {
+    if (linkNew !== "chat") return;
+    clearHashParams();
+    if (!admin) return;
+    try {
+      const raw = sessionStorage.getItem(TASK_STASH); // убирается при закрытии формы (в режиме разработки эффект идёт дважды)
+      const x = raw ? JSON.parse(raw) as Record<string, unknown> : null, str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
+      if (x) { setSeed({ title: str(x.title, MAXLEN.title), body: str(x.body, MAXLEN.body), point: typeof x.point === "string" ? x.point : null, notice: str(x.notice, 200) || undefined }); setTaskForm(today); }
+    } catch { /* битая заготовка — форма не открывается */ }
+  }, [linkNew, admin, today]);
 
   const st = taskStats(tasks, today), newProblems = tasks.filter(isNewProblem).length;
   const byDay = useMemo(() => itemsByDay(tasks, events, g.from, g.to, today), [tasks, events, g, today]);
@@ -187,7 +202,7 @@ export function TasksPage({ d }: { d: Data }) {
       {!admin && <FormShell open={problem} title="Сообщить о проблеме" onClose={() => setProblem(false)}><ProblemForm types={types} onSave={act.problem} onClose={() => setProblem(false)} /></FormShell>}
       {body}
 
-      <TaskSheet open={taskForm !== null} onClose={() => setTaskForm(null)} day={taskForm || today} env={env} onSave={act.create} onBatch={act.createBatch} />
+      <TaskSheet open={taskForm !== null} initial={seed} onClose={() => { setTaskForm(null); setSeed(null); try { sessionStorage.removeItem(TASK_STASH); } catch { /* нет хранилища */ } }} day={taskForm || today} env={env} onSave={act.create} onBatch={act.createBatch} />
       <EventSheet open={eventForm !== null} onClose={() => setEventForm(null)} day={eventForm || today} env={env} onSave={act.createEvent} />
       <TaskDetail t={tOpen} comments={comments.filter((c) => c.task_id === openTask)} files={files.filter((f) => f.task_id === openTask)} w={w} today={today} act={act} onClose={() => setOpenTask(null)} />
       {admin && <TypesSheet open={setup} onClose={() => setSetup(false)} types={types} />}

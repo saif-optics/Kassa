@@ -165,15 +165,17 @@ const Actions = ({ busy, ok, onClose }: { busy: boolean; ok: string; onClose: ()
 export interface FormEnv { users: UserRow[]; point: string; points?: string[] }
 
 /** новое задание (админ) */
-export function TaskSheet({ open, onClose, day, env, onSave, onBatch }: { open: boolean; onClose: () => void; day: string; env: FormEnv; onSave: (v: NewTask) => Promise<void>; onBatch: (v: NewBatch) => Promise<void> }) {
-  return <Shell open={open} onClose={onClose} title="Новое задание" hint="Срок и ответственный обязательны">{open && <TaskForm key={day} day={day} env={env} onSave={onSave} onBatch={onBatch} onClose={onClose} />}</Shell>;
+/** initial — заготовка из чата («Сделать заданием»): название, текст, точка беседы и предупреждение */
+export interface TaskInitial { title: string; body: string; point?: string | null; notice?: string }
+export function TaskSheet({ open, onClose, day, env, onSave, onBatch, initial }: { open: boolean; onClose: () => void; day: string; env: FormEnv; onSave: (v: NewTask) => Promise<void>; onBatch: (v: NewBatch) => Promise<void>; initial?: TaskInitial | null }) {
+  return <Shell open={open} onClose={onClose} title="Новое задание" hint="Срок и ответственный обязательны">{open && <TaskForm key={day + (initial?.title || "")} day={day} env={env} initial={initial} onSave={onSave} onBatch={onBatch} onClose={onClose} />}</Shell>;
 }
 type TF = z.infer<typeof taskSchema>;
-function TaskForm({ day, env, onSave, onBatch, onClose }: { day: string; env: FormEnv; onSave: (v: NewTask) => Promise<void>; onBatch: (v: NewBatch) => Promise<void>; onClose: () => void }) {
-  const pts = env.points || TASK_POINTS, p0 = env.point && pts.includes(env.point) ? env.point : pts[0] || "";
+function TaskForm({ day, env, initial, onSave, onBatch, onClose }: { day: string; env: FormEnv; initial?: TaskInitial | null; onSave: (v: NewTask) => Promise<void>; onBatch: (v: NewBatch) => Promise<void>; onClose: () => void }) {
+  const pts = env.points || TASK_POINTS, p0 = initial?.point && pts.includes(initial.point) ? initial.point : env.point && pts.includes(env.point) ? env.point : pts[0] || "";
   // закрытая точка в режиме «каждой точке» сразу пропущена: задание на неё не создаётся
   const each0 = Object.fromEntries(TASK_POINTS.map((p) => { const d = defPerson(env.users, p); return [p, { person: d, skip: !pts.includes(p) || !pointPeople(env.users, p).length }]; }));
-  const f = useForm<TF>({ resolver: zodResolver(taskSchema), defaultValues: { title: "", body: "", priority: "normal", due: day, time: "", scope: "point", point: p0, person: defPerson(env.users, p0), each: each0 } });
+  const f = useForm<TF>({ resolver: zodResolver(taskSchema), defaultValues: { title: initial?.title || "", body: initial?.body || "", priority: "normal", due: day, time: "", scope: "point", point: p0, person: defPerson(env.users, p0), each: each0 } });
   const [busy, setBusy] = useState(false), { errors } = f.formState, v = f.watch();
   const name = (em: string) => userName(env.users.find((u) => lc(u.email) === lc(em)));
   const submit = f.handleSubmit(async (x) => {
@@ -197,6 +199,7 @@ function TaskForm({ day, env, onSave, onBatch, onClose }: { day: string; env: Fo
   });
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3.5 p-4">
+      {initial?.notice && <p role="note" className="rounded-xl bg-warn-soft px-3 py-2 text-[12.5px] text-warn">{initial.notice}</p>}
       <Field label="Название" count={`${v.title.length}/${MAXLEN.title}`} error={errors.title?.message}><Input {...f.register("title")} maxLength={MAXLEN.title} aria-invalid={!!errors.title} autoFocus className="h-10" /></Field>
       <Field label="Описание" count={`${v.body.length}/${MAXLEN.body}`} error={errors.body?.message}><Textarea {...f.register("body")} maxLength={MAXLEN.body} className="min-h-20 text-[14px]" /></Field>
       <Field label="Важность">

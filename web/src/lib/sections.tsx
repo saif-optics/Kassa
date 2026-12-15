@@ -18,6 +18,7 @@ const L: Record<string, () => Promise<Mod>> = {
   lens: () => import("@/features/lens/LensPage").then((m) => ({ default: m.LensPage })),
   batch: () => import("@/features/stock/StockPage").then((m) => ({ default: m.StockPage })),
   tasks: () => import("@/features/tasks/TasksPage").then((m) => ({ default: m.TasksPage as Page })),
+  chat: () => import("@/features/chat/ChatPage").then((m) => ({ default: m.ChatPage as Page })),
   users: () => import("@/features/users/UsersPage").then((m) => ({ default: m.UsersPage as unknown as Page })),
   kit: () => import("@/features/home/KitDemo").then((m) => ({ default: m.KitDemo as unknown as Page })),
 };
