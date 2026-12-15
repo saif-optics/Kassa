@@ -16,6 +16,22 @@ export const land = (i = 0, delay = 0) => reduced() ? { initial: false as const,
   transition: { duration: DUR.land, ease: EASE.expo, delay: delay + Math.min(i, 8) * STAGGER },
 });
 
+// всплывающая мелочь (кнопки, плашки): fade+scale; при reduced-motion — без движения
+export const pop = (r: boolean) => ({
+  initial: r ? false as const : { opacity: 0, scale: 0.9 }, animate: { opacity: 1, scale: 1 }, exit: r ? { opacity: 0 } : { opacity: 0, scale: 0.9 },
+  transition: { duration: r ? 0 : DUR.fast, ease: EASE.out },
+});
+// разворот по высоте (панели над полем ввода, плашки)
+export const collapse = (r: boolean) => ({
+  initial: r ? false as const : { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: r ? { opacity: 0 } : { height: 0, opacity: 0 },
+  transition: { duration: r ? 0 : DUR.fast, ease: EASE.out },
+});
+// смена раздела и вход нового элемента: лёгкий подъём; exit — только прозрачность
+export const rise = (r: boolean, y = 8, dur: number = DUR.base) => ({
+  initial: r ? false as const : { opacity: 0, y }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 },
+  transition: { duration: r ? 0 : dur, ease: EASE.out },
+});
+
 export const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: DUR.fast } };
 
 // число плавно «набегает» до value; без движения при reduced-motion и в скрытой вкладке

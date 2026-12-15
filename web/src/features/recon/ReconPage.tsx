@@ -128,14 +128,14 @@ const stChip = (o: DayRow) => o.ok ? <Chip tone="plus">сходится</Chip> :
 /** слева, крупный: день, точка, Billz, Касса, разница, статус; клик по строке раскрывает чеки и записи дня */
 function DaysTable({ i, d: dd, wide, list, ch, ks, only, setOnly, reset }: { i: number; d: Data; wide: boolean; list: DayRow[]; ch: BzCheck[]; ks: KSale[]; only: boolean; setOnly: (v: boolean) => void; reset: string }) {
   const phone = useIsPhone(), pg = usePaging(list.length, "recon-days", -1, reset);
-  const h = useHint("Красная точка — суммы не совпали, оранжевая — продажи есть только в одной системе. Нажмите строку, чтобы увидеть чеки Billz и записи Кассы за этот день. В Кассе продажи считаются вместе с отмеченными долгами, погашения долгов не входят. Линзы считаются парами.");
+  const h = useHint("Красная точка — суммы не совпали, оранжевая — продажи есть только в одной системе. Нажмите строку, чтобы увидеть чеки Billz и записи Кассы за этот день. Долги в сверке не учитываются: только оплаченное (и в Кассе, и в Billz), погашения долгов не входят. Линзы считаются парами.");
   const tn = (o: DayRow) => (o.ok ? undefined : !o.bn || !o.kn ? ("warn" as const) : ("minus" as const));
   const sub = (t: React.ReactNode) => <span className="block text-[12px] font-normal text-muted-foreground">{t}</span>;
   const cols: RowColumn<DayRow>[] = [
     { key: "d", title: "День", main: true, cell: (o) => <><Dot tone={tn(o)} />{dS(o.d)} <span className="ml-1 text-[12px] font-normal text-muted-foreground">{wd(o.d)}</span></> },
     { key: "p", title: "Точка", sub: true, cell: (o) => <span className="inline-flex items-center gap-1.5 rounded-full bg-muted/60 px-2.5 py-0.5 text-[13px] font-semibold"><i className="size-2 rounded-full" style={{ background: pointColor(dd.points, o.p) }} />{o.p}{AUTO.has(o.p) && <span className="text-[10.5px] font-semibold text-primary">авто</span>}</span> },
     { key: "bs", title: "Billz", align: "right", cell: (o) => (o.bn ? <>{fmt(o.bs)}{sub(`${o.bn} ${pl(o.bn, "чек", "чека", "чеков")} · ${fq(o.bq)} шт`)}</> : dash) },
-    { key: "ks", title: "Касса", align: "right", cell: (o) => (o.kn ? <>{fmt(o.ks)}{sub(<>{o.nodet ? <span title="есть строки без детализации">— шт</span> : fq(o.kq) + " шт"}{o.debt ? ` · в т.ч. долг ${fmt(o.debt)}` : ""}</>)}</> : dash) },
+    { key: "ks", title: "Касса", align: "right", cell: (o) => (o.kn ? <>{fmt(o.ks)}{sub(<>{o.nodet ? <span title="есть строки без детализации">— шт</span> : fq(o.kq) + " шт"}</>)}</> : dash) },
     { key: "ds", title: "Разница", align: "right", cell: (o) => (Math.abs(o.ds) < 1 ? "0" : <><b className="num text-minus">{sgn(o.ds)}</b>{o.dq != null && Math.abs(o.dq) >= 0.01 ? sub(sgq(o.dq) + " шт") : null}</>) },
     { key: "st", title: "", sub: true, cell: stChip },
   ];
@@ -216,7 +216,7 @@ function ChecksBlock({ i, ch, wide, reset }: { i: number; ch: BzCheck[]; wide: b
           </li>))}</ul>}
       </Fold>
       {!L.length && <p className="text-[13px] text-muted-foreground">Чеков за период нет.</p>}
-      <button type="button" onClick={() => setOpen(true)} className="mt-auto flex shrink-0 items-center gap-1 self-start rounded text-[13px] font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/50">все {L.length} · по товарам<ArrowRight className="size-3.5" /></button>
+      <button type="button" onClick={() => setOpen(true)} className="mt-auto flex shrink-0 items-center gap-1 self-start rounded text-[13px] font-semibold text-primary outline-none hover:underline max-sm:min-h-11 focus-visible:ring-2 focus-visible:ring-primary/50">все {L.length} · по товарам<ArrowRight className="size-3.5" /></button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-4 sm:max-w-[min(960px,calc(92vw/var(--ui-z)))] sm:p-6">
           <SheetTitle className="mb-1 text-[18px] font-bold">Что продалось по Billz</SheetTitle>
@@ -242,13 +242,13 @@ function Detail({ ch, ks, d, p }: { ch: BzCheck[]; ks: KSale[]; d: string; p: st
     { key: "t", title: "Время", main: true, cell: (b) => <><Dot tone={b.m ? undefined : "minus"} />{hm(b.c.t)}</> },
     { key: "n", title: "Чек", sub: true, cell: (b) => <>№ {String(b.c.num).slice(-3)}{b.c.type ? " · " + b.c.type : ""}</> },
     { key: "i", title: "Товары", cell: (b) => <div className="flex flex-col gap-0.5">{items(b.c)}</div> },
-    { key: "s", title: "Сумма", align: "right", cell: (b) => <><b>{fmt(b.sum)}</b>{+(b.c.debt || 0) ? <><br /><span className="text-minus">долг {fmt(b.c.debt || 0)}</span></> : null}</> },
+    { key: "s", title: "Сумма", align: "right", cell: (b) => <><b>{fmt(b.sum)}</b>{+(b.c.debt || 0) ? <><br /><span className="text-[12px] text-muted-foreground">долг {fmt(b.c.debt || 0)} — не в сверке</span></> : null}</> },
     { key: "pay", title: "Оплата", cell: (b) => <span className="text-[12.5px] text-muted-foreground">{(b.c.pays || []).map((x, k) => <div key={k}>{x.n} {fmt(x.s)}</div>)}</span> },
     { key: "st", title: "", sub: true, cell: (b) => (b.m ? <Chip tone="plus">есть в Кассе</Chip> : <Chip tone="minus">нет в Кассе</Chip>) },
   ];
   const gc: RowColumn<GR>[] = [
     { key: "c", title: "Чек", main: true, cell: (g) => <><Dot tone={g.m ? undefined : "minus"} />№ {g.check || "—"}</> },
-    { key: "r", title: "Записи", cell: (g) => <div className="flex flex-col gap-0.5">{g.rows.map((s, i) => <div key={i} className="text-left">{s.product || s.cat} × {fq(s.qty)} — {fmt(kSum(s))}{+(s.debt || 0) ? <span className="text-minus"> (долг {fmt(s.debt || 0)})</span> : null}<span className="text-[12px] text-muted-foreground"> · {s.pay || ""}</span></div>)}</div> },
+    { key: "r", title: "Записи", cell: (g) => <div className="flex flex-col gap-0.5">{g.rows.map((s, i) => <div key={i} className="text-left">{s.product || s.cat} × {fq(s.qty)} — {fmt(kSum(s))}{+(s.debt || 0) ? <span className="text-[12px] text-muted-foreground"> (долг {fmt(s.debt || 0)} — не в сверке)</span> : null}<span className="text-[12px] text-muted-foreground"> · {s.pay || ""}</span></div>)}</div> },
     { key: "s", title: "Сумма", align: "right", cell: (g) => <b>{fmt(g.sum)}</b> },
     { key: "st", title: "", sub: true, cell: (g) => (g.m ? <Chip tone="plus">есть в Billz</Chip> : <Chip tone="minus">нет в Billz</Chip>) },
   ];

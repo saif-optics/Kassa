@@ -211,7 +211,7 @@ export function BzStock({ reg, head, ctl, file }: { reg: Reg; head: Head; ctl: C
           ) : (
             <section aria-label="Сходится" className="flex flex-col gap-1">
               <h3 className="flex items-center gap-2 pt-1 text-[14px] font-bold">{D.cmp ? <CircleCheck className="size-4 text-plus" /> : null}{okHead}
-                <button type="button" aria-expanded onClick={() => setOk(false)} className="ml-auto inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-semibold text-primary outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary/40">Свернуть<ChevronUp className="size-4" /></button></h3>
+                <button type="button" aria-expanded onClick={() => setOk(false)} className="ml-auto inline-flex h-8 items-center gap-1 rounded-full px-2.5 max-sm:h-11 text-[13px] font-semibold text-primary outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary/40">Свернуть<ChevronUp className="size-4" /></button></h3>
               {table(ok)}
             </section>))}
           {!items.length && <p className="py-6 text-center text-[13.5px] text-muted-foreground">Нет позиций под фильтр</p>}
@@ -225,7 +225,7 @@ export function BzStock({ reg, head, ctl, file }: { reg: Reg; head: Head; ctl: C
                 const on = pt === o.p;
                 return (
                   <button key={o.p} type="button" aria-pressed={on} onClick={() => setPt(on ? "all" : o.p)}
-                    className={cn("grid min-h-8 grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] items-center gap-x-2.5 rounded-xl border-t border-foreground/8 bg-transparent px-1.5 text-left text-[13.5px] outline-none transition-colors first:border-t-0 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-primary/40", on && "bg-primary/10")}>
+                    className={cn("grid min-h-8 max-sm:min-h-11 grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] items-center gap-x-2.5 rounded-xl border-t border-foreground/8 bg-transparent px-1.5 text-left text-[13.5px] outline-none transition-colors first:border-t-0 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-primary/40", on && "bg-primary/10")}>
                     <span className="flex min-w-0 items-center gap-1.5"><i className="size-2 shrink-0 rounded-full" style={{ background: pointColor(PLACES, o.p) }} /><b className="truncate">{o.p}</b></span>
                     <span className="num text-right text-[12.5px] text-muted-foreground">{fmt(o.pos)} поз.</span>
                     <b className="num min-w-10 text-right">{fmt(o.q)}</b>

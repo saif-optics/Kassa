@@ -118,7 +118,7 @@ function MiniCal({ P }: { P: CalP }) {
           return (
             <button key={d} type="button" aria-pressed={isSel} aria-label={`${+d.slice(8, 10)}: ${items.length ? dayNote(items) : "пусто"}`} onClick={() => P.setSel(d)}
               onDoubleClick={() => P.w.me.isAdmin && P.onAdd(d)}
-              className={cn("flex flex-col items-center gap-[3px] rounded-[10px] py-1 text-[13.5px] font-bold outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+              className={cn("flex flex-col items-center gap-[3px] rounded-[10px] py-1 max-sm:min-h-11 text-[13.5px] font-bold outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                 isSel ? "bg-primary text-primary-foreground" : isToday ? "ring-2 ring-primary" : dow(d) === 6 ? "text-minus" : "")}>
               <span className="num">{+d.slice(8, 10)}</span>
               <span className="flex h-[5px] gap-0.5">{tones.map((t) => <i key={t} className="size-[5px] rounded-full" style={{ background: isSel ? "currentColor" : TONE_COL[t] }} />)}</span>

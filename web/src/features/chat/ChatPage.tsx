@@ -3,6 +3,7 @@
 // Обновление — опрос раз в 10 с (useChat.ts), без Realtime. Все вызовы базы — в api.ts, расчёты и тексты — в logic.ts.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AnimatePresence, motion } from "motion/react";
 import { ArrowDown, ArrowLeft, ChevronRight, Lock, MessageCircle, MessageSquarePlus, Pin, Search, ShieldOff, Trash2, WifiOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHead } from "@/components/PageHead";
 import { useAccess } from "@/lib/access";
 import { go, hashOf, useHashParams } from "@/lib/go";
-import { useReducedMotion } from "@/lib/motion";
+import { DUR, EASE, collapse, pop, useReducedMotion } from "@/lib/motion";
 import type { Data } from "@/lib/types";
 import { useIsPhone, useNarrowMain } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
@@ -36,7 +37,7 @@ function Empty({ icon: I, title, text }: { icon: typeof MessageCircle; title: st
 const subOf = (t: Thread, admin: boolean) => t.kind === "all" ? "Все сотрудники сети" : t.kind === "point" ? `Беседа точки «${t.point || ""}»` : admin ? "Личная беседа" : "Личная беседа с владельцем";
 
 export function ChatPage({ d }: { d: Data }) {
-  const a = useAccess(), phone = useIsPhone(), narrow = useNarrowMain(), single = phone || narrow, reduce = useReducedMotion();
+  const a = useAccess(), phone = useIsPhone(), narrow = useNarrowMain(), single = phone || narrow, reduce = !!useReducedMotion();
   const hp = useHashParams(), selKey = hp.get("t"), nav = useRef({ push: false });
   const color = useCallback((p: string | null) => (p ? pointColor(p, d.points) : "var(--chart-5)"), [d.points]);
 
@@ -98,6 +99,23 @@ export function ChatPage({ d }: { d: Data }) {
   const [newFrom, setNewFrom] = useState<number | null>(null), captured = useRef("");
   const feed = useMemo(() => buildFeed(q.trim() ? shown : [...shown, ...mine], q.trim() ? null : newFrom), [shown, mine, newFrom, q]);
   const last = data.msgs.at(-1)?.id ?? 0;
+  // анимация появления — только у сообщений, пришедших после открытия беседы (первая страница и старые — без каскада)
+  const base = useRef<{ tk: string; max: number } | null>(null), animated = useRef(new Set<string>());
+  // «К последним»/переход к цитате подгружают целую страницу: пока лента отделена или грузится — точка отсчёта сбрасывается и пересчитывается по свежей странице (без каскада)
+  if (data.detached || data.loading) base.current = null;
+  if (!data.detached && !data.loading && data.msgs.length && base.current?.tk !== tk) { base.current = { tk, max: data.msgs.at(-1)!.id }; animated.current = new Set(); }
+  // ключ pending→настоящий id перемонтирует строку уже с enter=false (client_id в animated) — так задумано, второй анимации нет
+  const isFresh = (m: Msg) => {
+    if (!base.current || base.current.tk !== tk) return false;
+    if (m.id !== -1 && m.id <= base.current.max) return false;
+    if (m.client_id) { if (m.id === -1) animated.current.add(m.client_id); else if (animated.current.has(m.client_id)) return false; }
+    return !reduce;
+  };
+  const days = useMemo(() => {
+    const g: { key: string; title: string; items: Exclude<(typeof feed)[number], { type: "day" }>[] }[] = [];
+    for (const it of feed) { if (it.type === "day") g.push({ key: it.key, title: it.title, items: [] }); else { if (!g.length) g.push({ key: "d0", title: "", items: [] }); g[g.length - 1].items.push(it); } }
+    return g;
+  }, [feed]);
 
   // «Новые»: перед первым непрочитанным, считаем один раз при открытии беседы
   useEffect(() => {
@@ -120,7 +138,7 @@ export function ChatPage({ d }: { d: Data }) {
     if (opened.current !== tk) {
       opened.current = tk; seen.current = last;
       const nd = el.querySelector<HTMLElement>("[data-newdiv]");
-      if (nd) el.scrollTop = Math.max(0, nd.offsetTop - 56); else toBottom();
+      if (nd) el.scrollTop = Math.max(0, nd.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 56); else toBottom();
       stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR; setAtBottom(stick.current); return;
     }
     const lastOut = mine.at(-1);
@@ -230,6 +248,11 @@ export function ChatPage({ d }: { d: Data }) {
   // ---------- вид ----------
   const vv = useVisualViewport(phone && !!active && !!selKey);
   const full = phone && !!active && !!selKey;
+  // клавиатура сменила высоту: контейнер плавно подстраивается (CSS), лента остаётся внизу
+  useEffect(() => {
+    if (!full || !stick.current) return;
+    toBottom(); const t = window.setTimeout(() => { if (stick.current) toBottom(); }, DUR.fast * 1000 + 40); return () => clearTimeout(t);
+  }, [vv.h, vv.top, full]); // eslint-disable-line react-hooks/exhaustive-deps
   const actions = <>
     {admin && (phone ? <Button size="icon-lg" className="size-10 rounded-full" aria-label="Новая личная беседа" onClick={() => setDmSheet(true)}><MessageSquarePlus /></Button>
       : <Button size="lg" className="h-10 rounded-full px-4" onClick={() => setDmSheet(true)}><MessageSquarePlus />Личная беседа</Button>)}
@@ -273,21 +296,24 @@ export function ChatPage({ d }: { d: Data }) {
             <>
               <div ref={top} aria-hidden="true" className="h-px" />
               {data.hasOlder && <div className="flex justify-center py-1"><Button variant="secondary" size="sm" className="rounded-full" onClick={() => void older()}>Показать более ранние</Button></div>}
-              {data.detached && <div className="flex justify-center py-1"><Button variant="secondary" size="sm" className="rounded-full" onClick={data.backToLatest}><ArrowDown />К последним сообщениям{data.fresh ? ` (+${data.fresh})` : ""}</Button></div>}
+              <AnimatePresence initial={false}>{data.detached && <motion.div key="latest" {...pop(reduce)} className="flex justify-center py-1"><Button variant="secondary" size="sm" className="rounded-full" onClick={data.backToLatest}><ArrowDown />К последним сообщениям{data.fresh ? ` (+${data.fresh})` : ""}</Button></motion.div>}</AnimatePresence>
               {!feed.length && (q.trim() ? <p className="py-10 text-center text-[13.5px] text-muted-foreground">Ничего не найдено{data.hasOlder ? " в загруженных сообщениях" : ""}</p>
                 : <Empty icon={MessageCircle} title="Сообщений пока нет" text={canWrite ? "Напишите первым" : undefined} />)}
-              {feed.map((it) => it.type === "day" ? <div key={it.key} className="sticky top-1 z-[1] my-2 flex justify-center"><span className="rounded-full border border-border bg-popover px-3 py-0.5 text-[12px] font-semibold text-muted-foreground shadow-sm">{it.title}</span></div>
-                : it.type === "new" ? <div key={it.key} data-newdiv="" className="my-2 flex items-center gap-3 text-[12px] font-semibold text-primary"><i className="h-px flex-1 bg-primary/40" />Новые сообщения<i className="h-px flex-1 bg-primary/40" /></div>
-                : <MessageRow key={it.key} m={it.m} first={it.first} last={it.last} c={ctx} />)}
+              {days.map((g) => (
+                <section key={g.key} className="relative">
+                  {g.title && <div className="sticky top-1 z-[1] my-2 flex justify-center"><span className="rounded-full border border-border bg-popover px-3 py-0.5 text-[12px] font-semibold text-muted-foreground shadow-sm">{g.title}</span></div>}
+                  {g.items.map((it) => it.type === "new" ? <div key={it.key} data-newdiv="" className="my-2 flex items-center gap-3 text-[12px] font-semibold text-primary"><i className="h-px flex-1 bg-primary/40" />Новые сообщения<i className="h-px flex-1 bg-primary/40" /></div>
+                    : <MessageRow key={it.key} m={it.m} first={it.first} last={it.last} c={ctx} enter={isFresh(it.m)} />)}
+                </section>))}
             </>)}
         </div>
-        {!atBottom && !data.loading && (
-          <button type="button" onClick={() => { toBottom(true); setUnseen(0); }} aria-label={unseen ? `Новые сообщения: ${unseen}. К последним` : "К последним сообщениям"}
+        <AnimatePresence initial={false}>{!atBottom && !data.loading && (
+          <motion.button key="down" {...pop(reduce)} type="button" onClick={() => { toBottom(true); setUnseen(0); }} aria-label={unseen ? `Новые сообщения: ${unseen}. К последним` : "К последним сообщениям"}
             className="glass absolute right-3 bottom-3 grid h-11 min-w-11 place-items-center rounded-full px-3 text-[13px] font-bold shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
             {unseen ? <span className="flex items-center gap-1.5"><ArrowDown className="size-4" />Новые {unseen}</span> : <ArrowDown className="size-5" />}
-          </button>)}
+          </motion.button>)}</AnimatePresence>
       </div>
-      {data.bad && <p role="status" className="flex items-center gap-2 border-t border-border bg-warn-soft px-3.5 py-1.5 text-[12.5px] text-warn"><WifiOff className="size-4 shrink-0" />Нет связи. Пробуем снова…</p>}
+      <AnimatePresence initial={false}>{data.bad && <motion.div key="bad" {...collapse(reduce)} className="overflow-hidden"><p role="status" className="flex items-center gap-2 border-t border-border bg-warn-soft px-3.5 py-1.5 text-[12.5px] text-warn"><WifiOff className="size-4 shrink-0" />Нет связи. Пробуем снова…</p></motion.div>}</AnimatePresence>
       {canWrite ? (
         <Composer tkey={tk} reply={reply} edit={edit} canPhoto focusTick={focusTick}
           onCancelReply={() => setReply(null)} onCancelEdit={() => setEdit(null)} onSend={onSend} onEdit={onEdit} />
@@ -300,10 +326,12 @@ export function ChatPage({ d }: { d: Data }) {
     <div className="flex flex-col gap-3.5">
       {!full && <PageHead compact title="Чат" sub={admin ? "общая беседа, точки и личные сообщения" : "общая беседа, ваша точка и личные сообщения"} actions={actions} />}
       {single ? (
-        full ? (
-          <div role="region" aria-label="Беседа" className="fixed inset-x-0 z-40 flex flex-col bg-background" style={{ top: vv.top, height: vv.h }}>{body}</div>
-        ) : active && selKey ? <div className={cn(card, "h-[calc(100dvh/var(--ui-z)-13rem)] min-h-[420px]")}>{body}</div>
-          : <div className={card}>{data.denied ? body : listPane}</div>
+        <>
+          {active && selKey && !full ? <div className={cn(card, "h-[calc(100dvh/var(--ui-z)-13rem)] min-h-[420px]")}>{body}</div>
+            : <div className={card}>{data.denied ? body : listPane}</div>}
+          <AnimatePresence initial={false}>{full && <motion.div key="conv" role="region" aria-label="Беседа" className="fixed inset-x-0 z-40 flex flex-col bg-background transition-[top,height] duration-(--dur-fast) ease-out" style={{ top: vv.top, height: vv.h }}
+            initial={reduce ? false : { opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={reduce ? { opacity: 0 } : { opacity: 0, x: 24 }} transition={{ duration: reduce ? 0 : DUR.base, ease: EASE.out }}>{body}</motion.div>}</AnimatePresence>
+        </>
       ) : (
         <div className="grid h-[calc(100dvh/var(--ui-z)-14rem)] min-h-[440px] grid-cols-[minmax(260px,340px)_minmax(0,1fr)] gap-3.5">
           <div className={cn(card, "overflow-y-auto")}>{listPane}</div>

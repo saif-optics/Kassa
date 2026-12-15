@@ -13,7 +13,7 @@ import type { Data, Entry } from "@/lib/types";
 import { useMutations } from "@/lib/useData";
 import { fmtM } from "../plan/logic";
 import { pl } from "../pay/logic";
-import { analysis, cashState, compute, dShort, fmt, kAll, kMonths, lastM, monthName, monthPoints, newId, recFor, recM, reserve, todayTash } from "./logic";
+import { analysis, cashState, compute, dShort, fmt, kAll, kMonths, lastM, manualEntry, monthName, monthPoints, newId, recFor, recM, reserve, todayTash } from "./logic";
 import { joinRu, ptGen } from "@/lib/closed";
 import { CashHero, ReserveTile } from "./Tiles";
 import { Steps } from "./Steps";
@@ -61,7 +61,7 @@ export function KassaPage({ d, focus }: { d: Data; focus?: "expense" | "cash" | 
     const e: Omit<Entry, "id"> = { type: v.type, name: v.name, amount: v.amount, cat: v.type === "inc" ? "" : v.cat, branch: v.branch, date: v.date || "" };
     if (v.type !== "inc") { e.fund = v.fund || ""; e.tag = v.tag || ""; }
     if (editing) { const { id, ...old } = editing; await mu.putEntry(id, { ...old, ...e }); setEditing(null); }
-    else await mu.putEntry(newId(), { ...e, source: "manual", createdAt: Date.now() });
+    else await mu.putEntry(newId(), manualEntry(e));
     if (sheet) { setSheet(false); toast.success(editing ? "Запись обновлена" : (v.type === "inc" ? "Приход" : "Расход") + " добавлен: " + fmt(v.amount) + " сум"); }
     if (v.saveTpl && !d.templates.some((t) => t.name.toLowerCase() === v.name.toLowerCase() && (t.type || "exp") === v.type))
       await mu.putTemplate(newId(), { type: v.type, name: v.name, amount: v.amount, cat: e.cat, branch: e.branch, order: 50, ...(v.type !== "inc" ? { fund: e.fund, tag: e.tag } : {}) });

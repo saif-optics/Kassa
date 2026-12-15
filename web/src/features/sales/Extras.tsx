@@ -49,7 +49,7 @@ export function SettingsBox({ settings, onSave, i = 0 }: { settings: Settings; o
   };
   return (
     <motion.section {...land(i)} className="glass min-w-0 rounded-[24px] p-4 sm:p-[18px]">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 text-left text-[17px] font-semibold tracking-tight"><ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />Настройки точек, категорий и плана</button>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-11 w-full items-center gap-2 text-left text-[17px] font-semibold tracking-tight"><ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />Настройки точек, категорий и плана</button>
       {open && <div className="mt-4 grid gap-3">
         <Field label="Точки (через запятую)"><Input value={pts} onChange={(e) => setPts(e.target.value)} aria-label="Точки" /></Field>
         {Object.keys(settings.closed).length > 0 && <p className="text-[13px] text-muted-foreground">Закрытые точки остаются в списке ради истории: {Object.entries(settings.closed).map(([p, d]) => `${p} — последний день ${dShort(d)}.${d.slice(0, 4)}`).join(", ")}. Новые записи по ним после этой даты не вносятся.</p>}

@@ -9,7 +9,7 @@ import { RowCards, type RowColumn } from "@/components/RowCards";
 import { Segments } from "@/components/Segments";
 import { Chip } from "@/components/Tile";
 import { cn } from "@/lib/utils";
-import { useIsPhone } from "@/lib/useMedia";
+import { useMedia } from "@/lib/useMedia";
 import type { Data } from "@/lib/types";
 import { useAccess } from "@/lib/access";
 import { useMutations } from "@/lib/useData";
@@ -22,7 +22,7 @@ type SC = { d: string; billz: number; kassa: number; ok: boolean };
 type SD = { n: string; s: string; prev: number; sold: number; exp: number; now: number; d: number; k: string };
 
 export function BillzPanel({ d, i = 0 }: { d: Data; i?: number }) {
-  const qc = useQueryClient(), phone = useIsPhone(), { isAdmin } = useAccess(), mu = useMutations();
+  const qc = useQueryClient(), xlCards = useMedia("(max-width: 1439px)"), { isAdmin } = useAccess(), mu = useMutations();
   const [p, setP] = useState("Сергели"), [busy, setBusy] = useState<Record<string, boolean>>({});
   const s = bzOf(d, p), st = bzState(d, p), last = s && (s.ok ? s : s.lastOk), b = !!busy[p];
   const sc: SC[] = last?.salesCheck || [], att = last?.attention || [], sk = last?.stock || null, sl = last?.sales || null;
@@ -68,18 +68,18 @@ export function BillzPanel({ d, i = 0 }: { d: Data; i?: number }) {
       </div>
       <div><Chip tone={stTone} className="max-w-full whitespace-normal py-1 text-[12.5px]">{st.t}</Chip></div>
       {last && (
-        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[1fr_1.4fr]">
+        <div className="grid min-w-0 items-start gap-5 @min-[1100px]/main:grid-cols-[1fr_1.4fr]">
           <div className="min-w-0">
             <b>Продажи</b>
             <p className="text-[13px] text-muted-foreground">{sl && sl.checks ? `добавлено ${sl.checks} ${pl(sl.checks, "чек", "чека", "чеков")}, оплачено ${fmt(sl.sum)} сум` : "новых чеков не было"}{sl?.debts?.length ? ` · долги: ${sl.debts.map((x) => dS(x.d) + " " + fmt(x.debt)).join(", ")}` : ""}</p>
             <div className="mt-2"><RowCards dense columns={scCols} rows={sc.slice(-7).reverse()} rowKey={(x) => x.d} empty="Продаж за неделю нет" /></div>
-            <p className="mt-1.5 text-[12.5px] text-muted-foreground">В «Кассе» учитываются продажи вместе с отмеченными долгами.</p>
+            <p className="mt-1.5 text-[12.5px] text-muted-foreground">Проверка с сервера Billz: здесь обе стороны с долгами (полная сумма чека). Сверка без долгов — в таблице «По дням и точкам» выше.</p>
           </div>
           <div className="min-w-0">
             <b>Склад</b>
             <p className="text-[13px] text-muted-foreground">{sk ? `${fmt(sk.items)} позиций, ${fmt(sk.qty)} шт по Billz` : "—"}{sk?.baseline ? " · первый снимок, сверка начнётся со следующей загрузки" : sk ? ` · расхождений: ${sk.diffCount || 0}` : ""}</p>
             {sk?.diffs?.length ? <>
-              <div className="mt-2"><RowCards dense columns={ord(dfCols, "df", phone)} rows={sk.diffs.slice(0, 30).map((x, j) => ({ ...x, k: String(j) }))} rowKey={(x) => x.k} /></div>
+              <div className="mt-2"><RowCards dense cardsBelow="xl" columns={ord(dfCols, "df", xlCards)} rows={sk.diffs.slice(0, 30).map((x, j) => ({ ...x, k: String(j) }))} rowKey={(x) => x.k} /></div>
               <p className="mt-1.5 text-[12.5px] text-muted-foreground">Плюс — товар пришёл (перемещение, поставка). Минус — ушёл без продажи в Кассе (перемещение, списание, недостача).</p></>
               : sk && !sk.baseline ? <p className="mt-2 text-[13px] text-muted-foreground">Остатки сходятся с продажами ✓</p> : null}
           </div>

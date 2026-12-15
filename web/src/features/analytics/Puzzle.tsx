@@ -134,7 +134,7 @@ export function Scroll({ x, xy, className, children }: { x?: boolean; xy?: boole
   const ref = useRef<HTMLDivElement>(null), sx = useScrollShade(ref), sy = useScrollShadeY(ref);
   return (
     <div className={cn("relative min-h-0 flex-1", className)}>
-      <div ref={ref} className={cn("pz-body h-full min-h-0", x ? "overflow-x-auto overflow-y-hidden" : xy ? "pz-ys overflow-auto" : "pz-ys overflow-y-auto overflow-x-hidden")}>{children}</div>
+      <div ref={ref} data-scroll-ok={x || undefined} className={cn("pz-body h-full min-h-0", x ? "overflow-x-auto overflow-y-hidden" : xy ? "pz-ys overflow-auto" : "pz-ys overflow-y-auto overflow-x-hidden")}>{children}</div>
       <EdgeShades l={(x || xy) && sx.l} r={(x || xy) && sx.r} t={!x && sy.t} b={!x && sy.b} />
     </div>
   );

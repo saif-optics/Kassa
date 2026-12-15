@@ -61,7 +61,7 @@ export function useHint(text: string) {
 
 /** переключатель «только расхождения» */
 export const OnlySwitch = ({ on, set }: { on: boolean; set: (v: boolean) => void }) => (
-  <label className="flex shrink-0 items-center gap-2 text-[13px] text-muted-foreground"><Switch checked={on} onCheckedChange={set} aria-label="Только расхождения" /><span className="max-[420px]:hidden">только расхождения</span></label>
+  <label className="flex shrink-0 items-center gap-2 text-[13px] text-muted-foreground max-sm:min-h-11"><Switch checked={on} onCheckedChange={set} aria-label="Только расхождения" /><span className="max-[420px]:hidden">только расхождения</span></label>
 );
 
 /** «8,9 млн» от миллиона, иначе целое */

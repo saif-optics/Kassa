@@ -103,6 +103,13 @@ CHECK = r"""(opts) => {
    }
    found.forEach((f) => out.push(f));
  });
+ // inner-scroll: прокрутка вбок внутри раздела (таблица или блок шире своего места); намеренная — с атрибутом data-scroll-ok
+ { const seen = []; document.querySelectorAll('[data-main] *').forEach((e) => {
+   if (seen.length >= 3 || !vis(e) || e.closest('[data-scroll-ok]') || e.closest('[aria-hidden=true]') || e.closest('.sp-root')) return;
+   if (!/auto|scroll/.test(getComputedStyle(e).overflowX) || e.scrollWidth <= e.clientWidth + 2) return;
+   if (e.scrollHeight > e.clientHeight && e.scrollWidth <= e.clientWidth + 20) return;  // вертикальный скроллбар, а не содержимое шире места
+   seen.push((e.tagName + '.' + (e.className + '').slice(0, 30)).replace(/\s+/g, '.') + ' sw' + e.scrollWidth + '>' + e.clientWidth + ' «' + txt(e).slice(0, 24) + '»');
+ }); seen.forEach((x) => out.push(['inner-scroll', x])); }
  const body = document.body.innerText, m =body.match(/\bNaN\b|undefined|\bnull\b|\[object Object\]|Invalid Date/);
  if (m) { const i = body.indexOf(m[0]); out.push(['badtext', m[0] + ' …' + body.slice(Math.max(0, i - 25), i + 25).replace(/\s+/g, ' ')]); }
  const main = document.querySelector('[data-main]') || document.body;
@@ -111,8 +118,9 @@ CHECK = r"""(opts) => {
  if (opts && opts.tap) {
    const small = [], tiny = new Set();
    document.querySelectorAll('button, a[href], [role=tab], [role=switch], [role=checkbox], input, select, [role=link]').forEach((e) => {
-     if (!vis(e) || e.closest('.sp-root') || e.className.toString().includes('sr-only')) return;
-     const r = e.getBoundingClientRect(); if (r.height < 39.5 || r.width < 39.5) small.push((e.getAttribute('aria-label') || txt(e) || e.tagName) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+     if (!vis(e) || e.closest('.sp-root') || (e.tagName === 'SELECT' && e.getAttribute('aria-hidden') === 'true') || e.className.toString().includes('sr-only')) return;  // скрытый native-select Radix не нажимается; остальное под aria-hidden (диалог) проверяем
+     const r = (e.closest('label') || e).getBoundingClientRect(); if (r.height < 39.5 || r.width < 39.5) small.push(  // переключатель внутри label — нажимается весь label
+       (e.getAttribute('aria-label') || txt(e) || e.tagName) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
    });
    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
    for (let n; (n = w.nextNode());) { const p = n.parentElement; if (!p || !n.nodeValue.trim() || !vis(p) || p.closest('.sp-root') || /SCRIPT|STYLE/.test(p.tagName)) continue; const f = parseFloat(getComputedStyle(p).fontSize); if (f < 10.5) tiny.add(n.nodeValue.trim().slice(0, 20) + ' ' + f); }
@@ -366,7 +374,9 @@ def anim_job(_):
         for sec in SECTIONS:
             pr, pn = pg["reduce"][1], pg["no-preference"][1]
             cur[0] = f"anim reduce {sec}"; pr.evaluate(f"location.hash='{sec}'"); pn.evaluate(f"location.hash='{sec}'")
-            pr.wait_for_timeout(120)
+            try: pr.wait_for_function("() => !document.querySelector('[data-main] [data-slot=skeleton], [data-main] .animate-pulse') && document.querySelector('[data-main]').innerText.length > 100", timeout=6000)  # ленивый раздел догружен: иначе снимок ловит сам монтаж
+            except Exception: pass
+            pr.wait_for_timeout(300)
             SNAP = "() => [...document.querySelectorAll('[data-main] *')].map(e => { const s = getComputedStyle(e); return s.transform + '|' + s.opacity; })"
             s1 = pr.evaluate(SNAP); pr.wait_for_timeout(500); s2 = pr.evaluate(SNAP)  # двигается = значения меняются со временем (статичные повороты и сдвиги не в счёт)
             mv = sum(1 for x, y in zip(s1, s2) if x != y); op = 0

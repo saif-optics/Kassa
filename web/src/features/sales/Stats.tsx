@@ -112,7 +112,7 @@ export function PeriodTable({ c, F, list, resetKey, i = 0 }: { c: Ctx; F: Filter
         <Field label="С"><Input type="date" aria-label="Таблица: с" value={S.from} min={S.range.from} max={S.range.to} onChange={(e) => setStF((x) => ({ ...x, from: e.target.value, to: S.to }))} className="num w-full sm:w-[9.5rem]" /></Field>
         <Field label="По"><Input type="date" aria-label="Таблица: по" value={S.to} min={S.range.from} max={S.range.to} onChange={(e) => setStF((x) => ({ ...x, to: e.target.value, from: S.from }))} className="num w-full sm:w-[9.5rem]" /></Field>
         <Field label="Дни недели" className="max-sm:col-span-2"><div role="group" aria-label="Дни недели" className="inline-flex flex-wrap gap-0.5 rounded-xl bg-muted p-[3px]">
-          {WD.map((d, k) => <button key={d} type="button" data-wd={k} aria-pressed={!wd.has(k)} onClick={() => toggleWd(k)} className={cn("rounded-[9px] px-2 py-1 text-[12.5px] font-medium max-sm:h-9", !wd.has(k) ? "bg-popover text-foreground shadow-sm" : "text-muted-foreground line-through")}>{d}</button>)}</div></Field>
+          {WD.map((d, k) => <button key={d} type="button" data-wd={k} aria-pressed={!wd.has(k)} onClick={() => toggleWd(k)} className={cn("rounded-[9px] px-2 py-1 text-[12.5px] font-medium max-sm:h-11 max-sm:min-w-11", !wd.has(k) ? "bg-popover text-foreground shadow-sm" : "text-muted-foreground line-through")}>{d}</button>)}</div></Field>
         <Button type="button" variant="secondary" onClick={() => setStF(NOFILT)} className="max-sm:col-span-2 max-sm:h-11">Сбросить</Button>
       </div>
       {!n ? <p className="rounded-2xl px-4 py-8 text-center text-[13.5px] text-muted-foreground">Нет продаж в выбранные дни</p>

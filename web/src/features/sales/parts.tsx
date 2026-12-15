@@ -52,12 +52,12 @@ export function Pager({ pg, className }: { pg: Pg; className?: string }) {
     <div className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-3 text-[13px]", className)}>
       <div className="flex flex-wrap items-center gap-2 text-muted-foreground"><span>Показывать</span>
         <div role="group" aria-label="Строк на странице" className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5">
-          {SIZES.map((n) => <button key={n} type="button" aria-pressed={pg.size === n} onClick={() => pg.setSize(n)} className={cn("num rounded-md px-2 py-0.5 text-[12.5px] font-medium", pg.size === n ? "bg-popover text-foreground shadow-sm" : "hover:text-foreground")}>{n}</button>)}
+          {SIZES.map((n) => <button key={n} type="button" aria-pressed={pg.size === n} onClick={() => pg.setSize(n)} className={cn("num rounded-md px-2 py-0.5 text-[12.5px] font-medium max-sm:min-h-11 max-sm:min-w-11", pg.size === n ? "bg-popover text-foreground shadow-sm" : "hover:text-foreground")}>{n}</button>)}
         </div></div>
       <div className="flex items-center gap-2"><span className="num text-muted-foreground">{pg.from}–{pg.to} из {pg.total}</span>
-        <Button type="button" variant="secondary" size="icon-sm" aria-label="Предыдущая страница" disabled={pg.page <= 0} onClick={() => pg.setPage(pg.page - 1)}><ChevronLeft /></Button>
+        <Button type="button" variant="secondary" size="icon-sm" className="max-sm:size-11" aria-label="Предыдущая страница" disabled={pg.page <= 0} onClick={() => pg.setPage(pg.page - 1)}><ChevronLeft /></Button>
         <span className="num min-w-10 text-center text-muted-foreground">{pg.page + 1} / {pg.pages}</span>
-        <Button type="button" variant="secondary" size="icon-sm" aria-label="Следующая страница" disabled={pg.page >= pg.pages - 1} onClick={() => pg.setPage(pg.page + 1)}><ChevronRight /></Button></div>
+        <Button type="button" variant="secondary" size="icon-sm" className="max-sm:size-11" aria-label="Следующая страница" disabled={pg.page >= pg.pages - 1} onClick={() => pg.setPage(pg.page + 1)}><ChevronRight /></Button></div>
     </div>
   );
 }

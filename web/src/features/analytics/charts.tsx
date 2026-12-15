@@ -128,7 +128,7 @@ export function DonutC({ items, center, sub, pay }: { items: { label: string; va
           </PieChart>
         </ResponsiveContainer>
         <div className={cn("pointer-events-none absolute inset-0 grid place-content-center text-center leading-tight transition-opacity", hov && "opacity-0")} style={{ transitionDuration: DUR.fast + "s" }}>
-          <b className={cn("num font-semibold", center.length > 7 ? "text-[13px]" : "text-[16px]")}>{center}</b>{sub && <small className="text-[10px] text-muted-foreground">{sub}</small>}
+          <b className={cn("num font-semibold", center.length > 7 ? "text-[13px]" : "text-[16px]")}>{center}</b>{sub && <small className="text-[11.5px] text-muted-foreground">{sub}</small>}
         </div>
       </div>
       <div className="flex min-w-[200px] flex-1 flex-col gap-1.5 text-[13px]">
@@ -146,7 +146,7 @@ export function HBars({ items, rank, dot, cols, pts }: { items: HBar[]; rank?: b
   return (
     <div className={cols ? "grid gap-x-8 gap-y-3 sm:grid-cols-2 xl:grid-cols-3" : "flex flex-col gap-3"}>
       {items.map((i, k) => (
-        <div key={i.label + k} {...(pts && dest(i.label) ? goProps(dest(i.label)!, `продажи точки ${i.label}`) : {})} className={cn("grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5", pts && dest(i.label) && "-mx-1.5 cursor-pointer rounded-lg px-1.5 py-0.5 outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-primary/40")}>
+        <div key={i.label + k} {...(pts && dest(i.label) ? goProps(dest(i.label)!, `продажи точки ${i.label}`) : {})} className={cn("grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5", pts && dest(i.label) && "-mx-1.5 max-sm:min-h-11 max-sm:content-center cursor-pointer rounded-lg px-1.5 py-0.5 outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-primary/40")}>
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[13.5px]">
             {rank && <span className="num grid size-5 shrink-0 place-items-center self-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground">{k + 1}</span>}
             {dot && i.color && <i className="size-2.5 shrink-0 self-center rounded-full" style={{ background: i.color }} />}

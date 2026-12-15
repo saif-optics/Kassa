@@ -45,7 +45,7 @@ export function Thumb({ path, onOpen, className }: { path: string; onOpen: (path
       className={cn("relative block aspect-[4/3] w-[min(260px,100%)] overflow-hidden rounded-xl bg-muted/70 outline-none focus-visible:ring-2 focus-visible:ring-primary/50", className)}>
       {url ? <img src={url} alt="Фото из чата" loading="lazy" decoding="async" className="size-full object-cover" onError={() => undefined} />
         : bad ? <span className="grid size-full place-items-center text-muted-foreground"><ImageOff className="size-6" /><span className="sr-only">Фото недоступно</span></span>
-        : <span className="block size-full animate-pulse bg-muted" />}
+        : <span className={cn("block size-full bg-muted", seen && "animate-pulse")} />}
     </button>
   );
 }

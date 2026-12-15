@@ -10,7 +10,7 @@ export function DayChips({ days, value, onPick, stat, title, label }: { days: st
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { const b = ref.current?.querySelector<HTMLElement>('[aria-pressed="true"]'), box = ref.current; if (b && box) box.scrollLeft = Math.max(0, b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2); }, [value, days.length]);
   return (
-    <div ref={ref} role="group" aria-label={label} className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1 pt-1 pb-2">
+    <div ref={ref} role="group" aria-label={label} data-scroll-ok className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1 pt-1 pb-2">
       {days.map((x) => (
         <button key={x} type="button" aria-pressed={x === value} title={title(x)} onClick={() => onPick(x)}
           className={cn("relative flex w-12 shrink-0 flex-col items-center rounded-xl border px-1 pt-1.5 pb-2.5 transition", x === value ? "border-primary bg-accent text-accent-foreground" : "border-border bg-card/60 hover:bg-muted")}>

@@ -143,7 +143,7 @@ function Closed({ rows, card, max }: { rows: Task[]; card: (t: Task, i: number) 
   if (!rows.length) return null;
   return (
     <section aria-label="Принято" className="glass flex min-w-0 flex-col gap-2 rounded-3xl p-3">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-xl px-1 py-0.5 text-left text-[15px] font-bold outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 items-center gap-2 rounded-xl px-1 py-0.5 text-left text-[15px] font-bold outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
         <i aria-hidden="true" className="size-2.5 rounded-full" style={{ background: TONE_COL.green }} />Принято<span className="num text-[13px] font-semibold text-muted-foreground">· {rows.length}</span>
         <span className="ml-auto flex items-center gap-1 text-[13px] font-semibold text-primary">{open ? "Свернуть" : "Показать"}<ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} /></span>
       </button>

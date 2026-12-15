@@ -12,7 +12,14 @@
 //  · Семейства категорий («оправы» / «не оправы»): кандидат чужого семейства не списывается и не бывает жёлтым.
 //  · Старое подтверждение-строка действует, пока позиция с таким k есть; отпечаток проверяется только у объектов.
 //  · Списание в три прохода: все зелёные, потом жёлтые (остаток — признак, не фильтр), потом возвраты.
-import { NODET, isContact, isLens, unitPrice, type BItem, type Ctx, type S, type StockPart } from "../analytics/cost";
+// Поправки 16.12.2026 (решения владельца):
+//  · задатки, предоплаты, авансы и долги (по названию продажи) в сверку не входят — товара за ними нет;
+//    у продажи с долгом цена для подбора — полная (price, иначе (sum + debt) / qty), а не оплаченная часть.
+//  · «Заведённые вручную» позиции (settings/stockManual, по точкам) добавляются к позициям снимка только здесь
+//    (не в makeCtx.stockItems — себестоимость не меняется). Остаток такой позиции = «есть сейчас» (qNow на дату asOf)
+//    − продано после заведения. Продажи до заведения (дата раньше asOf или тот же день и createdAt раньше at) подбираются
+//    на позицию как обычно (зелёные), но с неё не списываются: их уже нет на полке, qNow их учитывает.
+import { NODET, isContact, isLens, type BItem, type Ctx, type S, type StockPart } from "../analytics/cost";
 import { normS } from "../analytics/util";
 
 export const RECON_PTS = ["Яшнабад", "Сергели", "C1", "Премиум"];
@@ -22,12 +29,28 @@ export interface PtLine { it: BItem; loaded: number; sold: number; left: number 
 export interface MatchCand { k: string; it: BItem; name: string; code: string; p: number; d: number; q: number; codeHit: boolean; otherCat?: boolean }
 /** s = null только у «neg», если списанных продаж не нашлось (на деле не бывает: берётся последняя списанная).
  *  key — старый matchKey продажи; codeKey — ключ по коду с бирки (у продаж с кодом подтверждение пишется только по нему). */
-export interface PtIssue { key: string; codeKey?: string; s: S | null; it: BItem | null; kind: "approx" | "none" | "neg"; alt: BItem[]; cands: MatchCand[]; took?: boolean; else?: { pt: string; q: number }[]; why: string }
-export interface PtRecon { pt: string; from: string; src: "file" | "billz"; pos: number; loaded: number; sold: number; left: number; nSales: number; green: number; yellow: number; red: number; byCode: number; status: "ok" | "warn" | "err" | "none"; lines: PtLine[]; issues: PtIssue[] }
+export interface PtIssue { key: string; codeKey?: string; s: S | null; it: BItem | null; kind: "approx" | "none" | "neg"; alt: BItem[]; cands: MatchCand[]; took?: boolean; ovStale?: boolean; else?: { pt: string; q: number }[]; why: string }
+/** ручная позиция в сверке: остаток после списаний; old — заведена до нового файла склада (в сверке не участвует) */
+export interface PtManual { x: ManualItem; left: number; old: boolean }
+export interface PtRecon { pt: string; from: string; src: "file" | "billz"; man: number; manuals: PtManual[]; pos: number; loaded: number; sold: number; left: number; nSales: number; green: number; yellow: number; red: number; byCode: number; status: "ok" | "warn" | "err" | "none"; lines: PtLine[]; issues: PtIssue[] }
 /** подтверждение: отпечаток позиции (номер k + артикул, модель, цена); старые записи — строка k */
 export interface OvPick { k: string; s?: string; m?: string; p?: number }
 /** ключ продажи → позиция; null = «нет на складе» (подтверждено) */
 export type Overrides = Record<string, string | null | OvPick>;
+
+/** позиция, заведённая владельцем вручную (settings/stockManual → { [точка]: ManualItem[] }); k — «man-<id>» */
+export interface ManualItem { k: string; m: string; n: string; c?: string; p: number; s?: string; qNow: number; asOf: string; by?: string; at: number }
+export type ManualMap = Record<string, ManualItem[]>;
+const NO_MAN: ManualMap = {};
+export const manualOf = (c: Ctx): ManualMap => { const o = (c.d.rows.settings || {}).stockManual; return o && typeof o === "object" && !Array.isArray(o) ? (o as ManualMap) : NO_MAN; };
+const manOk = (x: ManualItem) => !!x && typeof x.k === "string" && x.k.startsWith("man-") && +x.p > 0 && Number.isFinite(+x.qNow) && /^\d{4}-\d{2}-\d{2}$/.test(String(x.asOf || ""));
+/** ручная позиция как позиция склада (по ней же строится отпечаток подтверждения ovPick) */
+export const manualBItem = (x: ManualItem, pt: string): BItem => ({ k: x.k, m: x.m || x.n, n: x.n || x.m, s: x.s || undefined, c: x.c || undefined, pt, q: Math.max(0, Math.round(+x.qNow || 0)), p: +x.p });
+/** задаток, предоплата, аванс, долг — товара за продажей нет, в «Склад → Касса» не входит.
+ *  Ищется с начала слова; «долг» — только сам долг и его падежи («долговечный» не отсекается) */
+export const NOT_GOODS = /(^|[^а-яёa-z0-9])(задат(ок|ка|ку|ком|ке|ки|ков)|предопл[а-яё]*|аванс(а|у|ом|е|ы|ов)?|долг(а|и|у|ом|ов|ам|ами|ах|е)?)(?=$|[^а-яёa-z0-9])/i;
+/** цена продажи для подбора: полная цена; если её нет — (оплачено + долг) / шт */
+export const salePrice = (s: S) => +(s.price || 0) || Math.round(((+s.sum || 0) + Math.max(0, +((s as S & { debt?: number }).debt || 0))) / (+(s.qty || 0) || 1));
 
 export const matchKey = (pt: string, product: string, price: number) => pt + "|" + normS(product) + "|" + Math.round(price || 0);
 export const ptFrom = (meta: StockPart | null, pt: string) => (meta?.soldFromPt?.[pt]) || meta?.soldFrom || meta?.date || "";
@@ -118,21 +141,29 @@ const tier = (x: Cx) => (x.code ? 100 : 0) + x.rank * 10 + (x.eq ? 1 : 0);
 type Plan =
   | { t: "skip" }
   | { t: "green"; its: BItem[]; byCode: boolean; conf?: boolean }
-  | { t: "yellow"; it: BItem | null; take: boolean; why: string; cs: Cx[] }
+  | { t: "yellow"; it: BItem | null; take: boolean; why: string; cs: Cx[]; ovStale?: boolean }
   | { t: "red"; cs: Cx[] };
 
-export function pointRecon(c: Ctx, pt: string, ov: Overrides): PtRecon {
-  const items = c.stockItems.filter((i) => (i.pt || "") === pt && normS(i.c) !== "очковые линзы" && !/^линз|^linza/i.test(i.m || "")), from = ptFrom(c.stockMeta, pt);
+export function pointRecon(c: Ctx, pt: string, ov: Overrides, manual: ManualItem[] = manualOf(c)[pt] || []): PtRecon {
+  // заведённые вручную: отдельные объекты BItem, их данные — в manMeta (дата и время заведения)
+  // заведённая раньше нового файла склада (asOf < from) или при неизвестной дате снимка — в сверке не участвует, только в списке
+  const from = ptFrom(c.stockMeta, pt), manAll = (Array.isArray(manual) ? manual : []).filter(manOk);
+  const manOld = manAll.filter((x) => !from || x.asOf < from);
+  const manMeta = new Map<BItem, ManualItem>();
+  const manItems = manAll.filter((x) => !manOld.includes(x)).map((x) => { const it = manualBItem(x, pt); manMeta.set(it, x); return it; });
+  const items = [...c.stockItems.filter((i) => (i.pt || "") === pt), ...manItems].filter((i) => normS(i.c) !== "очковые линзы" && !/^линз|^linza/i.test(i.m || ""));
   const src: "file" | "billz" = latestParts(c).some((p) => p.file === "Billz" && (p.items || []).some((i) => (i.pt || "") === pt)) ? "billz" : "file";
   const alias = new Map<BItem, string[]>(items.map((i) => [i, aliasOf(i)]));
   const others = c.stockItems.filter((i) => (i.pt || "") !== pt), oAlias = new Map<BItem, string[]>();
-  const sales = c.sales.filter((s) => s.point === pt && s.date >= from && !isLens(s) && !isContact(s) && !SKIP_CATS.includes(s.cat || "") && !!normS(s.product))
+  const sales = c.sales.filter((s) => s.point === pt && s.date >= from && !isLens(s) && !isContact(s) && !SKIP_CATS.includes(s.cat || "") && !!normS(s.product) && !NOT_GOODS.test(s.product || ""))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt || 0) - (b.createdAt || 0)));
   const sold = new Map<BItem, number>(), last = new Map<BItem, S>();
   const byK = new Map<string, BItem>(); items.forEach((i) => { if (i.k != null) byK.set(String(i.k), i); });
   const issues: PtIssue[] = []; let green = 0, yellow = 0, red = 0, byCode = 0;
   const left = (it: BItem) => (+it.q || 0) - (sold.get(it) || 0);
-  const take = (it: BItem, s: S) => { sold.set(it, (sold.get(it) || 0) + (+(s.qty || 0))); if ((+(s.qty || 0)) > 0) last.set(it, s); };
+  /** продажа была до заведения ручной позиции — подбирается на неё, но с остатка не списывается */
+  const pre = (it: BItem, s: S) => { const m = manMeta.get(it); return !!m && (s.date < m.asOf || (s.date === m.asOf && (+(s.createdAt || 0)) < (+m.at || 0))); };
+  const take = (it: BItem, s: S) => { if (pre(it, s)) return; sold.set(it, (sold.get(it) || 0) + (+(s.qty || 0))); if ((+(s.qty || 0)) > 0) last.set(it, s); };
   const has = (k: string | undefined) => !!k && Object.prototype.hasOwnProperty.call(ov, k);
 
   /** подтверждение → позиция; null — устарело (позиции нет, отпечаток не сходится, у строки цена дальше 10 %) */
@@ -149,14 +180,14 @@ export function pointRecon(c: Ctx, pt: string, ov: Overrides): PtRecon {
   const plans: { s: S; ret: boolean; key: string; codeKey?: string; p: number; plan: Plan }[] = [];
   for (const s of sales) {
     const ret = (+(s.qty || 0)) <= 0; // возврат: в зелёные/жёлтые/красные не считается
-    const p = unitPrice(s), key = matchKey(pt, s.product || "", p), sc = codeOf(s.sku), codeKey = codeKeyOf(pt, s.sku, p);
+    const p = salePrice(s), key = matchKey(pt, s.product || "", p), sc = codeOf(s.sku), codeKey = codeKeyOf(pt, s.sku, p);
     const bz = !!(s as S & { billz?: unknown; src?: string }).billz || (s as S & { src?: string }).src === "billz"; // продажа из Billz
     const st = toks(s.product), nums = String(s.product || "").match(/\d{4,}/g) || [];
     const fromSum = !(+(s.price || 0)) && p > 0;
     const sf = famSale(s);
     // кандидаты своего семейства — первыми; чужое семейство только «похожие» у красной строки
     const all = () => { const xs = items.map((it) => cx(s, st, nums, p, it, alias.get(it)!, sf)).filter((x) => x.ad <= FAR).sort(ordC); return [...xs.filter((x) => !x.alien), ...xs.filter((x) => x.alien)]; };
-    const conf = (v: string | OvPick): Plan => { const it = resolve(v, p); return it ? { t: "green", its: [it], byCode: false, conf: true } : { t: "yellow", it: null, take: false, why: "подтверждение устарело: позиция изменилась, выберите заново", cs: all() }; };
+    const conf = (v: string | OvPick): Plan => { const it = resolve(v, p); return it ? { t: "green", its: [it], byCode: false, conf: true } : { t: "yellow", it: null, take: false, ovStale: true, why: "подтверждение устарело: позиция изменилась, выберите заново", cs: all() }; };
     const push = (plan: Plan) => plans.push({ s, ret, key, codeKey, p, plan });
     // 1. подтверждение по коду
     if (sc && has(codeKey)) { const v = ov[codeKey!]; if (v === null) continue; push(conf(v)); continue; }
@@ -207,13 +238,13 @@ export function pointRecon(c: Ctx, pt: string, ov: Overrides): PtRecon {
   const went = new Map<string, BItem>();
   const retKey = (x: { s: S; p: number }) => (codeOf(x.s.sku) ? "#" + codeOf(x.s.sku) : normS(x.s.product)) + "|" + Math.round(x.p || 0);
   const pickMax = (its: BItem[]) => its.reduce((a, b) => (left(b) > left(a) ? b : a));
-  const yl: { x: (typeof plans)[number]; it: BItem | null; why: string; cs: Cx[]; took: boolean }[] = [];
+  const yl: { x: (typeof plans)[number]; it: BItem | null; why: string; cs: Cx[]; took: boolean; ovStale?: boolean }[] = [];
   for (const x of plans) if (!x.ret && x.plan.t === "green") { const it = pickMax(x.plan.its); take(it, x.s); went.set(retKey(x), it); green++; if (x.plan.byCode) byCode++; }
   for (const x of plans) if (!x.ret && x.plan.t === "yellow") {
     const P = x.plan; yellow++;
     let why = P.why, took = false; const it = P.it;
-    if (P.take && it) { const q = +(x.s.qty || 0); if (left(it) < q) why = `остатка не хватает: осталось ${fmtN(Math.max(0, left(it)))} шт` + (P.why ? " · " + P.why : ""); else { take(it, x.s); went.set(retKey(x), it); took = true; } }
-    yl.push({ x, it, why, cs: P.cs, took });
+    if (P.take && it) { const q = +(x.s.qty || 0); if (left(it) < q && !pre(it, x.s)) why = `остатка не хватает: осталось ${fmtN(Math.max(0, left(it)))} шт` + (P.why ? " · " + P.why : ""); else { take(it, x.s); went.set(retKey(x), it); took = true; } }
+    yl.push({ x, it, why, cs: P.cs, took, ovStale: P.ovStale });
   }
   for (const x of plans) if (x.ret) {
     const P = x.plan, w = went.get(retKey(x));
@@ -224,7 +255,7 @@ export function pointRecon(c: Ctx, pt: string, ov: Overrides): PtRecon {
   }
 
   const mk = (cs: Cx[]): MatchCand[] => cs.slice(0, 3).map((y) => ({ k: String(y.it.k ?? ""), it: y.it, name: candName(y.it), code: y.it.s && y.it.s !== y.it.m ? y.it.s : y.it.m || "", p: +(y.it.p || 0), d: y.d, q: left(y.it), codeHit: y.code, ...(y.alien ? { otherCat: true } : {}) }));
-  for (const y of yl) { const cands = mk(y.cs); issues.push({ key: y.x.key, codeKey: y.x.codeKey, s: y.x.s, it: y.it, kind: "approx", alt: cands.map((z) => z.it), cands, took: y.took, why: y.why }); }
+  for (const y of yl) { const cands = mk(y.cs); issues.push({ key: y.x.key, codeKey: y.x.codeKey, s: y.x.s, it: y.it, kind: "approx", alt: cands.map((z) => z.it), cands, took: y.took, why: y.why, ...(y.ovStale ? { ovStale: true } : {}) }); }
   for (const x of plans) if (!x.ret && x.plan.t === "red") {
     // красный: ближе 10 % у точки ничего нет; подсказка — где похожая позиция есть
     red++;
@@ -243,15 +274,36 @@ export function pointRecon(c: Ctx, pt: string, ov: Overrides): PtRecon {
   const rank = (x: PtIssue) => (x.kind === "approx" ? 1 : 0), dt = (x: PtIssue) => x.s?.date || "", ct = (x: PtIssue) => x.s?.createdAt || 0;
   issues.sort((a, b) => rank(a) - rank(b) || (dt(a) < dt(b) ? -1 : dt(a) > dt(b) ? 1 : ct(a) - ct(b)));
   const loaded = lines.reduce((a, l) => a + l.loaded, 0), soldT = lines.reduce((a, l) => a + l.sold, 0), nSales = sales.length;
-  return { pt, from, src, pos: items.length, loaded, sold: soldT, left: loaded - soldT, nSales, green, yellow, red, byCode, status: red > 0 ? "err" : yellow > 0 ? "warn" : nSales > 0 ? "ok" : "none", lines, issues };
+  const manuals: PtManual[] = [...manItems.map((it) => ({ x: manMeta.get(it)!, left: left(it), old: false })), ...manOld.map((x) => ({ x, left: Math.max(0, Math.round(+x.qNow || 0)), old: true }))];
+  return { pt, from, src, man: manItems.length, manuals, pos: items.length, loaded, sold: soldT, left: loaded - soldT, nSales, green, yellow, red, byCode, status: red > 0 ? "err" : yellow > 0 ? "warn" : nSales > 0 ? "ok" : "none", lines, issues };
 }
 
 /** сверка по точкам из RECON_PTS, у которых есть позиции */
 const reconCache = new WeakMap<Ctx, { ov: Overrides; rs: PtRecon[] }>();
 export function allRecon(c: Ctx, ov: Overrides): PtRecon[] {
   const h = reconCache.get(c); if (h && h.ov === ov) return h.rs;
-  const rs = RECON_PTS.filter((pt) => c.stockItems.some((i) => (i.pt || "") === pt)).map((pt) => pointRecon(c, pt, ov));
+  const man = manualOf(c);
+  // только точки со снимком склада: без него нет даты «продано с», и ручные позиции одни в сверку не попадают
+  const rs = RECON_PTS.filter((pt) => c.stockItems.some((i) => (i.pt || "") === pt)).map((pt) => pointRecon(c, pt, ov, man[pt] || []));
   reconCache.set(c, { ov, rs }); return rs;
+}
+
+/** ключ подтверждения строки: у продажи с кодом — только кодовый, иначе — старый (название и цена) */
+export const keyOf = (x: PtIssue) => x.codeKey || x.key;
+/** группа неизвестных продаж: одно название, цена и категория (один ключ подтверждения) */
+export interface NewGroup { key: string; name: string; p: number; cat: string; sku: string; q: number; n: number }
+
+/** строки без позиции (красные и жёлтые без найденной позиции), сгруппированные по ключу подтверждения.
+ *  «Подтверждение устарело» сюда не входит: позиция на складе есть, её надо выбрать заново, а не заводить дубль */
+export function newGroups(r: PtRecon): NewGroup[] {
+  const m = new Map<string, NewGroup>();
+  r.issues.forEach((x) => {
+    if (x.kind === "neg" || x.it !== null || !x.s || x.ovStale) return;
+    const k = keyOf(x); let g = m.get(k);
+    if (!g) m.set(k, (g = { key: k, name: x.s.product || "", p: salePrice(x.s), cat: x.s.cat || "", sku: x.s.sku || "", q: 0, n: 0 }));
+    g.q += +(x.s.qty || 0); g.n++;
+  });
+  return [...m.values()].sort((a, b) => b.q - a.q || a.name.localeCompare(b.name, "ru"));
 }
 
 /** подтверждения владельца из settings/stockMatch */

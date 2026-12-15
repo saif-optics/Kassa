@@ -23,6 +23,9 @@ import { Settings } from "./Settings";
 const SHOW_MONEY = false;
 import { Editor } from "./Editor";
 import { Salary } from "./Salary";
+import { AdvanceSheet } from "./Advance";
+import { advMonthOk } from "./advLogic";
+import { useAccess } from "@/lib/access";
 import { PayCalendar } from "./PayCalendar";
 import { forecast, startBalances } from "./forecast";
 
@@ -34,7 +37,8 @@ export function PayPage({ d }: { d: Data }) {
   const [view, setView] = useState<"all" | "late" | "ok">("all");
   const [open, setOpen] = useState<string | null>(null), [setsOpen, setSetsOpen] = useState(false), [foldKey, setFoldKey] = useState(0);
   const [edit, setEdit] = useState<string | null>(null), [newKind, setNewKind] = useState<PayItem["kind"]>("fixed"), [newDate, setNewDate] = useState("");
-  const [sel, setSel] = useState(""), [sOpen, setSOpen] = useState<string | null>(null);
+  const [sel, setSel] = useState(""), [sOpen, setSOpen] = useState<string | null>(null), [advId, setAdvId] = useState<string | null>(null);
+  const { isAdmin } = useAccess();
   const [tab, setTab] = useState<PayItem["kind"]>(() => (ls.get("tab", "fixed") as PayItem["kind"]));
   // высота ряда пазла от высоты окна: четыре ряда помещаются на экран (192–204 px)
   const bodyRef = useRef<HTMLDivElement>(null), rootRef = useRef<HTMLDivElement>(null), [rh, setRh] = useState<number | null>(null);
@@ -97,6 +101,7 @@ export function PayPage({ d }: { d: Data }) {
   const toEnd = dDiff(T, M + "-" + String(dim(M)));
   const salRows = useMemo(() => rows.filter((r) => r.it.cat === "salary"), [rows]);
   const grouped = view === "all" && salRows.length >= 2, listRows = grouped ? shown.filter((r) => r.it.cat !== "salary") : shown;
+  const advRow = advId ? salRows.find((r) => r.it.id === advId) || null : null;
   const toSalary = (id?: string) => { if (id) setSOpen(id); setTimeout(() => document.getElementById("pay-salary")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); };
   const onOpen = (id: string) => { if (d.items[id]?.cat === "salary" && salRows.length >= 2) { toSalary(id); return; } setView("all"); reveal(id, true); };
   const start = useMemo(() => startBalances(d), [d]);
@@ -164,7 +169,7 @@ export function PayPage({ d }: { d: Data }) {
         <motion.div {...fade} className="mt-3.5">
           <Puzzle flow className="auto-rows-auto!">
             {SHOW_MONEY && <Money d={d} T={T} start={start} />}
-            <Salary d={d} M={M} rows={salRows} T={T} mi={mi} open={sOpen} setOpen={setSOpen} onAdj={onAdj} onEdit={setEdit} onToggle={onToggle} onPlan={onPlan} onPaid={onPaid} onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} />
+            <Salary d={d} M={M} rows={salRows} T={T} mi={mi} open={sOpen} setOpen={setSOpen} onAdvance={isAdmin && advMonthOk(M, T) ? (r) => setAdvId(r.it.id) : undefined} onAdj={onAdj} onEdit={setEdit} onToggle={onToggle} onPlan={onPlan} onPaid={onPaid} onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} />
           </Puzzle>
         </motion.div>
       </RowHCtx.Provider>
@@ -175,6 +180,7 @@ export function PayPage({ d }: { d: Data }) {
           <Settings i={0} d={d} tab={tab} setTab={(k) => { setTab(k); ls.set("tab", k); }} onChange={onChange} onEdit={setEdit} onAdd={addNew} />
         </SheetContent>
       </Sheet>
+      {advRow && <AdvanceSheet key={advRow.it.id + M} d={d} M={M} T={T} r={advRow} onClose={() => setAdvId(null)} />}
       <Editor d={d} M={M} open={edit} newKind={newKind} newDate={newDate} onClose={() => { setEdit(null); setNewDate(""); }}
         onSave={(id, it) => mu.putItem(id, it).then(() => { toast.success("Сохранено"); }).catch((e) => { err(e); throw e; })}
         onDelete={(id) => mu.delItem(id).then(() => { toast.success("Платёж удалён"); }).catch(err)} />

@@ -6,7 +6,7 @@ import { RowCards, type RowColumn } from "@/components/RowCards";
 import { Chip, Tile, TileBody, TileLabel, TileSub, TileValue, type ChipTone } from "@/components/Tile";
 import { Banknote, CalendarX2, CreditCard, ReceiptText } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useIsPhone } from "@/lib/useMedia";
+import { useMedia } from "@/lib/useMedia";
 import type { Data } from "@/lib/types";
 import { fmAnyOn, fmMod, fmReconRows, type FmStatus } from "../report/logic";
 import { saveBook, usePaging } from "../report/ui";
@@ -34,7 +34,7 @@ type FmRow = ReturnType<typeof fmReconRows>[number];
 
 export function FmRecon({ d, F }: { d: Data; F: Filters }) {
   const note = useHint(NOTE);
-  const phone = useIsPhone(), rh = useRowH(), [root, wide] = useWide(), hint = useHint("Касса: нал — «Наличные», безнал — терминал и QR. Перечисления на р/с в сверку не входят. Нажмите строку, чтобы увидеть продажи Кассы за день рядом с цифрами модуля. Точка перед датой — красная, если не пробито; оранжевая, если нет отчёта ФМ или в ФМ больше.");
+  const cards = useMedia("(max-width: 1439px)"), rh = useRowH(), [root, wide] = useWide(), hint = useHint("Касса: нал — «Наличные», безнал — терминал и QR. Перечисления на р/с в сверку не входят. Нажмите строку, чтобы увидеть продажи Кассы за день рядом с цифрами модуля. Точка перед датой — красная, если не пробито; оранжевая, если нет отчёта ФМ или в ФМ больше.");
   const rows = fmReconRows(d, F.f, F.t, F.pt), bad = rows.filter((o) => o.st !== "ok" && o.st !== "off"), list = F.only ? bad : rows;
   const A = { kc: 0, kn: 0, fc: 0, fn: 0 }; rows.forEach((o) => { if (!o.on) return; A.kc += o.k.c; A.kn += o.k.n; if (o.x) { A.fc += o.x.c; A.fn += o.x.n; } });
   const dc = A.fc - A.kc, dn = A.fn - A.kn, pg = usePaging(list.length, "recon-fm", -1, F.f + F.t + F.pt + F.only);
@@ -55,8 +55,8 @@ export function FmRecon({ d, F }: { d: Data; F: Filters }) {
     { key: "xn", title: "Безнал · ФМ", align: "right", cell: (o) => cell(o.x?.n, !o.x) },
     { key: "dn", title: "Разница безнал", align: "right", cell: (o) => dcell(o.dn) },
   ];
-  // на телефоне справа в шапке — общая разница по нал и безнал (если модуль внёс гросс)
-  if (phone) cols.splice(3, 0, { key: "dt", title: "Разница", align: "right", cell: (o) => (o.dc == null || o.dn == null ? dash : dcell(o.dc + o.dn)) });
+  // в карточках (уже 1440 px: девять колонок не помещаются) справа в шапке — общая разница по нал и безнал (если модуль внёс гросс)
+  if (cards) cols.splice(3, 0, { key: "dt", title: "Разница", align: "right", cell: (o) => (o.dc == null || o.dn == null ? dash : dcell(o.dc + o.dn)) });
   return (
     <div ref={root} className="flex flex-col gap-3.5 @min-[640px]/main:gap-4">
       <div className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground"><span>Сверка работает не по всем точкам</span>{note.btn}</div>
@@ -73,7 +73,7 @@ export function FmRecon({ d, F }: { d: Data; F: Filters }) {
           <Card i={nx()} title="По дням и точкам" action={<span className="flex items-center gap-1"><OnlySwitch on={!!F.only} set={F.setOnly} />{hint.btn}</span>}>
             {hint.body}
             <div className={SCROLL}>
-              <RowCards columns={ord(cols, "dt", phone)} rows={wide ? list : list.slice(pg.from, pg.to)} rowKey={(o) => o.d + "|" + o.p} rowClass={(o) => (o.st !== "ok" && o.st !== "off" ? "bg-minus-soft/40" : undefined)} empty={F.only ? "Расхождений нет" : "Продаж за период нет"} expand={(o) => <Det d={d} o={o} />} />
+              <RowCards cardsBelow="xl" columns={ord(cols, "dt", cards)} rows={wide ? list : list.slice(pg.from, pg.to)} rowKey={(o) => o.d + "|" + o.p} rowClass={(o) => (o.st !== "ok" && o.st !== "off" ? "bg-minus-soft/40" : undefined)} empty={F.only ? "Расхождений нет" : "Продаж за период нет"} expand={(o) => <Det d={d} o={o} />} />
             </div>
             {!wide && pg.bar}
             {list.length > 0 && <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-foreground/8 pt-2.5 text-[14px] font-semibold"><span>Итого по включённым модулям</span>

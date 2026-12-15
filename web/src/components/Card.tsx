@@ -16,7 +16,7 @@ export function Card({ title, note, action, i = 0, className, children, to, labe
       <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="shrink-0 text-lg font-bold whitespace-nowrap">{title}</h2>
         {action ? (isLink(action)
-          ? <button type="button" onClick={action.onClick} aria-label={action["aria-label"]} className="shrink-0 rounded text-[13px] font-semibold text-primary hover:underline max-sm:-my-3 max-sm:py-3">{action.label}</button>
+          ? <button type="button" onClick={action.onClick} aria-label={action["aria-label"]} className="shrink-0 rounded text-[13px] font-semibold text-primary hover:underline max-sm:-my-3 max-sm:min-h-11 max-sm:min-w-11 max-sm:py-3 max-sm:text-right">{action.label}</button>
           : <span className="min-w-0 self-center">{action}</span>)
           : note ? <span className="line-clamp-2 min-w-0 text-right text-sm leading-snug text-muted-foreground sm:line-clamp-1">{note}</span> : null}
       </header>

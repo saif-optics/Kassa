@@ -11,9 +11,10 @@ import { useAccess } from "@/lib/access";
 import { useMutations } from "@/lib/useData";
 import { useIsPhone, useMedia } from "@/lib/useMedia";
 import type { Data } from "@/lib/types";
-import { makeCtx, unitPrice, type BItem } from "../analytics/cost";
+import { makeCtx, type BItem } from "../analytics/cost";
 import { FIELD } from "../report/ui";
-import { allRecon, candName, ovOf, ovPick, type MatchCand, type OvPick, type PtIssue, type PtRecon } from "../stock-margin/pointRecon";
+import { allRecon, candName, keyOf, ovOf, ovPick, salePrice, type MatchCand, type OvPick, type PtIssue, type PtRecon } from "../stock-margin/pointRecon";
+import { StockNew } from "./StockNew";
 import { ord } from "./parts";
 import { dS, fmt, pl } from "./logic";
 
@@ -22,16 +23,16 @@ const nm = candName;
 type Row = PtIssue & { i: number };
 /** Δ цены в процентах со знаком: +7 % — позиция дороже продажи */
 const dPct = (d: number) => { const v = Math.round(d * 1000) / 10; return (v > 0 ? "+" : v < 0 ? "−" : "") + String(Math.abs(v)).replace(".", ",") + "\u00a0%"; };
-/** ключ подтверждения строки: у продажи с кодом — только кодовый, иначе — старый (название и цена) */
-const keyOf = (x: PtIssue) => x.codeKey || x.key;
 
 export function StockPanel({ d, i = 0 }: { d: Data; i?: number }) {
-  const phone = useIsPhone(), cards = useMedia("(max-width: 1023px)"), { isAdmin } = useAccess(), mu = useMutations();
+  const phone = useIsPhone(), cards = useMedia("(max-width: 1439px)"), { isAdmin } = useAccess(), mu = useMutations();
   const c = useMemo(() => makeCtx(d), [d]);
   const ov = useMemo(() => ovOf(c), [c]);
   const rcs = useMemo(() => allRecon(c, ov), [c, ov]);
   const [sel, setSel] = useState(""), [busy, setBusy] = useState(false);
   const r: PtRecon | undefined = rcs.find((x) => x.pt === sel) || rcs[0];
+  /** шт ручных позиций, участвующих в сверке (входят в r.loaded) */
+  const mq = r ? r.manuals.filter((m) => !m.old).reduce((a, m) => a + Math.max(0, Math.round(+m.x.qNow || 0)), 0) : 0;
   /** все ключи строки — одной записью (две записи подряд теряли бы первую) */
   const save = async (x: PtIssue, v: OvPick | null) => {
     setBusy(true);
@@ -70,12 +71,13 @@ export function StockPanel({ d, i = 0 }: { d: Data; i?: number }) {
   const where = (x: Row) => x.else ? <span className="text-[13px] text-muted-foreground">{"нет у точки, есть: " + x.else.map((e) => `${e.pt} ${fmt(e.q)} шт`).join(", ")}</span> : null;
   const cols: RowColumn<Row>[] = [
     { key: "d", title: "День", main: true, cell: (x) => (x.s ? dS(x.s.date) : "—") },
-    { key: "pr", title: "Товар", sub: true, cell: (x) => x.s ? <>{x.s.product}<small className="block text-[12px] text-muted-foreground">{fmt(unitPrice(x.s))}{x.s.cat ? " · " + x.s.cat : ""}{x.s.sku ? " · код " + x.s.sku : ""}</small></> : x.it ? nm(x.it) : "—" },
+    { key: "pr", title: "Товар", sub: true, cell: (x) => x.s ? <>{x.s.product}<small className="block text-[12px] text-muted-foreground">{fmt(salePrice(x.s))}{x.s.cat ? " · " + x.s.cat : ""}{x.s.sku ? " · код " + x.s.sku : ""}</small></> : x.it ? nm(x.it) : "—" },
     { key: "q", title: "Шт", align: "right", cell: (x) => (x.s ? fmt(+(x.s.qty || 0)) : "—") },
-    ...(cards ? [] : [{ key: "it", title: "Кандидаты", cell: (x: Row) => x.cands.length ? <div className="flex flex-col gap-1.5"><Cands x={x} />{where(x)}</div> : x.it ? nm(x.it) : where(x) || "—" } as RowColumn<Row>]),
-    { key: "st", title: "Статус", cell: (x) => <Chip tone={x.kind === "approx" ? "warn" : "minus"} className="h-auto max-w-full whitespace-normal py-1 text-[13px] leading-tight">{x.why}</Chip> },
-    ...(isAdmin ? [{ key: "ac", title: "Действие", cell: (x: Row) => x.kind === "neg" ? "—" : (
-      <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full">
+    ...(cards ? [] : [{ key: "it", title: "Кандидаты", cell: (x: Row) => <div className="min-w-0 whitespace-normal">{x.cands.length ? <div className="flex flex-col gap-1.5"><Cands x={x} />{where(x)}</div> : x.it ? nm(x.it) : where(x) || "—"}</div> } as RowColumn<Row>]),
+    // в карточках (уже 1440 px) статус — в шапке карточки, чтобы был виден без раскрытия
+    { key: "st", title: "Статус", sub: cards, width: cards ? undefined : "11rem", cell: (x) => <Chip tone={x.kind === "approx" ? "warn" : "minus"} className={cn("h-auto max-w-full whitespace-normal py-1 text-[13px] leading-tight", !cards && "min-w-[11rem]")}>{x.why}</Chip> },
+    ...(isAdmin ? [{ key: "ac", title: "Действие", width: cards ? undefined : "16rem", cell: (x: Row) => x.kind === "neg" ? "—" : (
+      <div className={cn("flex flex-wrap items-center gap-1.5 max-sm:w-full", !cards && "min-w-[16rem]")}>
         <Button size="sm" variant="secondary" disabled={busy} className="max-sm:h-9 max-sm:flex-1" onClick={() => save(x, null)}>Нет на складе</Button>
         {pick(x)}
       </div>) } as RowColumn<Row>] : []),
@@ -90,10 +92,11 @@ export function StockPanel({ d, i = 0 }: { d: Data; i?: number }) {
     <Card i={i} title="Склад → Касса" note="продажи Кассы против склада точки">
       <p className="text-[13px] text-muted-foreground">Каждая продажа точки списывается с позиции склада этой же точки: сначала по коду с бирки, затем по самой близкой цене и названию. Зелёный — сошлось, жёлтый — ближайшая цена в пределах 10 % или несколько равноценных позиций: подтвердите или укажите другую; красный — ближе 10 % по цене ничего нет, продажа не списана. Подтверждение запоминается для того же кода и цены, а у продаж без кода — для того же названия и цены.</p>
       {!r ? <p className="text-[13px] text-muted-foreground">Склад точек ещё не загружен.</p> : <>
-        <div className="min-w-0 max-w-full overflow-x-auto"><Segments aria-label="Точка" items={rcs.map((x) => ({ key: x.pt, label: <span className="flex items-center"><i className={cn("mr-2 inline-block size-2 rounded-full", DOT[x.status])} />{x.pt}</span> }))} value={r.pt} onChange={setSel} /></div>
-        <p className="text-[13px] text-muted-foreground">{fmt(r.pos)} {pl(r.pos, "позиция", "позиции", "позиций")}, {r.src === "billz" ? `по снимку Billz от ${dS(r.from)}; продажи Кассы после снимка` : `было ${fmt(r.loaded)} шт по файлу от ${dS(r.from)}`} · {r.src === "billz" ? `было ${fmt(r.loaded)} шт без линз, ` : ""}продано с {dS(r.from)}: {fmt(r.sold)} шт · должно остаться <b className="text-foreground">{fmt(r.left)}</b>{r.byCode ? ` · по коду списано: ${fmt(r.byCode)}` : ""}</p>
+        <div data-scroll-ok="" className="min-w-0 max-w-full overflow-x-auto"><Segments aria-label="Точка" items={rcs.map((x) => ({ key: x.pt, label: <span className="flex items-center"><i className={cn("mr-2 inline-block size-2 rounded-full", DOT[x.status])} />{x.pt}</span> }))} value={r.pt} onChange={setSel} /></div>
+        <p className="text-[13px] text-muted-foreground">{fmt(r.pos)} {pl(r.pos, "позиция", "позиции", "позиций")}, {r.src === "billz" ? `по снимку Billz от ${dS(r.from)}; продажи Кассы после снимка` : `было ${fmt(r.loaded - mq)} шт по файлу от ${dS(r.from)}${mq || r.man ? ` + заведено вручную ${fmt(mq)}` : ""}`} · {r.src === "billz" ? `было ${fmt(r.loaded - mq)} шт без линз${mq || r.man ? ` + заведено вручную ${fmt(mq)}` : ""}, ` : ""}продано с {dS(r.from)}: {fmt(r.sold)} шт · должно остаться <b className="text-foreground">{fmt(r.left)}</b>{r.byCode ? ` · по коду списано: ${fmt(r.byCode)}` : ""}</p>
         <div>{stChip(r)}</div>
-        <RowCards dense columns={ord(cols, "st", phone)} rows={r.issues.map((x, j) => ({ ...x, i: j }))} rowKey={(x) => x.key + "|" + x.i} expand={expand ? (x) => expand(x) : undefined} empty={r.nSales ? "Все продажи нашли свои позиции ✓" : "Продаж не было"} />
+        <RowCards dense cardsBelow="xl" columns={ord(cols, "st", phone)} rows={r.issues.map((x, j) => ({ ...x, i: j }))} rowKey={(x) => x.key + "|" + x.i} expand={expand ? (x) => expand(x) : undefined} empty={r.nSales ? "Все продажи нашли свои позиции ✓" : "Продаж не было"} />
+        <StockNew r={r} d={d} cats={c.cats} />
       </>}
     </Card>
   );

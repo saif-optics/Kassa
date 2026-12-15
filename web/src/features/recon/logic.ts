@@ -44,15 +44,21 @@ export function periodOf(p: string, f: string, t: string): [string, string] {
 
 // ---------- сверка по дням и точкам ----------
 export const kassaRows = (d: Data, f: string, t: string) => kSales(d).filter((s) => s.date >= f && s.date <= t && POINTS.includes(s.point) && s.cat !== "Погашения долгов");
-export const kSum = (s: KSale) => (+s.sum || 0) + (+(s.debt || 0));
+// Решение владельца 16.12.2026: долги в сверке не учитываются — с обеих сторон только оплаченное.
+/** сумма записи Кассы для сверки: только оплаченное (`sum`), долговая часть (`debt`) не входит */
+export const kSum = (s: KSale) => +s.sum || 0;
 export const bzQty = (c: BzCheck) => { const sign = isRet(c.type) ? -1 : 1; return (c.items || []).reduce((a, i) => { if (i.ret && !isRet(c.type)) return a; const q = (+(i.q || 0)) || (+(i.rq || 0)); return a + (isLens(i.c) ? q / 2 : q); }, 0) * sign; };
-export const bzSum = (c: BzCheck) => (isRet(c.type) ? -1 : 1) * Math.abs(+(c.total || 0));
+/** долг чека Billz (неоплаченная часть), не больше суммы чека */
+export const bzDebt = (c: BzCheck) => Math.min(Math.max(0, +(c.debt || 0)), Math.abs(+(c.total || 0)));
+/** сумма чека Billz для сверки: только оплаченное (total − debt); у возврата — со знаком минус */
+export const bzSum = (c: BzCheck) => (isRet(c.type) ? -1 : 1) * Math.abs((+(c.total || 0)) - bzDebt(c));
 
-export interface DayRow { d: string; p: string; bn: number; bq: number; bs: number; kn: number; kq: number; ks: number; nodet: boolean; debt: number; ds: number; dq: number | null; ok: boolean }
+/** bs/ks/ds — только оплаченное; debt (долг Кассы) и bdebt (долг чеков Billz) — справочно, в суммы и «сходится» не входят */
+export interface DayRow { d: string; p: string; bn: number; bq: number; bs: number; kn: number; kq: number; ks: number; nodet: boolean; debt: number; ds: number; dq: number | null; ok: boolean; bdebt: number }
 export function dayTable(checks: BzCheck[], ks: KSale[]): DayRow[] {
   const m = new Map<string, DayRow>();
-  const get = (d: string, p: string) => { const k = d + "|" + p; let o = m.get(k); if (!o) m.set(k, (o = { d, p, bn: 0, bq: 0, bs: 0, kn: 0, kq: 0, ks: 0, nodet: false, debt: 0, ds: 0, dq: 0, ok: true })); return o; };
-  checks.forEach((c) => { if (!POINTS.includes(c.point)) return; const o = get(c.d, c.point); o.bn++; o.bq += bzQty(c); o.bs += bzSum(c); });
+  const get = (d: string, p: string) => { const k = d + "|" + p; let o = m.get(k); if (!o) m.set(k, (o = { d, p, bn: 0, bq: 0, bs: 0, kn: 0, kq: 0, ks: 0, nodet: false, debt: 0, ds: 0, dq: 0, ok: true, bdebt: 0 })); return o; };
+  checks.forEach((c) => { if (!POINTS.includes(c.point)) return; const o = get(c.d, c.point); o.bn++; o.bq += bzQty(c); o.bs += bzSum(c); o.bdebt += (isRet(c.type) ? -1 : 1) * bzDebt(c); });
   ks.forEach((s) => { const o = get(s.date, s.point); o.kn++; o.kq += +(s.qty || 0); o.ks += kSum(s); o.debt += +(s.debt || 0); if (s.cat === "Без детализации") o.nodet = true; });
   return [...m.values()].map((o) => Object.assign(o, { ds: o.ks - o.bs, dq: o.nodet ? null : o.kq - o.bq, ok: Math.abs(o.ks - o.bs) < 1 && (o.nodet || Math.abs(o.kq - o.bq) < 0.01) }))
     .sort((a, b) => b.d.localeCompare(a.d) || POINTS.indexOf(a.p) - POINTS.indexOf(b.p));

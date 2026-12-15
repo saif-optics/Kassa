@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { toData } from "../src/lib/source";
 import { makeCtx, unitPrice, type S } from "../src/features/analytics/cost";
-import { allRecon, codeKeyOf, matchKey, type Overrides, type PtRecon } from "../src/features/stock-margin/pointRecon";
+import { allRecon, codeKeyOf, matchKey, salePrice, type Overrides, type PtRecon } from "../src/features/stock-margin/pointRecon";
 import { allReconLegacy } from "./legacy/pointRecon.v1";
 
 const dir = process.argv.slice(2).find((a) => !a.startsWith("--"));
@@ -19,6 +19,8 @@ const d = toData(JSON.parse(readFileSync(join(dir, "docs.json"), "utf8")));
 const c = makeCtx(d);
 const ov = ((d.rows.settings || {})["stockMatch"] as Overrides) || {};
 const fmt = (n: number) => Math.round(n).toLocaleString("ru-RU");
+// цена ключа: новый подбор (с 16.12.2026) — salePrice (у долга — полная цена), старый — unitPrice
+const priceOf = (s: S, old = legacy && !both) => (old ? unitPrice(s) : salePrice(s));
 const run = (old: boolean): PtRecon[] => (old ? (allReconLegacy(c, ov as never) as unknown as PtRecon[]) : allRecon(c, ov));
 let bad = 0;
 const fail = (m: string) => { bad++; console.log("  !! " + m); };
@@ -40,8 +42,8 @@ for (const r of rs) {
     const it = i.it ? `${i.it.g || ""} · ${i.it.m || ""} [${fmt(+(i.it.p || 0))} ×${i.it.q}]` : "—";
     if (!quiet) console.log(`  [${i.kind}] ${sale} → ${it} · ${i.why}${i.alt?.length ? ` · варианты: ${i.alt.map((a) => a.m).join(", ")}` : ""}${i.else?.length ? ` · есть: ${i.else.map((e) => e.pt + " " + e.q).join(", ")}` : ""}`);
     if (s && i.kind !== "neg" && !i.key) fail("у проблемы нет ключа");
-    if (s && i.kind !== "neg" && i.key !== matchKey(r.pt, s.product || "", unitPrice(s))) fail("ключ проблемы не совпадает с matchKey");
-    if (s && i.kind !== "neg" && !legacy && i.codeKey !== codeKeyOf(r.pt, s.sku, unitPrice(s))) fail("кодовый ключ проблемы не совпадает с codeKeyOf");
+    if (s && i.kind !== "neg" && i.key !== matchKey(r.pt, s.product || "", priceOf(s))) fail("ключ проблемы не совпадает с matchKey");
+    if (s && i.kind !== "neg" && !legacy && i.codeKey !== codeKeyOf(r.pt, s.sku, priceOf(s))) fail("кодовый ключ проблемы не совпадает с codeKeyOf");
     if (!legacy && (i.cands?.length || 0) > 3) fail("кандидатов больше трёх");
     if (!legacy && i.cands?.some((x) => Math.abs(x.d) > 0.25 + 1e-9)) fail("кандидат дальше 25 % по цене");
   }
@@ -57,7 +59,7 @@ console.log(`\nСВОДКА (${legacy && !both ? "старый подбор" : "
 if (both) {
   // смена цвета по каждой продаже: зелёная = не попала в проблемы (кроме «нет на складе» и возвратов)
   const old = run(true);
-  const conf = (s: S, pt: string) => { const k1 = codeKeyOf(pt, s.sku, unitPrice(s)), k2 = matchKey(pt, s.product || "", unitPrice(s)); return (k1 && k1 in ov ? ov[k1] : ov[k2]); };
+  const conf = (s: S, pt: string) => { const k1 = codeKeyOf(pt, s.sku, salePrice(s)), k2 = matchKey(pt, s.product || "", salePrice(s)); return (k1 && k1 in ov ? ov[k1] : ov[k2]); };
   console.log(`\nСВОДКА (старый подбор):\n` + sum(old).join("\n"));
   console.log("\nСМЕНА ЦВЕТА продаж (старый → новый):");
   for (const r of rs) {

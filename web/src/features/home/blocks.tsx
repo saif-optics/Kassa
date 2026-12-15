@@ -96,7 +96,7 @@ export function ExpCard({ d, today, i }: { d: Data; today: string; i: number }) 
   return (
     <Card title="Расходы сегодня" i={i} className="gap-1.5"
       action={<span className="flex items-baseline gap-2 text-sm text-muted-foreground"><span className="max-sm:hidden">по точкам · как в Продажах</span>
-        <button type="button" onClick={GO(hashOf("sales", { day: today }))} className="text-[13px] font-semibold text-primary hover:underline">Журнал дня</button></span>}>
+        <button type="button" onClick={GO(hashOf("sales", { day: today }))} className="text-[13px] font-semibold text-primary hover:underline max-sm:-my-3 max-sm:min-h-11 max-sm:min-w-11 max-sm:px-1">Журнал дня</button></span>}>
       <Rows cols="1fr auto" phone="1fr auto" fill>
         {ex.rows.map((r) => (
           <Row key={r.p} className="min-h-10" to={{ tab: "sales", params: { day: today, point: r.p === "Общее" ? null : r.p } }} label={"расходы " + r.p}>

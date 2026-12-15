@@ -1,8 +1,10 @@
 // Поле ввода: автовысота, Enter — отправить (на телефоне Enter — перенос), Shift+Enter — перенос, фото, плашки «Ответ» и «Правка», черновик по беседе.
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AnimatePresence, motion } from "motion/react";
 import { Image as ImageIcon, Loader2, Pencil, Reply, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { collapse, useReducedMotion } from "@/lib/motion";
 import { useIsPhone } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
 import { COUNT_FROM, MAXLEN, PHOTO_ACCEPT, errMsg, preview, readDraft, saveDraft, shrinkPhoto, type Msg } from "./logic";
@@ -16,10 +18,14 @@ export interface ComposerProps {
 }
 
 export function Composer({ tkey, reply, edit, canPhoto, photoHint, focusTick, onCancelReply, onCancelEdit, onSend, onEdit }: ComposerProps) {
-  const phone = useIsPhone(), ta = useRef<HTMLTextAreaElement>(null), file = useRef<HTMLInputElement>(null), cid = useRef(crypto.randomUUID());
+  const phone = useIsPhone(), reduce = !!useReducedMotion(), ta = useRef<HTMLTextAreaElement>(null), file = useRef<HTMLInputElement>(null), cid = useRef(crypto.randomUUID());
   const [text, setText] = useState(() => readDraft(tkey)), [photo, setPhoto] = useState<File | null>(null), [prev, setPrev] = useState<string | null>(null);
   const [busy, setBusy] = useState(false), [shrinking, setShrinking] = useState(false);
   const mode = edit ? "edit" : "new";
+  // содержимое панелей держим, пока они сворачиваются
+  const bar = edit || reply, held = useRef({ bar, isEdit: !!edit, prev, shrinking });
+  if (bar || prev || shrinking) held.current = { bar: bar || held.current.bar, isEdit: bar ? !!edit : held.current.isEdit, prev: prev ?? held.current.prev, shrinking };
+  const H = held.current;
   // другая беседа — свой черновик
   const lastKey = useRef(tkey), skipSave = useRef(false), wasEdit = useRef<number | null>(null);
   useEffect(() => { if (lastKey.current !== tkey) { lastKey.current = tkey; skipSave.current = true; setText(readDraft(tkey)); setPhoto(null); cid.current = crypto.randomUUID(); } }, [tkey]);
@@ -60,19 +66,25 @@ export function Composer({ tkey, reply, edit, canPhoto, photoHint, focusTick, on
 
   return (
     <div className="border-t border-border bg-card/60 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:pb-2.5">
-      {(reply || edit) && (
-        <div className="mb-2 flex items-center gap-2 rounded-xl border-l-[3px] border-primary bg-muted/70 py-1.5 pr-1.5 pl-2.5 text-[12.5px]">
-          {edit ? <Pencil className="size-4 shrink-0 text-primary" /> : <Reply className="size-4 shrink-0 text-primary" />}
-          <span className="min-w-0 flex-1"><b className="block truncate text-[12px] text-primary">{edit ? "Правка сообщения" : reply!.author_label}</b>
-            <span className="block truncate text-muted-foreground">{preview((edit || reply)!.body, !!(edit || reply)!.photo_path, 100)}</span></span>
-          <button type="button" aria-label={edit ? "Отменить правку" : "Отменить ответ"} onClick={edit ? onCancelEdit : onCancelReply} className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-primary/50"><X className="size-4" /></button>
-        </div>)}
-      {(prev || shrinking) && (
-        <div className="mb-2 flex items-center gap-2">
-          <span className="relative block size-16 overflow-hidden rounded-xl bg-muted">{prev ? <img src={prev} alt="Фото к сообщению" className="size-full object-cover" /> : null}
-            {shrinking && <span className="absolute inset-0 grid place-items-center bg-background/60"><Loader2 className="size-5 animate-spin" /></span>}</span>
-          {photo && <button type="button" onClick={() => setPhoto(null)} className="inline-flex h-8 items-center gap-1 rounded-full bg-muted px-3 text-[12.5px] font-semibold"><X className="size-3.5" />Убрать фото</button>}
-        </div>)}
+      <AnimatePresence initial={false}>
+        {bar && H.bar && (
+          <motion.div key="bar" {...collapse(reduce)} className="overflow-hidden">
+            <div className="mb-2 flex items-center gap-2 rounded-xl border-l-[3px] border-primary bg-muted/70 py-1.5 pr-1.5 pl-2.5 text-[12.5px]">
+              {H.isEdit ? <Pencil className="size-4 shrink-0 text-primary" /> : <Reply className="size-4 shrink-0 text-primary" />}
+              <span className="min-w-0 flex-1"><b className="block truncate text-[12px] text-primary">{H.isEdit ? "Правка сообщения" : H.bar.author_label}</b>
+                <span className="block truncate text-muted-foreground">{preview(H.bar.body, !!H.bar.photo_path, 100)}</span></span>
+              <button type="button" aria-label={H.isEdit ? "Отменить правку" : "Отменить ответ"} onClick={H.isEdit ? onCancelEdit : onCancelReply} className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-primary/50"><X className="size-4" /></button>
+            </div>
+          </motion.div>)}
+        {(prev || shrinking) && (
+          <motion.div key="photo" {...collapse(reduce)} className="overflow-hidden">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="relative block size-16 overflow-hidden rounded-xl bg-muted">{H.prev ? <img src={H.prev} alt="Фото к сообщению" className="size-full object-cover" /> : null}
+                {shrinking && <span className="absolute inset-0 grid place-items-center bg-background/60"><Loader2 className="size-5 animate-spin" /></span>}</span>
+              {photo && <button type="button" onClick={() => setPhoto(null)} className="inline-flex h-8 items-center gap-1 rounded-full bg-muted px-3 text-[12.5px] font-semibold"><X className="size-3.5" />Убрать фото</button>}
+            </div>
+          </motion.div>)}
+      </AnimatePresence>
       <div className="flex items-end gap-2">
         {mode === "new" && <>
           <input ref={file} type="file" accept={PHOTO_ACCEPT} hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />

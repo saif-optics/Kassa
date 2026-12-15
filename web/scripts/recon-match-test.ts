@@ -2,15 +2,17 @@
 // Запуск из web/: npx tsx scripts/recon-match-test.ts — «тестов пройдено N из N», код выхода 1 при провале.
 import { toData, type Row } from "../src/lib/source";
 import { makeCtx, type BItem } from "../src/features/analytics/cost";
-import { codeHit, codeKeyOf, matchKey, ovPick, pointRecon, type Overrides, type PtRecon } from "../src/features/stock-margin/pointRecon";
+import { NOT_GOODS, allRecon, codeHit, codeKeyOf, matchKey, newGroups, ovPick, pointRecon, type ManualItem, type Overrides, type PtRecon } from "../src/features/stock-margin/pointRecon";
+import { bzSum, dayTable, type BzCheck, type KSale } from "../src/features/recon/logic";
 
 const PT = "Премиум";
 type It = Partial<BItem> & { k: string; p: number; q?: number };
-type Sl = { product?: string; cat?: string; price?: number; sum?: number; qty?: number; sku?: string; date?: string; billz?: string };
+type Sl = { product?: string; cat?: string; price?: number; sum?: number; qty?: number; sku?: string; date?: string; billz?: string; debt?: number; createdAt?: number };
 const it = (k: string, p: number, o: Partial<BItem> = {}): It => ({ k, m: "Т-" + k, s: "X" + k, g: "Тест", c: "Оправы", pt: PT, q: 5, p, ...o });
-function run(items: It[], sales: Sl[], ov: Overrides = {}): PtRecon {
+function run(items: It[], sales: Sl[], ov: Overrides = {}, man?: ManualItem[]): PtRecon {
   const rows: Row[] = [{ col: "stock", id: "t_p0", data: { part: 0, parts: 1, file: "test.xlsx", date: "2026-11-01", uploadedAt: 1, items, soldFrom: "2026-11-01" } }];
-  sales.forEach((s, i) => { const qty = s.qty ?? 1, price = s.price ?? 0; rows.push({ col: "sales", id: "t_s" + i, data: { date: s.date || "2026-11-05", point: PT, cat: s.cat || "Оправы", product: s.product || "Оправа", qty, price, sum: s.sum ?? qty * price, pay: "Наличные", createdAt: 1000 + i, ...(s.sku ? { sku: s.sku } : {}), ...(s.billz ? { billz: s.billz, src: "billz" } : {}) } }); });
+  sales.forEach((s, i) => { const qty = s.qty ?? 1, price = s.price ?? 0; rows.push({ col: "sales", id: "t_s" + i, data: { date: s.date || "2026-11-05", point: PT, cat: s.cat || "Оправы", product: s.product || "Оправа", qty, price, sum: s.sum ?? qty * price, pay: "Наличные", createdAt: s.createdAt ?? 1000 + i, ...(s.debt ? { debt: s.debt } : {}), ...(s.sku ? { sku: s.sku } : {}), ...(s.billz ? { billz: s.billz, src: "billz" } : {}) } }); });
+  if (man) rows.push({ col: "settings", id: "stockManual", data: { [PT]: man } });
   return pointRecon(makeCtx(toData(rows)), PT, ov);
 }
 const soldOf = (r: PtRecon, k: string) => r.lines.find((l) => String(l.it.k) === k)?.sold ?? NaN;
@@ -137,6 +139,63 @@ const t = (name: string, cond: boolean, info = "") => { n++; if (cond) ok++; els
 { // два прохода: зелёные списываются раньше жёлтых; жёлтой не хватает остатка → без списания
   const r = run([it("1", 500000, { q: 1 })], [{ price: 520000, date: "2026-11-02" }, { price: 500000, date: "2026-11-03" }]);
   t("зелёная списана первой, жёлтой не хватило остатка", col(r) === "1/1/0" && soldOf(r, "1") === 1 && /остатка не хватает/.test(r.issues[0]?.why || ""), col(r) + " " + r.issues[0]?.why);
+}
+{ // 16.12.2026: задаток, предоплата, долг — не товар, в сверку не входят
+  const r = run([it("1", 500000)], [{ price: 300000, product: "Задаток за линзы", cat: "Прочее" }, { price: 200000, product: "Предоплата за оправу", cat: "Прочее" }, { price: 150000, product: "Погашение долга (продажа 01.11)", cat: "Прочее" }]);
+  t("задаток/предоплата/долг не входят в сверку", r.nSales === 0 && !r.issues.length, col(r) + " n=" + r.nSales);
+}
+{ // продажа с долгом без цены: цена для подбора = (оплачено + долг) / шт, а не оплаченная часть
+  const r = run([it("1", 500000), it("2", 300000)], [{ price: 0, sum: 300000, debt: 200000 }]);
+  t("долг: подбор по полной цене", col(r) === "1/0/0" && soldOf(r, "1") === 1 && soldOf(r, "2") === 0, col(r));
+}
+{ // заведённая вручную позиция: продажа до заведения подтверждена и не списывается; продажа после — списывается
+  const m: ManualItem = { k: "man-t1", m: "Т-ручная", n: "Т-ручная", c: "Аксессуары", p: 77000, qNow: 3, asOf: "2026-11-10", at: 5000 };
+  const sl = (o: Sl): Sl => ({ product: "Т-ручная", cat: "Аксессуары", price: 77000, ...o });
+  const ov = { [matchKey(PT, "Т-ручная", 77000)]: ovPick({ k: m.k, m: m.m, p: m.p, q: 0 }) };
+  // до: раньше asOf; тот же день, но createdAt раньше at; после: тот же день позже at и следующий день
+  const S = [sl({ date: "2026-11-05", createdAt: 1000 }), sl({ date: "2026-11-10", createdAt: 4000 }), sl({ date: "2026-11-10", createdAt: 6000 }), sl({ date: "2026-11-12", createdAt: 9000 })];
+  const r = run([it("1", 900000)], S, ov, [m]);
+  const ln = r.lines.find((l) => l.it.k === "man-t1");
+  t("ручная позиция: все 4 продажи зелёные", col(r) === "4/0/0" && r.man === 1, col(r));
+  t("ручная позиция: списаны только продажи после заведения", ln?.loaded === 3 && ln?.sold === 2 && ln?.left === 1, JSON.stringify(ln && { l: ln.loaded, s: ln.sold, r: ln.left }));
+  const r0 = run([it("1", 900000)], [sl({ date: "2026-11-05" })]);
+  t("без ручной позиции та же продажа — красная", col(r0) === "0/0/1" && r0.issues[0]?.it === null, col(r0));
+  const r2 = run([it("1", 900000)], [sl({ date: "2026-11-05" })], {}, [{ ...m, qNow: 0 }]);
+  t("ручная позиция с остатком 0: прошлая продажа сходится без «не хватает»", col(r2) === "1/0/0" && r2.lines.find((l) => l.it.k === "man-t1")?.left === 0, col(r2));
+  const r3 = run([it("1", 900000)], [sl({ date: "2026-11-05" })], {}, [{ ...m, k: "bad-1" }]);
+  t("ручная позиция без префикса man- игнорируется", r3.man === 0 && col(r3) === "0/0/1", col(r3));
+}
+{ // сверка Billz ↔ Касса: день с долговым чеком сходится с обеих сторон (только оплаченное)
+  const ks = [{ id: "k1", date: "2026-11-05", point: "C1", sum: 600000, debt: 150000, qty: 1, pay: "Наличные", cat: "Оправы" }] as unknown as KSale[];
+  const ch = [{ order_id: "o1", point: "C1", d: "2026-11-05", t: "2026-11-05T08:00:00Z", num: "1", type: "Продажа", total: 750000, paid: 600000, debt: 150000, items: [{ n: "Оправа", sku: "X", c: "Оправы", q: 1, sum: 750000 }] }] as BzCheck[];
+  const [o] = dayTable(ch, ks);
+  t("долговой день сходится: Касса 600 000 = Billz 600 000", !!o && o.ks === 600000 && o.bs === 600000 && o.ds === 0 && o.ok && o.debt === 150000 && o.bdebt === 150000, JSON.stringify(o));
+}
+{ // «долг» — только целым словом: «долговечный» товар в сверку входит
+  t("NOT_GOODS: задаток/долга/предоплата/аванс — да", ["Задаток за линзы", "Погашение долга (продажа 01.11)", "Предоплата за оправу", "аванс"].every((x) => NOT_GOODS.test(x)));
+  t("NOT_GOODS: «долговечный», «Перезадаток» — нет", !NOT_GOODS.test("Футляр долговечный") && !NOT_GOODS.test("Перезадаток"));
+  const r = run([it("1", 50000, { c: "Аксессуары", m: "Т-Д" })], [{ price: 50000, product: "Футляр долговечный", cat: "Аксессуары" }]);
+  t("«Футляр долговечный» сверяется", r.nSales === 1 && soldOf(r, "1") === 1, col(r));
+}
+{ // ручная позиция, заведённая до нового файла склада (asOf < from): в сверке не участвует, в списке — с пометкой old
+  const m: ManualItem = { k: "man-old", m: "Т-ручная", n: "Т-ручная", c: "Аксессуары", p: 77000, qNow: 3, asOf: "2026-10-20", at: 1 };
+  const ov = { [matchKey(PT, "Т-ручная", 77000)]: ovPick({ k: m.k, m: m.m, p: m.p, q: 0 }) };
+  const r = run([it("1", 900000)], [{ product: "Т-ручная", cat: "Аксессуары", price: 77000, date: "2026-11-05" }], ov, [m]);
+  t("старая ручная позиция: не в сверке", r.man === 0 && !r.lines.some((l) => l.it.k === "man-old"), String(r.man));
+  t("старая ручная позиция: в списке с пометкой old", r.manuals.length === 1 && r.manuals[0].old === true);
+  t("подтверждение на старую ручную позицию → «устарело», не в «Нет на складе»", r.issues[0]?.ovStale === true && newGroups(r).length === 0, JSON.stringify(r.issues.map((x) => x.why)));
+  // «Убрать»: позиции и подтверждения на неё нет → продажа снова красная и попадает в «Нет на складе»
+  const r2 = run([it("1", 900000)], [{ product: "Т-ручная", cat: "Аксессуары", price: 77000, date: "2026-11-05" }]);
+  t("после «Убрать» продажа снова в «Нет на складе»", col(r2) === "0/0/1" && newGroups(r2).length === 1 && newGroups(r2)[0].q === 1, col(r2));
+}
+{ // точка с одними ручными позициями и без снимка склада в сверку не попадает
+  const rows: Row[] = [{ col: "stock", id: "t_p0", data: { part: 0, parts: 1, file: "test.xlsx", date: "2026-11-01", uploadedAt: 1, items: [it("1", 500000)], soldFrom: "2026-11-01" } },
+    { col: "settings", id: "stockManual", data: { "Яшнабад": [{ k: "man-y", m: "Т", n: "Т", p: 1000, qNow: 1, asOf: "2026-11-02", at: 1 }] } }];
+  const rs = allRecon(makeCtx(toData(rows)), {});
+  t("точка только с ручными позициями — не в сверке", rs.map((x) => x.pt).join(",") === PT, rs.map((x) => x.pt).join(","));
+}
+{ // долг чека Billz больше суммы чека не уводит сумму в плюс
+  t("bzSum: долг больше суммы → 0", bzSum({ order_id: "x", point: "C1", d: "", t: "", num: 1, total: 100000, debt: 150000 }) === 0);
 }
 console.log(`тестов пройдено ${ok} из ${n}`);
 process.exit(ok === n ? 0 : 1);

@@ -1,6 +1,6 @@
 // Блок «Зарплаты»: сотрудники месяца (платежи статьи «Зарплаты») — начислено, выдано, осталось; надбавки и штрафы правятся в раскрытой строке.
 import { useState } from "react";
-import { Check, Plus, RotateCcw, X } from "lucide-react";
+import { Banknote, Check, Plus, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 import { InlineNumber } from "@/components/Inline";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import type { Data, PayMark } from "@/lib/types";
 import { SRC, baseAmount, dLong, fmt, num, type MonthRow } from "./logic";
 import { StatusChip } from "./parts";
+import { advFromCash } from "./advLogic";
 import { fmtM } from "../plan/logic";
 
 type Adj = NonNullable<PayMark["adj"]>;
@@ -42,8 +43,9 @@ function AdjForm({ onAdd }: { onAdd: (a: Adj[number]) => void }) {
   );
 }
 
-type Acts = { onAdj: (id: string, next: Adj) => void; onEdit: (id: string) => void; onToggle: (r: MonthRow) => void; onPlan: (id: string, v: number | null) => void; onPaid: (r: MonthRow, v: number | null) => void; onReset: (id: string) => void };
-function Details({ d, M, r, onAdj, onEdit, onToggle, onPlan, onPaid, onReset }: { d: Data; M: string; r: MonthRow } & Acts) {
+/** onAdvance — «Выдать аванс» (owner/admin, текущий и прошлый месяц); нет — кнопки нет */
+type Acts = { onAdvance?: (r: MonthRow) => void; onAdj: (id: string, next: Adj) => void; onEdit: (id: string) => void; onToggle: (r: MonthRow) => void; onPlan: (id: string, v: number | null) => void; onPaid: (r: MonthRow, v: number | null) => void; onReset: (id: string) => void };
+function Details({ d, M, r, onAdvance, onAdj, onEdit, onToggle, onPlan, onPaid, onReset }: { d: Data; M: string; r: MonthRow } & Acts) {
   const adj = r.mk?.adj || [], plus = adj.filter((x) => x.a > 0).reduce((s, x) => s + x.a, 0), minus = adj.filter((x) => x.a < 0).reduce((s, x) => s + x.a, 0);
   const baseA = baseAmount(d, r.it, M).a;
   return (
@@ -72,7 +74,9 @@ function Details({ d, M, r, onAdj, onEdit, onToggle, onPlan, onPaid, onReset }: 
         {!adj.length && <p className="text-muted-foreground">Нет. Добавьте надбавку или штраф за этот месяц.</p>}
         <AdjForm onAdd={(x) => onAdj(r.it.id, [...adj, x])} />
       </div>
+      {onAdvance && !advFromCash(r.it) && <p className="text-muted-foreground">Выплаты по этому сотруднику идут с р/с — аванс из кассы сюда не засчитается.</p>}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        {onAdvance && advFromCash(r.it) && <Button size="sm" variant="secondary" className="max-sm:h-10" onClick={() => onAdvance(r)}><Banknote />Выдать аванс</Button>}
         {(r.st !== "ok" || (r.man > 0 && !r.auto)) && <Button size="sm" className="max-sm:h-10" onClick={() => onToggle(r)}><Check />{r.st === "ok" ? "Снять отметку" : "Оплачен"}</Button>}
         {r.am.own && <Button variant="outline" size="sm" className="max-sm:h-10" onClick={() => onReset(r.it.id)}><RotateCcw />Вернуть сумму {fmt(baseAmount(d, r.it, M).a)}</Button>}
         <Button type="button" variant="outline" size="sm" className="max-sm:h-10" onClick={() => onEdit(r.it.id)}>Все настройки</Button>
@@ -83,7 +87,7 @@ function Details({ d, M, r, onAdj, onEdit, onToggle, onPlan, onPaid, onReset }: 
 
 type Props = { d: Data; M: string; rows: MonthRow[]; T: string; mi: string; open: string | null; setOpen: (id: string | null) => void } & Acts;
 
-export function Salary({ d, M, rows, T, mi, open, setOpen, onAdj, onEdit, onToggle, onPlan, onPaid, onReset }: Props) {
+export function Salary({ d, M, rows, T, mi, open, setOpen, onAdvance, onAdj, onEdit, onToggle, onPlan, onPaid, onReset }: Props) {
   const tt = salaryTotals(rows);
   const cols: RowColumn<MonthRow>[] = [
     { key: "name", title: "Сотрудник", main: true, cell: (r) => r.it.name },
@@ -107,7 +111,7 @@ export function Salary({ d, M, rows, T, mi, open, setOpen, onAdj, onEdit, onTogg
           <div className={cn("grid grid-cols-1 gap-2", tt.founder.n ? "@min-[640px]/main:grid-cols-4" : "@min-[640px]/main:grid-cols-3")}>{cell("Наличными", tt.cash)}{cell("Со счёта", tt.bank)}{tt.founder.n > 0 && cell("Учредитель", tt.founder)}{cell("Всего", tt.all)}</div>
           <RowCards<MonthRow> columns={cols} rows={rows} rowKey={(r) => r.it.id} dense cardsBelow="lg" expandedKey={open} onExpandChange={setOpen}
             rowClass={(r) => (r.st === "ok" ? "opacity-90" : undefined)} empty="В этом месяце зарплатных платежей нет."
-            expand={(r) => <Details d={d} M={M} r={r} onAdj={onAdj} onEdit={onEdit} onToggle={onToggle} onPlan={onPlan} onPaid={onPaid} onReset={onReset} />} />
+            expand={(r) => <Details d={d} M={M} r={r} onAdvance={onAdvance} onAdj={onAdj} onEdit={onEdit} onToggle={onToggle} onPlan={onPlan} onPaid={onPaid} onReset={onReset} />} />
         </div>
     </Piece>
   );

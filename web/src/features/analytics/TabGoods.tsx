@@ -96,7 +96,7 @@ function Top({ w, two }: { w: NonNullable<ReturnType<typeof wOf<"top">>>; two?: 
   const row = (o: (typeof w.rows)[number], i: number) => (
     <div key={o.k} title={`${o.k}${o.cat ? " · " + o.cat : ""}: ${fmt(o.r)} сум, ${fmt(o.u)} шт, ср. цена ${fmt(o.u ? o.r / o.u : 0)}, доля ${pctF(w.tot ? o[w.by] / w.tot : 0)}`}
       {...(to ? goProps(to, "продажи за период") : {})}
-      className={cn("grid min-h-9 max-h-[52px] flex-1 grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-3 border-t border-border text-[14.5px] first:border-t-0", !two && "min-h-10", to && "cursor-pointer outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-primary/40")}>
+      className={cn("grid min-h-9 max-h-[52px] flex-1 grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-3 border-t border-border text-[14.5px] first:border-t-0", !two && "min-h-10", to && "max-sm:min-h-11", to && "cursor-pointer outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-primary/40")}>
       <span className="num grid size-[26px] place-items-center rounded-full bg-muted text-[12.5px] font-bold" style={i === 0 && !two ? { background: "var(--chart-4)", color: "#2a2000" } : undefined}>{i + 1}</span>
       <span className="min-w-0"><span className="block truncate">{o.k}</span>{byR && <Bar v={o[w.by] / mx} h={4} className="mt-1" color="var(--piece-blue)" />}</span>
       <b className="num text-[15.5px]">{byR ? mln(o.r) : fmt(o.u)}</b>
@@ -138,7 +138,7 @@ function Lost({ T, w, n }: { T: TabIn; w: NonNullable<ReturnType<typeof wOf<"los
     <>
       <div className="min-w-0">
         <div className="flex items-baseline gap-2"><span className="pz-v" style={{ fontSize: "clamp(28px,2.4cqw,40px)" }}>{n}</span><span className="pz-s">{pl(n, "товар", "товара", "товаров")}</span></div>
-        <div className="pz-s mt-1.5 leading-snug">{n === 0 ? "все товары продаются" : <>были за 30 дней до периода, в периоде нет</>}{n > 0 && w.rows.length ? <> · <button type="button" onClick={() => setOpen(true)} className="font-bold text-white underline">список →</button></> : n === 0 && !w.hist ? " (нужна история продаж до периода)" : ""}</div>
+        <div className="pz-s mt-1.5 leading-snug">{n === 0 ? "все товары продаются" : <>были за 30 дней до периода, в периоде нет</>}{n > 0 && w.rows.length ? <> · <button type="button" onClick={() => setOpen(true)} className="font-bold text-white underline max-sm:-my-3 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:px-1">список →</button></> : n === 0 && !w.hist ? " (нужна история продаж до периода)" : ""}</div>
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-5 sm:max-w-xl">

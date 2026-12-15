@@ -49,7 +49,12 @@ const r2 = (x: number | null | undefined) => (x == null ? null : Math.round(x * 
   [...L.rsMonths(d), "all"].forEach((m) => { const c = L.rsCalc(d, m); res["rs " + m] = { n: c.days.length, start: c.start, startD: c.startD, end: c.end, endD: c.endD, in: r2(c.in), out: r2(c.out), cat: c.cat, outDays: c.outDays }; });
   // сверка Billz ↔ Касса за 60 дней
   const f = addD(T, -60), checks = bzAll().filter((c) => c.d >= f && c.d <= T) as unknown as Z.BzCheck[], ks = Z.kassaRows(d, f, T);
-  res.recon = Z.dayTable(checks, ks).map((o) => ({ d: o.d, p: o.p, bn: o.bn, bq: o.bq, bs: o.bs, kn: o.kn, kq: o.kq, ks: o.ks, nodet: o.nodet, debt: o.debt, ds: o.ds, dq: o.dq, ok: o.ok }));
+  // По решению владельца 16.12.2026 долг исключён из сумм сверки (с обеих сторон — только оплаченное); эталон снят до этого.
+  // Поэтому сравниваются прежние величины: Касса ks + debt, Billz bs + bdebt, разница и «сходится» — по ним, по прежнему правилу.
+  res.recon = Z.dayTable(checks, ks).map((o) => {
+    const ks0 = o.ks + o.debt, bs0 = o.bs + o.bdebt, ds0 = ks0 - bs0, ok0 = Math.abs(ds0) < 1 && (o.nodet || Math.abs(o.kq - o.bq) < 0.01);
+    return { d: o.d, p: o.p, bn: o.bn, bq: o.bq, bs: bs0, kn: o.kn, kq: o.kq, ks: ks0, nodet: o.nodet, debt: o.debt, ds: ds0, dq: o.dq, ok: ok0 };
+  });
   // фискальные модули: выручка Кассы за день по точкам и гросс
   const fmr: Record<string, unknown> = {};
   for (const day of allDays.slice(-30)) for (const p of d.points) { const k = L.fmKassa(d, day, p), x = L.fmDay(d, day, p); fmr[day + "|" + p] = { c: k.c, n: k.n, e: k.e, k: k.k, x, on: L.fmIsOn(d, p), g: L.fmGross(d, p, day) }; }

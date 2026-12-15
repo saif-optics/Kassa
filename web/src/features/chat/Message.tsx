@@ -1,6 +1,8 @@
 // Одно сообщение ленты: пузырь (свои справа, чужие слева с подписью), цитата, фото, метки, меню действий («…»).
 import { memo, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
+import { motion } from "motion/react";
+import { DUR, EASE } from "@/lib/motion";
 import { AlertCircle, Check, Clock, Copy, ListPlus, MoreHorizontal, Pencil, Pin, PinOff, Reply, RotateCw, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canEditOwn, fullTime, hm, preview, type Msg } from "./logic";
@@ -46,10 +48,10 @@ function Menu({ m, c }: { m: Msg; c: MsgCtx }) {
   );
 }
 
-function MessageView({ m, first, last, c }: { m: Msg; first: boolean; last: boolean; c: MsgCtx }) {
+function MessageView({ m, first, last, c, enter }: { m: Msg; first: boolean; last: boolean; c: MsgCtx; enter?: boolean }) {
   const mine = m.mine, del = !!m.deleted_at, hit = c.flash === m.id;
   return (
-    <div data-mid={m.id} className={cn("group/m flex w-full min-w-0", mine ? "justify-end" : "justify-start", first ? "mt-2.5" : "mt-0.5")}>
+    <motion.div data-mid={m.id} initial={enter ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: enter ? DUR.fast : 0, ease: EASE.out }} className={cn("group/m flex w-full min-w-0", mine ? "justify-end" : "justify-start", first ? "mt-2.5" : "mt-0.5")}>
       <div className={cn("relative min-w-0 max-w-[88%] sm:max-w-[72%]")}>
         {!mine && first && c.showAuthor && <div className="mb-0.5 truncate px-1 text-[12px] font-semibold text-muted-foreground">{m.author_label}</div>}
         <div className={cn("min-w-0 rounded-2xl px-3 py-2 text-[14.5px] leading-snug transition-shadow duration-(--dur-base)",
@@ -86,7 +88,7 @@ function MessageView({ m, first, last, c }: { m: Msg; first: boolean; last: bool
             </div>)}
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
-export const MessageRow = memo(MessageView, (a, b) => a.m === b.m && a.first === b.first && a.last === b.last && a.c === b.c);
+export const MessageRow = memo(MessageView, (a, b) => a.m === b.m && a.first === b.first && a.last === b.last && a.c === b.c && a.enter === b.enter);

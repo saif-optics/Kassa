@@ -18,13 +18,13 @@ type Props<T> = {
   expandedKey?: string | null;                        // раскрытая строка снаружи (управляемый режим)
   onExpandChange?: (key: string | null) => void;
   selectedKey?: string | null;                        // выбранная строка в режиме таблицы (aria-selected)
-  cardsBelow?: "sm" | "md" | "lg";                    // ниже этой ширины — карточки (sm 640, md 768, lg 1024; по умолчанию lg)
+  cardsBelow?: "sm" | "md" | "lg" | "xl";             // ниже этой ширины — карточки (sm 640, md 768, lg 1024, xl 1440; по умолчанию lg)
 };
 
 const LAND_MAX = 12; // анимируем посадку только первых строк
 
 export function RowCards<T>(p: Props<T>) {
-  const phone = useMedia(`(max-width: ${{ sm: 639, md: 767, lg: 1023 }[p.cardsBelow ?? "lg"]}px)`);
+  const phone = useMedia(`(max-width: ${{ sm: 639, md: 767, lg: 1023, xl: 1439 }[p.cardsBelow ?? "lg"]}px)`);
   if (!p.rows.length) return <div className="rounded-2xl px-4 py-8 text-center text-[13.5px] text-muted-foreground">{p.empty ?? "Нет данных"}</div>;
   return phone ? <Cards {...p} /> : <Grid {...p} />;
 }

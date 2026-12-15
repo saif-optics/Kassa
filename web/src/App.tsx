@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Brand } from "@/components/Logo";
 import { FlowPill } from "@/components/FlowPill";
-import { fade } from "@/lib/motion";
+import { fade, rise, useReducedMotion } from "@/lib/motion";
 import { go as goTo, fixHash, hashTab } from "@/lib/go";
 import { NAV } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -111,7 +111,7 @@ function Shell({ email }: { email: string }) {
   const nav = NAV.filter((n) => n.ready && canTab(access, n.id));
   const [tab, go] = useTab(nav.map((n) => n.id));
   const chatN = useChatBadge(access, canTab(access, "chat"), tab === "chat"), badgeOf = (id: string) => (id === "chat" ? chatN : 0);
-  const sb = useSidebar(), phone = useIsPhone();
+  const sb = useSidebar(), phone = useIsPhone(), reduceMotion = useReducedMotion();
   const [more, setMore] = useState(false);
   const sideRef = useRef<HTMLElement>(null), botRef = useRef<HTMLElement>(null);
   // части остальных разделов — по очереди в простое, когда данные уже показаны; наведение на пункт меню — сразу
@@ -186,13 +186,13 @@ function Shell({ email }: { email: string }) {
               <Button variant="ghost" size="sm" className="rounded-full" onClick={() => { signOut(); qc.clear(); }}><LogOut />Выйти</Button></span>
           </div>
         </div>
-        {/* без AnimatePresence mode="wait": новый раздел не ждёт конца ухода старого (в скрытой вкладке он не заканчивается — оставалась пустота) */}
+        {/* раздел меняется по ключу без AnimatePresence: новый не ждёт ухода старого (в скрытой вкладке уход не заканчивается — оставалась пустота), поэтому только подъём при входе */}
         {q.isLoading ? (
           <motion.div key="load" {...fade} className="grid gap-4"><Skeleton className="h-24 rounded-3xl" /><div className="grid gap-4 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-3xl" />)}</div><Skeleton className="h-96 rounded-3xl" /></motion.div>
         ) : q.error ? (
           <motion.p key="err" className="glass rounded-3xl p-6 text-minus">Не удалось загрузить данные: {String((q.error as Error).message || q.error)}</motion.p>
         ) : q.data ? (
-          <motion.div key={tab} {...fade}><SectionBoundary key={tab}><Suspense fallback={<SectionSkeleton />}><Section id={KIT() ? "kit" : tab} d={q.data} /></Suspense></SectionBoundary></motion.div>
+          <motion.div key={tab} {...rise(!!reduceMotion)}><SectionBoundary key={tab}><Suspense fallback={<SectionSkeleton />}><Section id={KIT() ? "kit" : tab} d={q.data} /></Suspense></SectionBoundary></motion.div>
         ) : (
           <Skeleton className="h-96 rounded-3xl" />
         )}

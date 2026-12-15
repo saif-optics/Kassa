@@ -144,5 +144,7 @@ export function analysis(d: Data, M: string, c: Kassa) {
 
 export const fmt = (n: number) => (n < 0 ? "−" : "") + Math.round(Math.abs(n)).toLocaleString("ru-RU").replace(/[\s  ,]/g, " ");
 export const dShort = (iso?: string) => { if (!iso) return "—"; const p = iso.split("-"); return p[2] + "." + p[1]; };
+/** новая запись Кассы с сайта, как форма «Касса»: source manual, время создания — сейчас (общая для Кассы и аванса в «Платежах») */
+export const manualEntry = (e: Omit<Entry, "id" | "source" | "createdAt">): Omit<Entry, "id"> => ({ ...e, source: "manual", createdAt: Date.now() });
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const todayTash = () => tashDay(Date.now());

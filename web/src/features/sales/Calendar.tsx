@@ -135,7 +135,7 @@ export function DayList({ c, cal, i = 0 }: { c: Ctx; cal: Cal; i?: number }) {
           <button key={d} type="button" aria-pressed={on} onClick={() => cal.setSel(d)}
             className={cn("grid min-h-[52px] w-full grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2.5 border-t border-foreground/8 text-left outline-none first:border-t-0 focus-visible:ring-3 focus-visible:ring-primary/30", sun && !x && "opacity-60")}>
             <span className={cn("flex size-10 flex-col items-center justify-center rounded-xl leading-none", on ? "bg-primary/22 ring-2 ring-primary" : ok ? "bg-primary/16" : "bg-foreground/6")}><b className={cn("num text-[15px]", sun && "text-minus")}>{+d.slice(8)}</b><span className="mt-0.5 text-[11px] text-muted-foreground">{WD[wdIdx(d)].toLowerCase()}</span></span>
-            <span className="min-w-0 leading-tight">{x ? <><b className="num text-[15px]">{calShort(v)}</b>{best && best[0] === d && <Chip tone="plus" className="ml-2 h-[18px] px-1.5 text-[10px]">топ</Chip>}
+            <span className="min-w-0 leading-tight">{x ? <><b className="num text-[15px]">{calShort(v)}</b>{best && best[0] === d && <Chip tone="plus" className="ml-2 h-[18px] px-1.5 text-[11.5px]">топ</Chip>}
               <small className="block truncate text-[13px] text-muted-foreground">{ckWord(x.ck.size)} · {Object.keys(x.pts).length} {plural(Object.keys(x.pts).length, "точка", "точки", "точек")}{ok ? " · план выполнен" : ""}</small></> : <span className="text-[15px]">{sun ? "выходной" : "—"}</span>}</span>
             <span className={cn("num text-[13px]", pl?.cls)}>{x && pl ? pl.text : ""}</span>
           </button>);

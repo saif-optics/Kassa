@@ -44,7 +44,7 @@ export function Articles({ a }: { a: ReturnType<typeof analysis> }) {
   const max = a.arts[0][1].v || 1, L = a.arts.slice(0, MAXA), more = Math.max(0, a.arts.length - MAXA) + cut;
   return (
     <Rows cols="1fr 110px" phone="1fr auto" className="min-h-0 flex-1">
-      <div ref={box} className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={box} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         {L.map(([k, o], j) => (
           <Row key={k} className={cn("@max-[1599px]/main:min-h-9", j > 2 && "@max-[639px]/main:hidden")}>
             <div className="min-w-0 py-1"><RowName title={<>{k}<span className="text-muted-foreground @min-[1600px]/main:hidden"> · {o.n} {pl(o.n, "раз", "раза", "раз")}</span></>} sub={<span className="@max-[1599px]/main:hidden">{o.n} {pl(o.n, "раз", "раза", "раз")}</span>} />
