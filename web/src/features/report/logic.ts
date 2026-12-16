@@ -174,6 +174,16 @@ export function fmGross(d: Data, p: string, upTo?: string) {
   Object.keys(fmDays(d)).forEach((x) => { if (upTo && x > upTo) return; const v = fmDay(d, x, p); if (v) { c += v.c; n += v.n; } });
   return { c, n };
 }
+// Итоги месяца m (YYYY-MM) по дням fiscal/<день>: все точки d.points с записью (как fmGross), без начального остатка, дни после T не считаются.
+export function fmMonth(d: Data, m: string, p?: string, T = todayTash()) {
+  const days = fmDays(d), pts = p ? [p] : d.points; let c = 0, n = 0, k = 0;
+  Object.keys(days).forEach((x) => {
+    if (!x.startsWith(m) || x > T) return; let has = false;
+    pts.forEach((q) => { const v = days[x]?.pts?.[q]; if (v) { c += +v.c || 0; n += +v.n || 0; has = true; } });
+    if (has) k++;
+  });
+  return { c, n, days: k };
+}
 export function fiscalDayList(d: Data, T = todayTash()) {
   const s = new Set(Object.keys(fmDays(d))); kSales(d).forEach((x) => { if (x.date && x.date <= T) s.add(x.date); }); return [...s].sort();
 }

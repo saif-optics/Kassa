@@ -17,7 +17,7 @@ import { useIsPhone } from "@/lib/useMedia";
 import { pointColor } from "@/features/analytics/base";
 import { DayChips } from "./parts";
 import { FIELD, Pill, usePaging, type Tone } from "./ui";
-import { MN, dLong, dShort, fiscalDayList, fmAnyOn, fmCfg, fmDay, fmDays, fmDayStat, fmGross, fmIsOn, fmKassa, fmMod, fmNum, fmt, pl, todayTash, wdOf, type FmDay, type FmMod } from "./logic";
+import { MN, dLong, dShort, fiscalDayList, fmAnyOn, fmCfg, fmDay, fmDays, fmDayStat, fmGross, fmIsOn, fmKassa, fmMod, fmMonth, fmNum, fmt, pl, todayTash, wdOf, type FmDay, type FmMod } from "./logic";
 
 export interface FmState { m: string; d: string; open: string | null; edit: "day" | "mod" | null }
 
@@ -31,7 +31,7 @@ export function PrepBanner({ d }: { d: Data }) {
 
 export function FiscalView({ d, F, setF }: { d: Data; F: FmState; setF: (f: Partial<FmState>) => void }) {
   const T = todayTash(), P = d.points, mu = useMutations(), phone = useIsPhone();
-  const GT = useFillGrid<HTMLDivElement>(4, 220, 14, 4), GP = useFillGrid<HTMLDivElement>(P.length, 220, 12, 4);
+  const GM = useFillGrid<HTMLDivElement>(3, 220, 14, 3), GT = useFillGrid<HTMLDivElement>(4, 220, 14, 4), GP = useFillGrid<HTMLDivElement>(P.length, 220, 12, 4);
   const all = useMemo(() => fiscalDayList(d, T), [d, T]);
   const ms = useMemo(() => [...new Set(all.map((x) => x.slice(0, 7)).concat([T.slice(0, 7)]))].sort(), [all, T]);
   const m = ms.includes(F.m) ? F.m : ms[ms.length - 1], md = all.filter((x) => x.startsWith(m)), days = fmDays(d);
@@ -39,6 +39,10 @@ export function FiscalView({ d, F, setF }: { d: Data; F: FmState; setF: (f: Part
   const dayT = { c: 0, n: 0 }, totT = { c: 0, n: 0 };
   P.forEach((p) => { const x = fmDay(d, day, p); if (x) { dayT.c += x.c; dayT.n += x.n; } const g = fmGross(d, p, day); totT.c += g.c; totT.n += g.n; });
   const on = P.filter((p) => fmIsOn(d, p)).length;
+  const mT = useMemo(() => fmMonth(d, m, undefined, T), [d, m, T]);
+  const mP = useMemo(() => Object.fromEntries(P.map((p) => [p, fmMonth(d, m, p, T)])) as Record<string, ReturnType<typeof fmMonth>>, [d, m, T, P]);
+  const mName = MN[+m.slice(5, 7) - 1] + " " + m.slice(0, 4), mSub = mT.days ? `за весь месяц · по ${mT.days} ${pl(mT.days, "дню", "дням", "дням")} с данными` : "данных модулей за месяц нет";
+  const hasOpen = P.some((p) => { const q = fmMod(d, p); return q && (q.c0 || q.n0); });
   const L = md.slice().reverse().filter((x) => x <= T), pg = usePaging(L.length, "fm-days", -1, m);
   const edRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (F.open) setTimeout(() => edRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60); }, [F.open]);
@@ -75,22 +79,32 @@ export function FiscalView({ d, F, setF }: { d: Data; F: FmState; setF: (f: Part
       </div>
       <DayChips days={md} value={day} onPick={(x) => setF({ d: x, m: x.slice(0, 7) })} label="День" stat={(x) => fmDayStat(d, x)} title={(x) => dLong(x)} />
 
+      <div ref={GM.ref} className="grid auto-rows-fr gap-3.5" style={GM.style}>
+        <div style={GM.span(0)} className="min-w-0 [&>*]:h-full"><Tile i={nx()} hero><TileLabel>{"Всего · " + mName}</TileLabel><TileValue count={mT.c + mT.n} suffix=" сум" /><TileSub>{mT.days ? `нал ${fmt(mT.c)} · безнал ${fmt(mT.n)}` : mSub}</TileSub></Tile></div>
+        <div style={GM.span(1)} className="min-w-0 [&>*]:h-full"><Tile i={nx()}><TileLabel>{"Нал · " + mName}</TileLabel><TileValue count={mT.c} suffix=" сум" /><TileSub>{mSub}</TileSub></Tile></div>
+        <div style={GM.span(2)} className="min-w-0 [&>*]:h-full"><Tile i={nx()}><TileLabel>{"Безнал · " + mName}</TileLabel><TileValue count={mT.n} suffix=" сум" /><TileSub>{mSub}</TileSub></Tile></div>
+      </div>
+
       <div ref={GT.ref} className="grid auto-rows-fr gap-3.5" style={GT.style}>
         <div style={GT.span(0)} className="min-w-0 [&>*]:h-full"><Tile i={nx()} hero><TileLabel>{"Гросс нал · " + dShort(day)}</TileLabel><TileValue count={dayT.c} suffix=" сум" /><TileSub>{`по ${on} ${pl(on, "модулю", "модулям", "модулям")} за ${dLong(day)}`}</TileSub></Tile></div>
         <div style={GT.span(1)} className="min-w-0 [&>*]:h-full"><Tile i={nx()}><TileLabel>{"Гросс безнал · " + dShort(day)}</TileLabel><TileValue count={dayT.n} suffix=" сум" /><TileSub>карты и QR через фискальный модуль</TileSub></Tile></div>
-        <div style={GT.span(2)} className="min-w-0 [&>*]:h-full"><Tile i={nx()}><TileLabel>Гросс нал · всё время</TileLabel><TileValue count={totT.c} suffix=" сум" /><TileSub>{"нарастающим итогом по " + dShort(day)}</TileSub></Tile></div>
-        <div style={GT.span(3)} className="min-w-0 [&>*]:h-full"><Tile i={nx()}><TileLabel>Гросс безнал · всё время</TileLabel><TileValue count={totT.n} suffix=" сум" /><TileSub>{"нарастающим итогом по " + dShort(day)}</TileSub></Tile></div>
+        <div style={GT.span(2)} className="min-w-0 [&>*]:h-full"><Tile i={nx()}><TileLabel>Гросс нал · всё время</TileLabel><TileValue count={totT.c} suffix=" сум" /><TileSub>{"нарастающим итогом по " + dShort(day) + (hasOpen ? ", с остатком до учёта" : "")}</TileSub></Tile></div>
+        <div style={GT.span(3)} className="min-w-0 [&>*]:h-full"><Tile i={nx()}><TileLabel>Гросс безнал · всё время</TileLabel><TileValue count={totT.n} suffix=" сум" /><TileSub>{"нарастающим итогом по " + dShort(day) + (hasOpen ? ", с остатком до учёта" : "")}</TileSub></Tile></div>
       </div>
 
       <Card i={nx()} title="Точки и фискальные модули" note={`${on} из ${P.length}`}>
         <p className="text-[12.5px] text-muted-foreground">Подключено {on} из {P.length}. Нажмите карточку, чтобы внести гросс за {dLong(day)} или изменить данные модуля.</p>
-        <div ref={GP.ref} className="grid auto-rows-fr gap-3" style={GP.style}>{P.map((p, j) => <PointCard key={p} style={GP.span(j)} d={d} p={p} day={day} sel={F.open === p} onClick={() => setF({ open: F.open === p ? null : p, edit: null })} />)}</div>
+        <div ref={GP.ref} className="grid auto-rows-fr gap-3" style={GP.style}>{P.map((p, j) => <PointCard key={p} style={GP.span(j)} d={d} p={p} day={day} mon={mP[p]} sel={F.open === p} onClick={() => setF({ open: F.open === p ? null : p, edit: null })} />)}</div>
       </Card>
 
       {F.open && <div ref={edRef}><Editor i={nx()} key={F.open + day + (F.edit || "")} d={d} p={F.open} day={day} tab={F.edit || (fmIsOn(d, F.open) ? "day" : "mod")} setTab={(t) => setF({ edit: t })}
         onClose={() => setF({ open: null })} onClear={() => clearDay(F.open as string)}
         onSaveDay={async (v) => { try { await saveDay(day, { [F.open as string]: v }); toast.success(`${F.open} · ${dLong(day)} сохранено`); } catch { toast.error("Не сохранилось — проверьте связь"); } }}
         onSaveMod={async (v) => { try { await saveCfg(F.open as string, v); setF({ edit: "day" }); toast.success(`${F.open} · данные модуля сохранены`); } catch { toast.error("Не сохранилось — проверьте связь"); } }} /></div>}
+
+      {mT.days > 0 && <Card i={nx()} title={"Итого за месяц · " + MN[+m.slice(5, 7) - 1].toLowerCase()} note="по точкам · нал / безнал">
+        <div className="flex flex-wrap gap-2.5">{P.filter((p) => mP[p].days > 0).map((p) => <div key={p} className="glass-inner flex min-w-[140px] flex-1 flex-col gap-0.5 rounded-2xl border border-border p-3"><span className="flex items-center gap-2 text-[13px] font-semibold"><i className="size-2.5 rounded-full" style={{ background: pointColor(P, p) }} />{p}</span><span className="text-[11px] text-muted-foreground">нал</span><b className="num">{fmt(mP[p].c)}</b><span className="text-[11px] text-muted-foreground">безнал</span><b className="num text-[13px]">{fmt(mP[p].n)}</b></div>)}</div>
+      </Card>}
 
       <Card i={nx()} title={"По дням · " + MN[+m.slice(5, 7) - 1].toLowerCase()} note="нал / безнал">
         <RowCards columns={dayCols} rows={L.slice(pg.from, pg.to)} rowKey={(x) => x} selectedKey={day} onRowClick={(x) => setF({ d: x, m: x.slice(0, 7) })} empty="Дней пока нет"
@@ -101,17 +115,19 @@ export function FiscalView({ d, F, setF }: { d: Data; F: FmState; setF: (f: Part
   );
 }
 
-function PointCard({ d, p, day, sel, onClick, style }: { style?: React.CSSProperties; d: Data; p: string; day: string; sel: boolean; onClick: () => void }) {
+function PointCard({ d, p, day, mon, sel, onClick, style }: { style?: React.CSSProperties; d: Data; p: string; day: string; mon: ReturnType<typeof fmMonth>; sel: boolean; onClick: () => void }) {
   const m = fmMod(d, p) || {}, on = fmIsOn(d, p), x = fmDay(d, day, p), g = fmGross(d, p, day), k = fmKassa(d, day, p);
   const st: [Tone, string] = !on ? ["off", "Не подключён"] : x ? ["ok", "Внесено"] : k.c || k.n ? ["warn", "Нет данных за день"] : ["idle", "Продаж не было"];
   const row = (l: string, v?: string) => <div className="flex justify-between gap-2 text-[12.5px]"><span className="text-muted-foreground">{l}</span><b className={cn("truncate font-medium", !v && "font-normal text-muted-foreground")}>{v || "не указано"}</b></div>;
+  const col = (t: string, c: string, n: string) => <div className="min-w-0"><span className="text-muted-foreground">{t}</span><span className="mt-0.5 block text-[11px] text-muted-foreground">нал</span><b className="num block whitespace-nowrap">{c}</b><span className="block text-[11px] text-muted-foreground">безнал</span><b className="num block whitespace-nowrap">{n}</b></div>;
   return (
     <button type="button" onClick={onClick} style={style} aria-expanded={sel} className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border p-3.5 text-left transition", sel ? "border-primary bg-accent" : "glass-inner border-border hover:bg-muted/60", !on && "opacity-70")}>
       <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 font-semibold"><span className="size-2.5 rounded-full" style={{ background: pointColor(d.points, p) }} />{p}</span><Pill tone={st[0]}>{st[1]}</Pill></div>
       {row("Касса (серийный №)", m.kassa)}{row("Фискальный модуль", m.fm)}{row("Торговый пункт", m.tp)}
-      <div className="mt-1 grid grid-cols-2 gap-2 border-t border-border pt-2 text-[12.5px]">
-        <div><span className="text-muted-foreground">За {dShort(day)}</span><p className="flex justify-between"><em className="text-muted-foreground not-italic">нал</em><b className="num">{x ? fmt(x.c) : "—"}</b></p><p className="flex justify-between"><em className="text-muted-foreground not-italic">безнал</em><b className="num">{x ? fmt(x.n) : "—"}</b></p></div>
-        <div><span className="text-muted-foreground">За всё время</span><p className="flex justify-between"><em className="text-muted-foreground not-italic">нал</em><b className="num">{on ? fmt(g.c) : "—"}</b></p><p className="flex justify-between"><em className="text-muted-foreground not-italic">безнал</em><b className="num">{on ? fmt(g.n) : "—"}</b></p></div>
+      <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-2 text-[12.5px]">
+        {col("За " + dShort(day), x ? fmt(x.c) : "—", x ? fmt(x.n) : "—")}
+        {col("За месяц", mon.days ? fmt(mon.c) : "—", mon.days ? fmt(mon.n) : "—")}
+        <div className="col-span-2">{col("За всё время", on ? fmt(g.c) : "—", on ? fmt(g.n) : "—")}</div>
       </div>
       <span className="mt-0.5 flex items-center gap-1 text-[12.5px] font-medium text-primary">{on ? (x ? "Изменить" : "Внести гросс") : "Подключить модуль"}<ChevronDown className="size-3.5" /></span>
     </button>

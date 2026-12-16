@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797396028.1148891,
-    "seen": 1797410876.0969694,
-    "ast_hash": "b90c16988198e20e819dfebebd30de20",
+    "mtime": 1797452176.7886717,
+    "seen": 1797452459.8862991,
+    "ast_hash": "f1c89f283677b03ad9a3691da0f71149",
     "semantic_hash": ""
   },
   "README.md": {
@@ -600,9 +600,9 @@
     "semantic_hash": ""
   },
   "web/src/features/report/FiscalView.tsx": {
-    "mtime": 1796988624.8347607,
-    "seen": 1797001179.145993,
-    "ast_hash": "4202014f5b5176bd4caaa04e9af93466",
+    "mtime": 1797452413.8813448,
+    "seen": 1797452459.8846416,
+    "ast_hash": "54ecea4e78b16ac18493da5fbf89bee6",
     "semantic_hash": ""
   },
   "web/src/features/report/ReportPage.tsx": {
@@ -624,9 +624,9 @@
     "semantic_hash": ""
   },
   "web/src/features/report/logic.ts": {
-    "mtime": 1796988624.8347607,
-    "seen": 1797001179.1459982,
-    "ast_hash": "1f3e6dc3acb25463aeffd2e47c4b88cb",
+    "mtime": 1797451845.3381236,
+    "seen": 1797452459.8847127,
+    "ast_hash": "fc66414fe50be7679a37afd6456e9e08",
     "semantic_hash": ""
   },
   "web/src/features/report/optic-xlsx.ts": {
@@ -1302,9 +1302,9 @@
     "semantic_hash": ""
   },
   "web/scripts/stress.py": {
-    "mtime": 1797378117.06113,
-    "seen": 1797378595.7261727,
-    "ast_hash": "eec314794c4fed6245987bddaa6335c1",
+    "mtime": 1797452413.8817756,
+    "seen": 1797452459.882025,
+    "ast_hash": "20b73e265fffdc2fc3e8b855e862a19c",
     "semantic_hash": ""
   },
   ".github/workflows/deploy.yml": {
@@ -1611,6 +1611,12 @@
     "mtime": 1797374847.9297655,
     "seen": 1797375070.0634527,
     "ast_hash": "af573cb74d47d311a79d4a797fdfe658",
+    "semantic_hash": ""
+  },
+  "web/scripts/fm-month-check.ts": {
+    "mtime": 1797451868.9884381,
+    "seen": 1797452459.8817396,
+    "ast_hash": "0ba2df8832ffdaf0f259aec4ed54d165",
     "semantic_hash": ""
   },
   "web/package-lock.json": {

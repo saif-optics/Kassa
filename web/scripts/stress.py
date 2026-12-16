@@ -13,7 +13,8 @@ ap.add_argument("base"); ap.add_argument("--parts", default="matrix,rapid,clicks
 ap.add_argument("--size", default="m", choices=["s", "m", "l"], help="размер текста (localStorage kassa-web.size) для всех частей")
 ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".out", "stress"))
 ap.add_argument("--shots", action="store_true", help="снимки состояний (st_*.png) в OUT/shots")
-ap.add_argument("--sections", default="", help="для части clicks: только эти разделы через запятую")
+ap.add_argument("--sections", default="", help="для частей matrix и clicks: только эти разделы через запятую")
+ap.add_argument("--report-view", default="", help="вид раздела «Отчёт р/с» (localStorage kassa-web.report.view): rs или fm")
 ap.add_argument("--mid", action="store_true", help="matrix: «промежуточные» размеры 1310x818, 930x700, 698x931, 354x767 вместо набора по умолчанию")
 ap.add_argument("--preview", default="", help="адрес vite preview (сборка) для части slow; по умолчанию base")
 args = ap.parse_args()
@@ -157,6 +158,7 @@ def boot(b, w, h, scheme="dark", q="", hash_="home", **kw):
     c = b.new_context(viewport={"width": w, "height": h}, color_scheme=scheme, **kw)
     c.add_init_script(f"try{{localStorage.setItem('kassa-web.theme','{scheme}')}}catch(e){{}}")
     c.add_init_script(f"try{{localStorage.setItem('kassa-web.size','{args.size}')}}catch(e){{}}")
+    if args.report_view: c.add_init_script(f"try{{localStorage.setItem('kassa-web.report.view','{args.report_view}')}}catch(e){{}}")
     p = c.new_page(); p.goto(url(q, hash_)); wait_splash(p); return c, p
 
 def wait_splash(p, ms=6000):
@@ -200,7 +202,7 @@ def matrix_job(a):
     with sync_playwright() as pw:
         b = pw.chromium.launch(); c, p = boot(b, w, h, scheme)
         hook(p, R, lambda: cur[0])
-        for sec in SECTIONS:
+        for sec in ([x.strip() for x in args.sections.split(",") if x.strip()] if args.sections else SECTIONS):
             cur[0] = f"{sec} {w} {scheme}"
             p.evaluate(f"location.hash='{sec}'"); p.wait_for_timeout(1700)
             R.res(cur[0], p.evaluate(CHECK, {"tap": w < 640}))
@@ -427,7 +429,7 @@ def main():
         jobs = []
         if "matrix" in parts: jobs += [pool.apply_async(matrix_job, ((w, h, sc),)) for (w, h) in SIZES for sc in ("dark", "light")]
         if "rapid" in parts: jobs.append(pool.apply_async(rapid_job, (0,)))
-        if "clicks" in parts: jobs += [pool.apply_async(clicks_job, (s,)) for s in (args.sections.split(",") if args.sections else SECTIONS)]
+        if "clicks" in parts: jobs += [pool.apply_async(clicks_job, (s,)) for s in ([x.strip() for x in args.sections.split(",") if x.strip()] if args.sections else SECTIONS)]
         if "edge" in parts: jobs.append(pool.apply_async(edge_job, (0,)))
         if "anim" in parts: jobs.append(pool.apply_async(anim_job, (0,)))
         if "slow" in parts: jobs.append(pool.apply_async(slow_job, (0,)))
