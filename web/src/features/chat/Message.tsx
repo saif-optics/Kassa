@@ -1,11 +1,12 @@
 // Одно сообщение ленты: пузырь (свои справа, чужие слева с подписью), цитата, фото, метки, меню действий («…»).
+// «@Подпись» из снимка mentions сообщения — выделена; упомянули меня (или «@Все») — пузырь подсвечен и значок «@».
 import { memo, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import { motion } from "motion/react";
 import { DUR, EASE } from "@/lib/motion";
-import { AlertCircle, Check, Clock, Copy, ListPlus, MoreHorizontal, Pencil, Pin, PinOff, Reply, RotateCw, Trash2, X } from "lucide-react";
+import { AlertCircle, AtSign, Check, Clock, Copy, ListPlus, MoreHorizontal, Pencil, Pin, PinOff, Reply, RotateCw, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { canEditOwn, fullTime, hm, preview, type Msg } from "./logic";
+import { canEditOwn, fullTime, hm, preview, splitMentions, type Msg } from "./logic";
 import { Thumb } from "./Photo";
 
 export interface MsgCtx {
@@ -19,6 +20,13 @@ function mark(text: string, q: string): ReactNode {
   const t = q.trim(); if (!t) return text;
   const parts = text.split(new RegExp(`(${esc(t)})`, "ig"));
   return parts.map((p, i) => (i % 2 ? <mark key={i} className="rounded bg-warn-soft px-0.5 text-inherit">{p}</mark> : p));
+}
+
+/** текст с выделенными «@Подписями» и найденным при поиске */
+function Body({ m, q }: { m: Msg; q: string }) {
+  const parts = splitMentions(m.body, m.mentions);
+  return <>{parts.map((p, i) => typeof p === "string" ? <span key={i}>{mark(p, q)}</span>
+    : <span key={i} className={cn("font-semibold", m.mine ? "underline decoration-primary-foreground/50 underline-offset-2" : "text-primary")}>{mark(p.at, q)}</span>)}</>;
 }
 
 const ITEM = "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13.5px] outline-none select-none data-[highlighted]:bg-accent data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
@@ -49,13 +57,13 @@ function Menu({ m, c }: { m: Msg; c: MsgCtx }) {
 }
 
 function MessageView({ m, first, last, c, enter }: { m: Msg; first: boolean; last: boolean; c: MsgCtx; enter?: boolean }) {
-  const mine = m.mine, del = !!m.deleted_at, hit = c.flash === m.id;
+  const mine = m.mine, del = !!m.deleted_at, hit = c.flash === m.id, me = !!m.mentions_me && !mine && !del;
   return (
     <motion.div data-mid={m.id} initial={enter ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: enter ? DUR.fast : 0, ease: EASE.out }} className={cn("group/m flex w-full min-w-0", mine ? "justify-end" : "justify-start", first ? "mt-2.5" : "mt-0.5")}>
       <div className={cn("relative min-w-0 max-w-[88%] sm:max-w-[72%]")}>
         {!mine && first && c.showAuthor && <div className="mb-0.5 truncate px-1 text-[12px] font-semibold text-muted-foreground">{m.author_label}</div>}
         <div className={cn("min-w-0 rounded-2xl px-3 py-2 text-[14.5px] leading-snug transition-shadow duration-(--dur-base)",
-          mine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground", mine ? (last ? "rounded-br-md" : "") : (last ? "rounded-bl-md" : ""),
+          mine ? "bg-primary text-primary-foreground" : me ? "bg-primary/12 text-foreground ring-1 ring-primary/35" : "bg-muted text-foreground", mine ? (last ? "rounded-br-md" : "") : (last ? "rounded-bl-md" : ""),
           hit && "ring-2 ring-warn", m.failed && "ring-1 ring-minus", m.pending && !m.failed && "opacity-70")}>
           {m.reply && !del && (
             <button type="button" onClick={() => m.reply && !m.reply.deleted && c.onQuote(m.reply.id)} aria-label="Перейти к исходному сообщению"
@@ -68,10 +76,11 @@ function MessageView({ m, first, last, c, enter }: { m: Msg; first: boolean; las
           ) : (
             <>
               {m.photo_path && <div className={cn(m.body && "mb-1.5")}><Thumb path={m.photo_path} onOpen={c.onPhoto} /></div>}
-              {m.body && <div className="break-words whitespace-pre-wrap [overflow-wrap:anywhere]">{mark(m.body, c.q)}</div>}
+              {m.body && <div className="break-words whitespace-pre-wrap [overflow-wrap:anywhere]">{m.mentions?.length ? <Body m={m} q={c.q} /> : mark(m.body, c.q)}</div>}
             </>
           )}
           <div className={cn("mt-0.5 flex items-center justify-end gap-1.5 text-[11px] leading-none", mine ? "text-primary-foreground/75" : "text-muted-foreground")}>
+            {me && <AtSign className="size-3 text-primary" aria-label="вас упомянули" />}
             {m.pinned && <Pin className="size-3" aria-label="закреплено" />}
             {m.edited_at && !del && <span>изм.</span>}
             <time dateTime={m.created_at} title={fullTime(m.created_at)} className="num">{hm(m.created_at)}</time>

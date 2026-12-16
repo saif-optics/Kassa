@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797377448.5751638,
-    "seen": 1797378595.7298,
-    "ast_hash": "ac3ac08f9773b0673fc7cec04349a490",
+    "mtime": 1797396028.1148891,
+    "seen": 1797410876.0969694,
+    "ast_hash": "b90c16988198e20e819dfebebd30de20",
     "semantic_hash": ""
   },
   "README.md": {
@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "web/src/App.tsx": {
-    "mtime": 1797376684.844607,
-    "seen": 1797376722.7621703,
-    "ast_hash": "82e83110e13669c5bf3be09c631aa909",
+    "mtime": 1797408671.5023289,
+    "seen": 1797410876.0926533,
+    "ast_hash": "c27f5a3b3b640f85df46f848cfa990db",
     "semantic_hash": ""
   },
   "web/src/components/Card.tsx": {
@@ -1524,21 +1524,21 @@
     "semantic_hash": ""
   },
   "web/src/features/chat/ChatPage.tsx": {
-    "mtime": 1797376670.7690911,
-    "seen": 1797376722.7632906,
-    "ast_hash": "bc2a088e685dc35f13f3f65162764895",
+    "mtime": 1797410270.977661,
+    "seen": 1797410876.0940497,
+    "ast_hash": "a096999391d5f532f08253ede3864cc2",
     "semantic_hash": ""
   },
   "web/src/features/chat/Composer.tsx": {
-    "mtime": 1797375879.5671673,
-    "seen": 1797375989.232923,
-    "ast_hash": "cc8b3953f3bd736ccbf18227ed1a7828",
+    "mtime": 1797410262.4697666,
+    "seen": 1797410876.0940516,
+    "ast_hash": "bfcbcb2334e17a5efe5a64332556a555",
     "semantic_hash": ""
   },
   "web/src/features/chat/Message.tsx": {
-    "mtime": 1797376670.769671,
-    "seen": 1797376722.7633092,
-    "ast_hash": "746f50ec259a38db7f297f7874aa8498",
+    "mtime": 1797408549.3608446,
+    "seen": 1797410876.0940537,
+    "ast_hash": "789614a7ef81b38e9a8fac1eaa5117e0",
     "semantic_hash": ""
   },
   "web/src/features/chat/Photo.tsx": {
@@ -1554,39 +1554,39 @@
     "semantic_hash": ""
   },
   "web/src/features/chat/ThreadList.tsx": {
-    "mtime": 1797358239.3505774,
-    "seen": 1797375006.9496915,
-    "ast_hash": "d287a9d47a7c1d7d5efadf045882dc67",
+    "mtime": 1797408565.0779126,
+    "seen": 1797410876.0941024,
+    "ast_hash": "400b14474557b6c6d444aca3cee883a1",
     "semantic_hash": ""
   },
   "web/src/features/chat/api.ts": {
-    "mtime": 1797358239.3507705,
-    "seen": 1797375006.9496927,
-    "ast_hash": "fa65ca56521293ad24524b39f1873306",
+    "mtime": 1797408415.838973,
+    "seen": 1797410876.0941038,
+    "ast_hash": "ad0e3ddb6b75d9578cfddc9d5e16c97b",
     "semantic_hash": ""
   },
   "web/src/features/chat/demo.ts": {
-    "mtime": 1797358239.3507705,
-    "seen": 1797375006.949694,
-    "ast_hash": "15990c721c3aded96c09795ad9bdeef8",
+    "mtime": 1797408651.9729908,
+    "seen": 1797410876.094106,
+    "ast_hash": "97cb212086b5f429c323963003165719",
     "semantic_hash": ""
   },
   "web/src/features/chat/logic.ts": {
-    "mtime": 1797358239.3507705,
-    "seen": 1797375006.9496953,
-    "ast_hash": "dd01d4ae23b88465ae834a42cc3e7170",
+    "mtime": 1797408396.1820815,
+    "seen": 1797410876.0941079,
+    "ast_hash": "637dba0348cf911ca95ed367aea4a130",
     "semantic_hash": ""
   },
   "web/src/features/chat/unread.ts": {
-    "mtime": 1797358239.3507705,
-    "seen": 1797375006.9496965,
-    "ast_hash": "2b60540094069ab7764efca4305373ed",
+    "mtime": 1797408426.6707788,
+    "seen": 1797410876.0941095,
+    "ast_hash": "013bccfc31929ee72406cd4c45b1fe66",
     "semantic_hash": ""
   },
   "web/src/features/chat/useChat.ts": {
-    "mtime": 1797358239.3507705,
-    "seen": 1797375006.9496973,
-    "ast_hash": "84883e20a5b8404bfb59b90287bb9c08",
+    "mtime": 1797409559.6714537,
+    "seen": 1797410876.0941112,
+    "ast_hash": "0e37ace88a5ac946c91d3bbf567fa473",
     "semantic_hash": ""
   },
   "web/src/features/chat/useViewport.ts": {

@@ -23,10 +23,10 @@ import { Lightbox } from "./Photo";
 import { CleanupSheet, ConfirmSheet, NewDmSheet } from "./Sheets";
 import { ThreadIcon, ThreadList } from "./ThreadList";
 import { TASK_STASH, buildFeed, errMsg, preview, seedFromMsg, tkey, type Msg, type Person, type Thread } from "./logic";
-import { useChatData } from "./useChat";
+import { useChatData, useChatMembers } from "./useChat";
 import { useVisualViewport } from "./useViewport";
 
-interface Out { key: string; tk: string; msg: Msg; photo: File | null; reply: Msg | null; peer: string | null; thread: string | null }
+interface Out { key: string; tk: string; msg: Msg; photo: File | null; reply: Msg | null; peer: string | null; thread: string | null; mentions: string[] }
 const NEAR = 90; // насколько близко к низу считается «внизу», px
 const virtual = (k: string | null) => !k || k === "new" || k.startsWith("dm:");
 
@@ -74,7 +74,7 @@ export function ChatPage({ d }: { d: Data }) {
   useEffect(() => {
     const by = new Map<string, Out[]>(); out.forEach((o) => { if (!o.photo) by.set(o.tk, [...(by.get(o.tk) || []), o]); });
     try {
-      by.forEach((l, k) => { localStorage.setItem(OK(k), JSON.stringify(l.map((o) => ({ key: o.key, thread: o.thread, peer: o.peer, reply: o.reply, msg: o.msg })))); saved.current.add(k); });
+      by.forEach((l, k) => { localStorage.setItem(OK(k), JSON.stringify(l.map((o) => ({ key: o.key, thread: o.thread, peer: o.peer, reply: o.reply, msg: o.msg, mentions: o.mentions })))); saved.current.add(k); });
       [...saved.current].forEach((k) => { if (!by.has(k)) { localStorage.removeItem(OK(k)); saved.current.delete(k); } });
     } catch { /* нет хранилища */ }
   }, [out]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -83,12 +83,13 @@ export function ChatPage({ d }: { d: Data }) {
     try {
       const raw = localStorage.getItem(OK(tk)); if (!raw) return;
       const arr = JSON.parse(raw) as Partial<Out>[];
-      const back = arr.filter((x): x is Out => !!x && typeof x.key === "string" && !!x.msg && typeof x.msg.body === "string").map((x) => ({ key: x.key, tk, thread: x.thread ?? null, peer: x.peer ?? null, reply: x.reply ?? null, photo: null, msg: { ...x.msg, pending: true, failed: true } }));
+      const back = arr.filter((x): x is Out => !!x && typeof x.key === "string" && !!x.msg && typeof x.msg.body === "string").map((x) => ({ key: x.key, tk, thread: x.thread ?? null, peer: x.peer ?? null, reply: x.reply ?? null, photo: null, mentions: Array.isArray(x.mentions) ? x.mentions.filter((k): k is string => typeof k === "string").slice(0, 20) : [], msg: { ...x.msg, pending: true, failed: true } }));
       if (back.length) setOut((l) => [...l, ...back.filter((b) => !l.some((o) => o.key === b.key))]);
     } catch { /* битая запись — игнорируем */ }
   }, [tk]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const canWrite = !!active && !active.archived && !data.denied && active.can_write !== false; // остальное решает сервер (can_write)
+  const members = useChatMembers(a, tid, canWrite && !!tid); // участники для «@» (в новой личной беседе без id — нет)
   useEffect(() => { if (data.denied) toast.error("Доступ отключён", { id: "chat-denied" }); }, [data.denied]);
   useEffect(() => { if (data.gone) { toast.error("Беседа недоступна"); setDflt(null); location.hash = "chat"; } }, [data.gone]);
   const readOnlyWhy = !active ? "" : active.archived ? "Беседа в архиве" : !canWrite && active.kind === "point" ? `Точка «${active.point}» — только чтение (точка просмотра)` : "";
@@ -96,14 +97,14 @@ export function ChatPage({ d }: { d: Data }) {
   // ---------- сообщения на экране ----------
   const mine = useMemo(() => out.filter((o) => o.tk === tk).map((o) => o.msg), [out, tk]);
   const shown = useMemo(() => { const t = q.trim().toLowerCase(); return t ? data.msgs.filter((m) => !m.deleted_at && m.body.toLowerCase().includes(t)) : data.msgs; }, [data.msgs, q]);
-  const [newFrom, setNewFrom] = useState<number | null>(null), captured = useRef("");
+  const [newFrom, setNewFrom] = useState<number | null>(null), captured = useRef(""), [capT, setCapT] = useState(""); // capT — для какой беседы плашка «Новые» уже посчитана (в этой отрисовке)
   const feed = useMemo(() => buildFeed(q.trim() ? shown : [...shown, ...mine], q.trim() ? null : newFrom), [shown, mine, newFrom, q]);
   const last = data.msgs.at(-1)?.id ?? 0;
   // анимация появления — только у сообщений, пришедших после открытия беседы (первая страница и старые — без каскада)
   const base = useRef<{ tk: string; max: number } | null>(null), animated = useRef(new Set<string>());
   // «К последним»/переход к цитате подгружают целую страницу: пока лента отделена или грузится — точка отсчёта сбрасывается и пересчитывается по свежей странице (без каскада)
   if (data.detached || data.loading) base.current = null;
-  if (!data.detached && !data.loading && data.msgs.length && base.current?.tk !== tk) { base.current = { tk, max: data.msgs.at(-1)!.id }; animated.current = new Set(); }
+  if (!data.detached && !data.loading && data.msgs.length && data.loadedFor === tid && base.current?.tk !== tk) { base.current = { tk, max: data.msgs.at(-1)!.id }; animated.current = new Set(); }
   // ключ pending→настоящий id перемонтирует строку уже с enter=false (client_id в animated) — так задумано, второй анимации нет
   const isFresh = (m: Msg) => {
     if (!base.current || base.current.tk !== tk) return false;
@@ -118,24 +119,27 @@ export function ChatPage({ d }: { d: Data }) {
   }, [feed]);
 
   // «Новые»: перед первым непрочитанным, считаем один раз при открытии беседы
-  useEffect(() => {
-    if (!tid || data.loading || !list || captured.current === tid || !data.msgs.length) return;
-    captured.current = tid;
+  useLayoutEffect(() => {
+    if (!tid || data.loading || !list || captured.current === tid || data.loadedFor !== tid) return; // msgs ещё от прежней беседы — ждём
+    captured.current = tid; setCapT(tid);
     const n = active?.unread || 0;
-    if (n > 0) { const others = data.msgs.filter((m) => !m.mine && !m.deleted_at); setNewFrom(others.length >= n ? others[others.length - n].id : others[0]?.id ?? null); }
-  }, [tid, data.loading, data.msgs, list, active]);
+    if (n > 0 && data.msgs.length) { const others = data.msgs.filter((m) => !m.mine && !m.deleted_at); setNewFrom(others.length >= n ? others[others.length - n].id : others[0]?.id ?? null); }
+  }, [tid, data.loading, data.msgs, data.loadedFor, list, active]);
   useEffect(() => { if (!tid) captured.current = ""; }, [tid]);
-  useEffect(() => { captured.current = ""; }, [tk]);
+  useEffect(() => { captured.current = ""; setCapT(""); }, [tk]);
 
   // ---------- прокрутка ----------
   const sc = useRef<HTMLDivElement>(null), stick = useRef(true), opened = useRef(""), anchor = useRef<{ h: number; top: number } | null>(null), seen = useRef(0);
   const [atBottom, setAtBottom] = useState(true), [unseen, setUnseen] = useState(0), [vis, setVis] = useState(0);
   const toBottom = (smooth = false) => { const el = sc.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth && !reduce ? "smooth" : "auto" }); };
-  const onScroll = () => { const el = sc.current; if (!el) return; const near = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR; stick.current = near; setAtBottom((v) => (v === near ? v : near)); if (near) setUnseen(0); };
+  const navLock = useRef(0); // пока лента едет к сообщению (цитата, закреп, упоминание), «внизу» не считается: не прилипнуть к низу и не отметить всё прочитанным
+  const onScroll = () => { const el = sc.current; if (!el) return; const near = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR && performance.now() > navLock.current; stick.current = near; setAtBottom((v) => (v === near ? v : near)); if (near) setUnseen(0); };
   useLayoutEffect(() => {
     const el = sc.current; if (!el || data.loading) return;
     if (anchor.current) { el.scrollTop = anchor.current.top + (el.scrollHeight - anchor.current.h); anchor.current = null; return; }
     if (opened.current !== tk) {
+      // ждём первую страницу этой беседы (не прежней) и плашку «Новые» (её ставит эффект ниже), иначе прокрутка уедет вниз и всё отметится прочитанным
+      if (data.loadedFor !== tid || (!!tid && !!active?.unread && capT !== tid)) return;
       opened.current = tk; seen.current = last;
       const nd = el.querySelector<HTMLElement>("[data-newdiv]");
       if (nd) el.scrollTop = Math.max(0, nd.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 56); else toBottom();
@@ -169,46 +173,57 @@ export function ChatPage({ d }: { d: Data }) {
   useEffect(() => { const f = () => setVis((n) => n + 1); document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f); }, []);
   const readTo = useRef<Record<string, number>>({});
   useEffect(() => {
-    if (!tid || data.loading || data.detached || !atBottom || document.visibilityState !== "visible" || !last) return;
+    // не по ленте прежней беседы; низ — по stick (atBottom в первом проходе после смены беседы ещё от прежней)
+    if (!tid || data.loading || data.detached || data.loadedFor !== tid || opened.current !== tk || !atBottom || !stick.current || document.visibilityState !== "visible" || !last) return;
     if ((readTo.current[tid] || 0) >= last) return;
     readTo.current[tid] = last; data.markRead(last);
-  }, [tid, last, atBottom, data.loading, data.detached, vis]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tid, last, atBottom, data.loading, data.detached, data.loadedFor, capT, vis]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // переход к сообщению (цитата, закреп)
-  const goTo = useCallback(async (id: number) => {
+  const goTo = useCallback(async (id: number): Promise<boolean> => {
     setQ(""); setSearching(false);
-    if (!sc.current?.querySelector(`[data-mid="${id}"]`)) { try { if (!(await data.jumpTo(id))) { toast.message("Сообщение не найдено"); return; } } catch (e) { toast.error(errMsg(e)); return; } }
-    setTarget(id);
+    if (!sc.current?.querySelector(`[data-mid="${id}"]`)) { try { if (!(await data.jumpTo(id))) { toast.message("Сообщение не найдено"); return false; } } catch (e) { toast.error(errMsg(e)); return false; } }
+    stick.current = false; setTarget(id); return true; // лента не «прилипает» к низу, пока едет к сообщению
   }, [data]);
+  // «@N» в списке бесед: открыть беседу на первом непрочитанном упоминании; после показа — прочитано до него (следующий тап — к следующему)
+  const [jump, setJump] = useState<{ tk: string; id: number } | null>(null);
+  const onMention = (t: Thread) => { const k = tkey(t); if (t.first_mention_id) setJump({ tk: k, id: t.first_mention_id }); if (k !== tk || (single && !selKey)) pick(t); };
+  useEffect(() => {
+    if (!jump || jump.tk !== tk || !tid || data.loading || data.loadedFor !== tid || !data.msgs.length || opened.current !== tk) return;
+    const id = jump.id; setJump(null);
+    seen.current = Math.max(seen.current, data.msgs.at(-1)?.id ?? 0); setUnseen(0); // страница вокруг упоминания — не «новые»
+    void goTo(id).then((ok) => { if (ok) data.markRead(id, true); });
+  }, [jump, tk, tid, data.loading, data.loadedFor, data.msgs.length, capT]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (target == null) return; const el = sc.current?.querySelector<HTMLElement>(`[data-mid="${target}"]`); if (!el) return;
+    stick.current = false; navLock.current = performance.now() + (reduce ? 120 : 900);
     el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); setFlash(target); setTarget(null);
   }, [target, data.msgs, reduce]);
   useEffect(() => { if (flash == null) return; const t = window.setTimeout(() => setFlash(null), 1800); return () => clearTimeout(t); }, [flash]);
 
   // ---------- отправка ----------
-  const sendOne = async (o: { thread: string | null; body: string; photo: File | null; reply: Msg | null; peer: string | null; clientId: string }): Promise<boolean> => {
+  const sendOne = async (o: { thread: string | null; body: string; photo: File | null; reply: Msg | null; peer: string | null; clientId: string; mentions: string[] }): Promise<boolean> => {
     let path: string | null = null;
     try {
       const api = await chatApi(a);
       let th = o.thread;
       if (o.photo) { if (!th) th = (await api.openDm(o.peer)).id; path = await uploadPhoto(th, o.photo); } // фото в новую личную беседу: сначала создаём её
-      const r = await api.send({ thread: th, body: o.body, photo: path, reply: o.reply?.id ?? null, peer: th ? null : o.peer, clientId: o.clientId });
+      const r = await api.send({ thread: th, body: o.body, photo: path, reply: o.reply?.id ?? null, peer: th ? null : o.peer, clientId: o.clientId, mentions: o.mentions });
       if (!o.thread) { setPendingDm(null); await data.refresh(); swapKey(r.thread_id); } else await data.refresh();
       return true;
     } catch (e) { if (path) void removePhotos([path]); toast.error(errMsg(e)); return false; }
   };
   const onSend = async (x: SendIn): Promise<boolean | "queued"> => {
     if (!active) return false;
-    const base = { thread: tid, body: x.text.trim(), photo: x.photo, reply: x.reply, peer: active.peer_email || null, clientId: x.clientId };
-    const entry = (failed: boolean): Out => ({ key: x.clientId, tk, thread: tid, peer: base.peer, photo: x.photo, reply: x.reply, msg: { id: -1, client_id: x.clientId, author_label: "Вы", mine: true, body: base.body, photo_path: null, reply: x.reply ? { id: x.reply.id, author_label: x.reply.author_label, body: preview(x.reply.body, !!x.reply.photo_path, 120), has_photo: !!x.reply.photo_path } : null, pinned: false, edited_at: null, deleted_at: null, created_at: new Date().toISOString(), pending: true, failed } });
+    const base = { thread: tid, body: x.text.trim(), photo: x.photo, reply: x.reply, peer: active.peer_email || null, clientId: x.clientId, mentions: x.mentions };
+    const entry = (failed: boolean): Out => ({ key: x.clientId, tk, thread: tid, peer: base.peer, photo: x.photo, reply: x.reply, mentions: x.mentions, msg: { id: -1, client_id: x.clientId, author_label: "Вы", mine: true, body: base.body, photo_path: null, mentions: (members || []).filter((m) => x.mentions.includes(m.key)), reply: x.reply ? { id: x.reply.id, author_label: x.reply.author_label, body: preview(x.reply.body, !!x.reply.photo_path, 120), has_photo: !!x.reply.photo_path } : null, pinned: false, edited_at: null, deleted_at: null, created_at: new Date().toISOString(), pending: true, failed } });
     if (navigator.onLine === false) { setOut((l) => [...l, entry(true)]); return "queued"; }
     return await sendOne(base);
   };
   const retry = async (m: Msg) => {
     const o = out.find((x) => x.key === m.client_id); if (!o) return;
     setOut((l) => l.map((x) => (x.key === o.key ? { ...x, msg: { ...x.msg, failed: false } } : x)));
-    const ok = await sendOne({ thread: o.thread, body: o.msg.body, photo: o.photo, reply: o.reply, peer: o.peer, clientId: o.key });
+    const ok = await sendOne({ thread: o.thread, body: o.msg.body, photo: o.photo, reply: o.reply, peer: o.peer, clientId: o.key, mentions: o.mentions || [] });
     setOut((l) => (ok ? l.filter((x) => x.key !== o.key) : l.map((x) => (x.key === o.key ? { ...x, msg: { ...x.msg, failed: true } } : x))));
   };
   const onEdit = async (m: Msg, text: string) => {
@@ -315,12 +330,12 @@ export function ChatPage({ d }: { d: Data }) {
       </div>
       <AnimatePresence initial={false}>{data.bad && <motion.div key="bad" {...collapse(reduce)} className="overflow-hidden"><p role="status" className="flex items-center gap-2 border-t border-border bg-warn-soft px-3.5 py-1.5 text-[12.5px] text-warn"><WifiOff className="size-4 shrink-0" />Нет связи. Пробуем снова…</p></motion.div>}</AnimatePresence>
       {canWrite ? (
-        <Composer tkey={tk} reply={reply} edit={edit} canPhoto focusTick={focusTick}
+        <Composer tkey={tk} reply={reply} edit={edit} canPhoto focusTick={focusTick} members={tid ? members : null}
           onCancelReply={() => setReply(null)} onCancelEdit={() => setEdit(null)} onSend={onSend} onEdit={onEdit} />
       ) : <p className="border-t border-border bg-card/60 px-4 py-3 text-center text-[13px] text-muted-foreground">{readOnlyWhy || "Писать в эту беседу нельзя"}</p>}
     </div>);
 
-  const listPane = <ThreadList threads={list} active={tk || null} onPick={pick} color={color} loading={!list} />;
+  const listPane = <ThreadList threads={list} active={tk || null} onPick={pick} onMention={onMention} color={color} loading={!list} />;
   const card = "glass flex min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl";
   return (
     <div className="flex flex-col gap-3.5">

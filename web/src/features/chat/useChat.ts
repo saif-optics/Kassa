@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isDemo } from "@/lib/source";
 import type { Access } from "@/lib/access";
 import { chatApi, type ChatApi } from "./api";
-import { isDenied, isGone, mergeMsgs, noChatDb, type Msg, type Thread } from "./logic";
+import { isDenied, isGone, mergeMsgs, noChatDb, type Member, type Msg, type Thread } from "./logic";
 import { setChatUnread } from "./unread";
 
 const PAGE = 50, OPEN_MS = 10_000, LIST_MS = 20_000, MAX_BACK = 120_000;
@@ -20,6 +20,7 @@ export function useChatData(a: Access, tid: string | null) {
   const [fresh, setFresh] = useState(0); // сообщений пришло, пока лента «отцеплена» от конца
   const [denied, setDenied] = useState(false), [gone, setGone] = useState(false), [noDb, setNoDb] = useState(false), [bad, setBad] = useState(false);
   const [gen, setGen] = useState(0);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null); // чья первая страница в msgs (до неё в msgs ещё прежняя беседа)
   const api = useRef<ChatApi | null>(null), thr = useRef<Thread[] | null>(null);
   thr.current = threads;
   const S = useRef({ tid: tid as string | null, after: null as number | null, rev: null as number | null, detached: false, epoch: 0, fails: 0, stop: false, loaded: new Set<number>(), oldest: null as number | null });
@@ -30,11 +31,11 @@ export function useChatData(a: Access, tid: string | null) {
     s.epoch++;
     s.tid = tid; s.after = null; s.rev = tid ? thr.current?.find((x) => x.id === tid)?.rev ?? null : null; // стартовая правка — из списка бесед, чтобы не терять изменения между страницей и первым опросом
     s.detached = false; s.stop = false; s.fails = 0; s.oldest = null; s.loaded = new Set();
-    setMsgs([]); setPins([]); setHasOlder(false); setDetached(false); setFresh(0); setDenied(false); setGone(false); setBad(false);
+    setMsgs([]); setPins([]); setHasOlder(false); setDetached(false); setFresh(0); setDenied(false); setGone(false); setBad(false); setLoadedFor(null);
     let dead = false, timer = 0;
     const fail = (e: unknown) => {
       if (isGone(e)) { setGone(true); s.tid = null; return; } // недоступна только эта беседа: список продолжает обновляться
-      if (isDenied(e)) { setDenied(true); s.stop = true; setChatUnread(0); return; }
+      if (isDenied(e)) { setDenied(true); s.stop = true; setChatUnread(0, 0); return; }
       if (noChatDb(e)) { setNoDb(true); s.stop = true; return; }
       s.fails++; setBad(s.fails >= 2);
     };
@@ -44,7 +45,7 @@ export function useChatData(a: Access, tid: string | null) {
       const r = await api0.poll({ thread: s.tid, after: s.after, rev: s.rev });
       if (dead) return;
       s.fails = 0; setBad(false);
-      setThreads(r.threads); setChatUnread(r.unread);
+      setThreads(r.threads); setChatUnread(r.unread, r.mentions ?? r.threads.reduce((c, x) => c + (x.mentions_unread || 0), 0));
       if (r.gone) { setGone(true); s.tid = null; return; }
       if (!s.tid) return;
       if (r.rev != null) s.rev = r.rev;
@@ -65,7 +66,7 @@ export function useChatData(a: Access, tid: string | null) {
       if (busy) { again = true; return busy; }
       const p = (async () => {
         do { again = false; more = 0; try { await poll(); } catch (e) { fail(e); } } while (again && !dead && !s.stop);
-      })().finally(() => { busy = null; });
+      })().finally(() => { busy = null; if (again && !dead && !s.stop) void run(); }); // просьба пришла между последним опросом и концом — не теряем
       busy = p; return p;
     };
     tick.current = run;
@@ -88,7 +89,7 @@ export function useChatData(a: Access, tid: string | null) {
           const page = await api.current.messages({ thread: s.tid, limit: PAGE }); if (dead) return;
           page.forEach((m) => s.loaded.add(m.id));
           s.after = page.reduce((m, x) => Math.max(m, x.id), 0) || null; s.oldest = page.length ? page[0].id : null;
-          setMsgs(page); setHasOlder(page.length >= PAGE); setLoading(false);
+          setMsgs(page); setHasOlder(page.length >= PAGE); setLoading(false); setLoadedFor(s.tid);
         }
         await run();
       } catch (e) { if (!dead) { setLoading(false); fail(e); } }
@@ -122,13 +123,39 @@ export function useChatData(a: Access, tid: string | null) {
     setMsgs(page); setDetached(true); setHasOlder(true); setFresh(0); return true;
   }, []);
   const backToLatest = useCallback(() => setGen((g) => g + 1), []);
-  /** отметить прочитанным до id (локально число в списке сразу обнуляется) */
-  const markRead = useCallback((last: number) => {
-    const s = S.current, t = s.tid; if (!api.current || !t || s.detached) return;
+  /** отметить прочитанным до id (локально число в списке сразу обнуляется).
+   *  upTo — прочитано только до показанного упоминания (можно и в «отцепленной» ленте): счётчик упоминаний −1, точные числа — следующим опросом */
+  const markRead = useCallback((last: number, upTo = false) => {
+    const s = S.current, t = s.tid; if (!api.current || !t || (s.detached && !upTo)) return;
     const l = thr.current;
-    if (l) { const n = l.map((x) => (x.id === t ? { ...x, unread: 0 } : x)); thr.current = n; setThreads(n); setChatUnread(n.reduce((c, x) => c + x.unread, 0)); }
-    api.current.read(t, last).catch((e) => { if (isDenied(e)) setDenied(true); });
+    if (l) {
+      const n = l.map((x) => (x.id !== t ? x : upTo ? { ...x, mentions_unread: Math.max(0, (x.mentions_unread || 0) - 1), first_mention_id: null } : { ...x, unread: 0, mentions_unread: 0, first_mention_id: null }));
+      thr.current = n; setThreads(n); setChatUnread(n.reduce((c, x) => c + x.unread, 0), n.reduce((c, x) => c + (x.mentions_unread || 0), 0));
+    }
+    api.current.read(t, last).then(() => { if (upTo) void tick.current(); }, (e) => { if (isDenied(e)) setDenied(true); });
   }, []);
   const patch = useCallback((id: number, f: (m: Msg) => Msg) => setMsgs((l) => l.map((m) => (m.id === id ? f(m) : m))), []);
-  return { threads, msgs, pins, hasOlder, loading, detached, fresh, denied, gone, noDb, bad, refresh, loadOlder, jumpTo, backToLatest, markRead, patch, api };
+  return { threads, msgs, pins, hasOlder, loading, detached, fresh, denied, gone, noDb, bad, loadedFor, refresh, loadOlder, jumpTo, backToLatest, markRead, patch, api };
+}
+
+// ---------- участники для «@» ----------
+// Грузятся при открытии беседы, куда можно писать; кэш по беседе 5 минут. Нет chat_members в базе (сайт раньше миграции)
+// — до перезагрузки страницы «@» не показывается и p_mentions не передаётся. Отказ 42501 — у этой беседы списка нет.
+const MEM_TTL = 5 * 60_000;
+const memCache = new Map<string, { at: number; list: Member[] }>();
+let memOff = false;
+export function useChatMembers(a: Access, tid: string | null, on: boolean): Member[] | null {
+  const [st, setSt] = useState<{ tid: string; list: Member[] } | null>(null);
+  useEffect(() => {
+    if (!on || !tid || memOff) return;
+    const ck = a.role + "|" + a.email + "|" + tid, c = memCache.get(ck);
+    if (c && Date.now() - c.at < MEM_TTL) { setSt({ tid, list: c.list }); return; }
+    let dead = false;
+    (async () => {
+      try { const list = await (await chatApi(a)).members(tid); memCache.set(ck, { at: Date.now(), list }); if (!dead) setSt({ tid, list }); }
+      catch (e) { if (noChatDb(e)) memOff = true; if (!dead) setSt(null); }
+    })();
+    return () => { dead = true; };
+  }, [a, tid, on]);
+  return on && !memOff && st && st.tid === tid ? st.list : null;
 }

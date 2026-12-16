@@ -5,14 +5,20 @@ export interface LastMsg { id: number; body: string; author_label: string; creat
 export interface Thread {
   id: string | null; kind: Kind; point: string | null; peer_email?: string | null; title: string; archived?: boolean;
   last: LastMsg | null; unread: number; rev?: number; can_write?: boolean; virtual?: boolean;
+  /** непрочитанные упоминания меня (или «@Все») и id первого из них */
+  mentions_unread?: number; first_mention_id?: number | null;
 }
+/** участник беседы для «@»: key — непрозрачный ключ сервера (или 'all'), label — подпись как в ленте */
+export interface Member { key: string; label: string }
 export interface Quote { id: number; author_label: string; body: string; has_photo: boolean; deleted?: boolean }
 export interface Msg {
   id: number; author_label: string; mine: boolean; body: string; photo_path: string | null; reply: Quote | null; pinned: boolean;
   edited_at: string | null; deleted_at: string | null; created_at: string; deleted_body?: string | null; pending?: boolean; failed?: boolean; client_id?: string;
+  /** снимок упоминаний на момент отправки (для подсветки) и «упомянули меня» */
+  mentions?: Member[]; mentions_me?: boolean;
 }
 export interface Person { email: string; label: string | null; point: string | null; role: string; active: boolean; chat?: boolean; dm_id?: string | null }
-export interface PollOut { threads: Thread[]; unread: number; messages: Msg[]; changed: Msg[]; rev: number | null; pins: Msg[]; gone?: boolean }
+export interface PollOut { threads: Thread[]; unread: number; mentions?: number; messages: Msg[]; changed: Msg[]; rev: number | null; pins: Msg[]; gone?: boolean }
 
 export const MAXLEN = 4000, COUNT_FROM = 3500, EDIT_MIN = 15, PHOTO_BYTES = 1.5 * 1024 * 1024;
 export const tkey = (t: Pick<Thread, "id" | "kind" | "peer_email">) => t.id || (t.kind === "dm" ? "dm:" + (t.peer_email || "owner") : "new");
@@ -72,6 +78,49 @@ export const canEditOwn = (m: Msg, now = Date.now()) => m.mine && !m.deleted_at 
 export const preview = (body: string, photo: boolean, max = 90) => { const t = body.replace(/\s+/g, " ").trim(); return t ? (t.length > max ? t.slice(0, max - 1) + "…" : t) : photo ? "Фото" : ""; };
 export const lastText = (t: Thread) => { const l = t.last; if (!l) return "Сообщений пока нет"; const p = preview(l.body, l.has_photo, 70); return (l.author_label ? l.author_label + ": " : "") + (l.has_photo && l.body ? "📷 " : "") + p; };
 export const plural = (n: number, a: string, b: string, c: string) => { const m = Math.abs(n) % 100, k = m % 10; return m > 10 && m < 20 ? c : k === 1 ? a : k >= 2 && k <= 4 ? b : c; };
+
+// ---------- упоминания «@Подпись» ----------
+export const ALL_KEY = "all";
+const reEsc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** «@Подпись»: от начала строки или после пробела, до конца или не-буквы (как на сервере); длинные подписи первыми */
+export function mentionRe(labels: string[]): RegExp | null {
+  const l = [...new Set(labels.filter((x) => !!x && x.trim()))].sort((a, b) => b.length - a.length);
+  return l.length ? new RegExp(`(^|\\s)@(${l.map(reEsc).join("|")})(?=$|[^\\p{L}\\p{N}_])`, "giu") : null;
+}
+/** ключи участников, чьи «@Подпись» есть в тексте (ключ уходит, только пока упоминание осталось в тексте) */
+export function findMentions(text: string, members: Member[]): string[] {
+  const re = mentionRe(members.map((m) => m.label)); if (!re || !text.includes("@")) return [];
+  const by = new Map(members.map((m) => [m.label.toLowerCase(), m.key])), out = new Set<string>();
+  for (const x of text.matchAll(re)) { const k = by.get(x[2].toLowerCase()); if (k) out.add(k); }
+  return [...out].slice(0, 20);
+}
+export type Piece = string | { at: string; label: string };
+/** текст сообщения → куски: обычный текст и «@Подпись» (по снимку mentions самого сообщения) */
+export function splitMentions(text: string, mentions: Member[] | undefined): Piece[] {
+  const re = mentions?.length ? mentionRe(mentions.map((m) => m.label)) : null; if (!re) return [text];
+  const out: Piece[] = []; let i = 0;
+  for (const x of text.matchAll(re)) {
+    const s = (x.index ?? 0) + x[1].length; if (s > i) out.push(text.slice(i, s));
+    out.push({ at: text.slice(s, s + 1 + x[2].length), label: x[2] }); i = s + 1 + x[2].length;
+  }
+  if (i < text.length) out.push(text.slice(i));
+  return out;
+}
+/** набирается упоминание: «@» в начале или после пробела/перевода строки перед кареткой; q — что набрано после «@» */
+export function mentionAt(text: string, caret: number): { start: number; q: string } | null {
+  const head = text.slice(0, caret), at = head.lastIndexOf("@");
+  if (at < 0 || (at > 0 && !/\s/.test(head[at - 1]))) return null;
+  const q = head.slice(at + 1);
+  if (q.length > 40 || /[\n@]/.test(q) || /^\s/.test(q)) return null;
+  return { start: at, q };
+}
+/** участники под набранный текст: по вхождению без учёта регистра; начало подписи или слова — выше */
+export function filterMembers(list: Member[], q: string): Member[] {
+  const t = q.trim().toLowerCase(); if (!t) return list;
+  const hit = list.filter((m) => m.label.toLowerCase().includes(t));
+  const rank = (m: Member) => { const l = m.label.toLowerCase(); return l.startsWith(t) ? 0 : l.split(/\s+/).some((w) => w.startsWith(t)) ? 1 : 2; };
+  return hit.map((m, i) => [m, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+}
 
 // ---------- ошибки ----------
 /** доступ к чату закрыт совсем (не вошёл, нет права, член выключен): опрос останавливается, экран «Доступ отключён» */

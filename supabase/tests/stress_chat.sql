@@ -1,4 +1,4 @@
--- Стресс-тест «Чата» на стороне базы (15.12.2026, миграция 20261215_01_chat.sql). Запуск: Supabase MCP execute_sql
+-- Стресс-тест «Чата» на стороне базы (15.12.2026, миграция 20261215_01_chat.sql; упоминания — 20261216_02, раздел 9д). Запуск: Supabase MCP execute_sql
 -- одним блоком; транзакция с rollback — тестовые участники, беседы, сообщения и объекты хранилища не остаются.
 -- Участники вымышленные (*@example.invalid), точки вымышленные («Стресс-А», «Стресс-Б», «Стресс-З» — закрытая),
 -- sub — выдуманные uuid (для auth.uid()). Владелец — настоящая строка members (role = owner): его почта читается
@@ -504,6 +504,266 @@ select set_config('request.jwt.claims', '{"email":"stress-chat-a4@example.invali
 do $$ begin
   begin perform public.chat_send(current_setting('st.pa')::uuid, 'ещё одно', gen_random_uuid()); insert into r(t, v) values ('a4_limit_0001_today', 'ПРОШЛО!');
   exception when others then insert into r(t, v) values ('a4_limit_0001_today (норма: Лимит: 300 сообщений в сутки — 299 в 00:01 + 1)', sqlerrm); end;
+end $$;
+
+-- ===== 9д. Упоминания (миграция 20261216_02_chat_mentions.sql) =====
+-- Ключи участников считаются здесь без входа (как в chat_member_rows): md5(соль:почта:беседа). Почты в вывод не попадают.
+reset role;
+-- сотрудник с подписью из спецсимволов регулярных выражений
+insert into public.members(email, role, point, label) values ('stress-chat-sp@example.invalid', 'seller', 'Стресс-А', 'Тест (А+) [1]');
+do $$
+declare s text := public.chat_msalt(); em text;
+begin
+  foreach em in array array['a1', 'a2', 'a3', 'a4', 'b1', 'z1', 'mk', 'g', 'off', 'adm', 'adm2', 'sp'] loop
+    perform set_config('st.k_' || em || '_pa', md5(s || ':stress-chat-' || em || '@example.invalid:' || current_setting('st.pa')), true);
+    perform set_config('st.k_' || em || '_pb', md5(s || ':stress-chat-' || em || '@example.invalid:' || current_setting('st.pb')), true);
+    perform set_config('st.k_' || em || '_all', md5(s || ':stress-chat-' || em || '@example.invalid:' || current_setting('st.all')), true);
+  end loop;
+  perform set_config('st.k_own_pa', md5(s || ':' || current_setting('st.owner') || ':' || current_setting('st.pa')), true);
+  perform set_config('st.k_own_pb', md5(s || ':' || current_setting('st.owner') || ':' || current_setting('st.pb')), true);
+  perform set_config('st.k_own_dm', md5(s || ':' || current_setting('st.owner') || ':' || current_setting('st.dm_own')), true);
+  perform set_config('st.k_a1_dmadm', md5(s || ':stress-chat-a1@example.invalid:' || current_setting('st.dm_adm')), true);
+end $$;
+-- a3 без записи «прочитано» в Стресс-А и упоминание старше 3 дней: в счётчик не входит (baseline)
+delete from public.chat_reads where email = 'stress-chat-a3@example.invalid' and thread_id = current_setting('st.pa')::uuid;
+insert into public.chat_messages(thread_id, author_email, author_label, client_id, body, created_at, mentions, mention_emails)
+  values (current_setting('st.pa')::uuid, 'stress-chat-a2@example.invalid', '', gen_random_uuid(), '@Кассир Стресс-А старое',
+          now() - interval '4 days', jsonb_build_array(jsonb_build_object('key', current_setting('st.k_a3_pa'), 'label', 'Кассир Стресс-А')),
+          array['stress-chat-a3@example.invalid']);
+
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+do $$ begin
+  begin perform public.chat_members(current_setting('st.pa')::uuid); insert into r(t, v) values ('m_anon_members', 'ПРОШЛО!');
+  exception when others then insert into r(t, v) values ('m_anon_members (норма: отказ)', sqlerrm); end;
+end $$;
+reset role;
+set local role authenticated;
+
+-- состав списков, почт нет
+select set_config('request.jwt.claims', '{"email":"stress-chat-a1@example.invalid","sub":"00000000-0000-4000-8000-0000000000c1","role":"authenticated"}', true);
+do $$
+declare j json; ks text[]; e text;
+begin
+  begin j := public.chat_members(current_setting('st.pa')::uuid); ks := array(select x->>'key' from json_array_elements(j) x);
+    insert into r(t, v) values ('m_a1_pa (норма: есть=true, лишних=false, Все=false, почт=false, ключ 32 hex=true)',
+      'есть=' || (ks @> array[current_setting('st.k_a2_pa'), current_setting('st.k_a3_pa'), current_setting('st.k_a4_pa'), current_setting('st.k_mk_pa'),
+                              current_setting('st.k_adm_pa'), current_setting('st.k_adm2_pa'), current_setting('st.k_own_pa')])::text
+      || ', лишних=' || (ks && array[current_setting('st.k_a1_pa'), current_setting('st.k_b1_pa'), current_setting('st.k_z1_pa'), current_setting('st.k_g_pa'), current_setting('st.k_off_pa')])::text
+      || ', Все=' || ('all' = any(ks))::text
+      || ', почт=' || (position('@' in j::text) > 0 or position(current_setting('st.owner') in j::text) > 0)::text
+      || ', ключ 32 hex=' || (select bool_and(x ~ '^[0-9a-f]{32}$') from unnest(ks) x)::text);
+    insert into r(t, v) values ('m_a1_pa_labels (норма: Продавец Стресс-А | Продавец Стресс-А 2 | Кассир Стресс-А | Маркетолог Стресс-Б)',
+      (select string_agg(coalesce((select x->>'label' from json_array_elements(j) x where x->>'key' = current_setting('st.k_' || w || '_pa')), 'нет'), ' | ' order by o)
+       from unnest(array['a2', 'a4', 'a3', 'mk']) with ordinality u(w, o)));
+    insert into r(t, v) values ('m_a1_pa_order (норма: true — владелец и админы сверху)',
+      ((select min(o) from json_array_elements(j) with ordinality x(v, o) where v->>'key' in (current_setting('st.k_own_pa'), current_setting('st.k_adm_pa'), current_setting('st.k_adm2_pa')))
+        = 1 and (select max(o) from json_array_elements(j) with ordinality x(v, o) where v->>'key' in (current_setting('st.k_own_pa'), current_setting('st.k_adm_pa'), current_setting('st.k_adm2_pa')))
+        < (select min(o) from json_array_elements(j) with ordinality x(v, o) where v->>'key' = current_setting('st.k_a2_pa')))::text);
+  exception when others then insert into r(t, v) values ('m_a1_pa', sqlerrm); end;
+  begin j := public.chat_members(current_setting('st.all')::uuid); ks := array(select x->>'key' from json_array_elements(j) x);
+    insert into r(t, v) values ('m_a1_all (норма: есть=true, лишних=false, почт=false)',
+      'есть=' || (ks @> array[current_setting('st.k_a2_all'), current_setting('st.k_b1_all'), current_setting('st.k_mk_all'), current_setting('st.k_z1_all'), current_setting('st.k_adm_all')])::text
+      || ', лишних=' || (ks && array[current_setting('st.k_a1_all'), current_setting('st.k_g_all'), current_setting('st.k_off_all'), 'all'])::text
+      || ', почт=' || (position('@' in j::text) > 0)::text);
+  exception when others then insert into r(t, v) values ('m_a1_all', sqlerrm); end;
+  begin j := public.chat_members(current_setting('st.dm_own')::uuid);
+    insert into r(t, v) values ('m_a1_dm (норма: 1 участник — владелец=true)', json_array_length(j) || ' участник — владелец=' || (j->0->>'key' = current_setting('st.k_own_dm'))::text);
+  exception when others then insert into r(t, v) values ('m_a1_dm', sqlerrm); end;
+  begin perform public.chat_members(current_setting('st.pb')::uuid); insert into r(t, v) values ('m_a1_members_pb', 'ПРОШЛО!');
+  exception when others then insert into r(t, v) values ('m_a1_members_pb (норма: Нет доступа к этой беседе)', sqlerrm); end;
+end $$;
+select set_config('request.jwt.claims', '{"email":"stress-chat-mk@example.invalid","sub":"00000000-0000-4000-8000-0000000000c5","role":"authenticated"}', true);
+do $$ begin
+  begin perform public.chat_members(current_setting('st.pa')::uuid); insert into r(t, v) values ('m_mk_members_view_point', 'ПРОШЛО!');
+  exception when others then insert into r(t, v) values ('m_mk_members_view_point (норма: В эту беседу писать нельзя — точка просмотра)', sqlerrm); end;
+end $$;
+select set_config('request.jwt.claims', '{"email":"stress-chat-b1@example.invalid","sub":"00000000-0000-4000-8000-0000000000c4","role":"authenticated"}', true);
+do $$
+declare j json; ks text[];
+begin
+  begin j := public.chat_members(current_setting('st.pb')::uuid); ks := array(select x->>'key' from json_array_elements(j) x);
+    insert into r(t, v) values ('m_b1_pb (норма: есть=true, лишних=false)',
+      'есть=' || (ks @> array[current_setting('st.k_mk_pb'), current_setting('st.k_adm_pb'), current_setting('st.k_adm2_pb'), current_setting('st.k_own_pb')])::text
+      || ', лишних=' || (ks && array[current_setting('st.k_b1_pb'), current_setting('st.k_a1_pb'), current_setting('st.k_a2_pb'), current_setting('st.k_a3_pb'), current_setting('st.k_a4_pb'), current_setting('st.k_z1_pb'), 'all'])::text);
+  exception when others then insert into r(t, v) values ('m_b1_pb', sqlerrm); end;
+  -- ключ чужой беседы (pa) и свой ключ — отбрасываются, сообщение уходит
+  begin j := public.chat_send(current_setting('st.pb')::uuid, '@Тест Первый @Маркетолог Стресс-Б @Продавец Стресс-Б', gen_random_uuid(), null, null, null,
+                              array[current_setting('st.k_a1_pa'), current_setting('st.k_mk_pa'), current_setting('st.k_b1_pb')]);
+    insert into r(t, v) values ('m_b1_foreign_and_own_keys (норма: принято, упоминаний 0)', 'принято, упоминаний '
+      || (select json_array_length(x->'mentions') from json_array_elements(public.chat_messages(current_setting('st.pb')::uuid, null, 100)) x where (x->>'id')::bigint = (j->>'id')::bigint));
+  exception when others then insert into r(t, v) values ('m_b1_foreign_and_own_keys', sqlerrm); end;
+end $$;
+
+-- админ: «Все» первой строкой, dm — только собеседник; владелец в чужом dm админа — списка нет
+select set_config('request.jwt.claims', '{"email":"stress-chat-adm@example.invalid","sub":"00000000-0000-4000-8000-0000000000c8","role":"authenticated"}', true);
+do $$
+declare j json;
+begin
+  begin j := public.chat_members(current_setting('st.pa')::uuid);
+    insert into r(t, v) values ('m_adm_pa (норма: первая=Все, себя нет=true, почт=false)', 'первая=' || (j->0->>'label') || ', себя нет='
+      || (not exists (select 1 from json_array_elements(j) x where x->>'key' = current_setting('st.k_adm_pa')))::text || ', почт=' || (position('@' in j::text) > 0)::text);
+  exception when others then insert into r(t, v) values ('m_adm_pa', sqlerrm); end;
+  begin j := public.chat_members(current_setting('st.dm_adm')::uuid);
+    insert into r(t, v) values ('m_adm_dm (норма: 1, a1=true, без Все)', json_array_length(j) || ', a1=' || (j->0->>'key' = current_setting('st.k_a1_dmadm'))::text);
+  exception when others then insert into r(t, v) values ('m_adm_dm', sqlerrm); end;
+  begin perform public.chat_send(current_setting('st.dm_adm')::uuid, '@Все привет', gen_random_uuid(), null, null, null, array['all']);
+    insert into r(t, v) values ('m_adm_all_in_dm', 'ПРОШЛО!');
+  exception when others then insert into r(t, v) values ('m_adm_all_in_dm (норма: В личной беседе нельзя упомянуть всех)', sqlerrm); end;
+  begin
+    perform set_config('st.adm_m0', public.chat_unread()->>'mentions', true);
+    j := public.chat_send(current_setting('st.pa')::uuid, '@Все завтра собрание', gen_random_uuid(), null, null, null, array['all', 'ALL']);
+    perform set_config('st.m_all', j->>'id', true);
+    insert into r(t, v) values ('m_adm_all_pa (норма: принято)', 'принято');
+    insert into r(t, v) values ('m_adm_all_author_counter (норма: +0 — автор @Все не считается упомянутым)',
+      '+' || ((public.chat_unread()->>'mentions')::int - current_setting('st.adm_m0')::int)::text);
+  exception when others then insert into r(t, v) values ('m_adm_all_pa', sqlerrm); end;
+end $$;
+select set_config('request.jwt.claims', '{"email":"' || current_setting('st.owner') || '","sub":"00000000-0000-4000-8000-0000000000cf","role":"authenticated"}', true);
+do $$ begin
+  begin perform public.chat_members(current_setting('st.dm_adm')::uuid); insert into r(t, v) values ('m_owner_members_admin_dm', 'ПРОШЛО!');
+  exception when others then insert into r(t, v) values ('m_owner_members_admin_dm (норма: В эту беседу писать нельзя)', sqlerrm); end;
+end $$;
+
+-- a2: стартовые счётчики (после @Все от админа: +1)
+select set_config('request.jwt.claims', '{"email":"stress-chat-a2@example.invalid","sub":"00000000-0000-4000-8000-0000000000c2","role":"authenticated"}', true);
+do $$
+declare j json;
+begin
+  j := public.chat_unread(); perform set_config('st.a2_m0', j->>'mentions', true);
+  insert into r(t, v) values ('m_a2_unread_shape (норма: total и mentions есть)', 'total=' || coalesce((j->>'total' is not null)::text, 'нет') || ', mentions=' || coalesce((j->>'mentions' is not null)::text, 'нет'));
+end $$;
+
+-- a1 пишет с упоминаниями
+select set_config('request.jwt.claims', '{"email":"stress-chat-a1@example.invalid","sub":"00000000-0000-4000-8000-0000000000c1","role":"authenticated"}', true);
+do $$
+declare j json; d json; pa uuid := current_setting('st.pa')::uuid;
+begin
+  begin j := public.chat_send(pa, 'Привет, @Продавец Стресс-А, глянь витрину', '00000000-0000-4000-8000-00000000f001', null, null, null, array[current_setting('st.k_a2_pa')]);
+    perform set_config('st.m_men1', j->>'id', true);
+    insert into r(t, v) values ('m_a1_send_a2 (норма: принято)', 'принято');
+  exception when others then insert into r(t, v) values ('m_a1_send_a2', sqlerrm); end;
+  begin j := public.chat_send(pa, 'Привет, @Продавец Стресс-А, глянь витрину', '00000000-0000-4000-8000-00000000f001', null, null, null, array[current_setting('st.k_a2_pa')]);
+    insert into r(t, v) values ('m_a1_repeat (норма: dup=true)', 'dup=' || (j->>'dup'));
+  exception when others then insert into r(t, v) values ('m_a1_repeat', sqlerrm); end;
+  -- длинная подпись первой: «@Продавец Стресс-А 2» — только a4, хотя переданы оба ключа
+  begin j := public.chat_send(pa, '@Продавец Стресс-А 2, на кассу', gen_random_uuid(), null, null, null, array[current_setting('st.k_a2_pa'), current_setting('st.k_a4_pa')]);
+    select x into d from json_array_elements(public.chat_messages(pa, null, 100)) x where (x->>'id')::bigint = (j->>'id')::bigint;
+    insert into r(t, v) values ('m_a1_longest_first (норма: Продавец Стресс-А 2)', (select string_agg(y->>'label', ', ') from json_array_elements(d->'mentions') y));
+  exception when others then insert into r(t, v) values ('m_a1_longest_first', sqlerrm); end;
+  -- подпись из спецсимволов регулярных выражений
+  begin j := public.chat_send(pa, '@Тест (А+) [1], привет', gen_random_uuid(), null, null, null, array[current_setting('st.k_sp_pa')]);
+    select x into d from json_array_elements(public.chat_messages(pa, null, 100)) x where (x->>'id')::bigint = (j->>'id')::bigint;
+    insert into r(t, v) values ('m_a1_special_label (норма: Тест (А+) [1])', coalesce((select string_agg(y->>'label', ', ') from json_array_elements(d->'mentions') y), 'нет'));
+  exception when others then insert into r(t, v) values ('m_a1_special_label', sqlerrm); end;
+  -- другой регистр: «@продавец стресс-а 2»
+  begin j := public.chat_send(pa, '@продавец стресс-а 2 проверь', gen_random_uuid(), null, null, null, array[current_setting('st.k_a4_pa')]);
+    select x into d from json_array_elements(public.chat_messages(pa, null, 100)) x where (x->>'id')::bigint = (j->>'id')::bigint;
+    insert into r(t, v) values ('m_a1_other_case (норма: Продавец Стресс-А 2)', coalesce((select string_agg(y->>'label', ', ') from json_array_elements(d->'mentions') y), 'нет'));
+  exception when others then insert into r(t, v) values ('m_a1_other_case', sqlerrm); end;
+  -- ключ есть, «@Подписи» в тексте нет — отбрасывается
+  begin j := public.chat_send(pa, 'без упоминания', gen_random_uuid(), null, null, null, array[current_setting('st.k_a3_pa')]);
+    select x into d from json_array_elements(public.chat_messages(pa, null, 100)) x where (x->>'id')::bigint = (j->>'id')::bigint;
+    insert into r(t, v) values ('m_a1_key_without_text (норма: 0)', json_array_length(d->'mentions')::text);
+  exception when others then insert into r(t, v) values ('m_a1_key_without_text', sqlerrm); end;
+  -- «@Кассир Стресс-Ая» — не граница слова
+  begin j := public.chat_send(pa, 'a@Кассир Стресс-А и @Кассир Стресс-Ая', gen_random_uuid(), null, null, null, array[current_setting('st.k_a3_pa')]);
+    select x into d from json_array_elements(public.chat_messages(pa, null, 100)) x where (x->>'id')::bigint = (j->>'id')::bigint;
+    insert into r(t, v) values ('m_a1_boundary (норма: 0)', json_array_length(d->'mentions')::text);
+  exception when others then insert into r(t, v) values ('m_a1_boundary', sqlerrm); end;
+  -- свой ключ, выключенный, без права chat, чужая точка — молча отбрасываются
+  begin j := public.chat_send(pa, '@Тест Первый @Продавец Стресс-А @Маркетолог Стресс-А @Продавец Стресс-Б', gen_random_uuid(), null, null, null,
+                              array[current_setting('st.k_a1_pa'), current_setting('st.k_off_pa'), current_setting('st.k_g_pa'), current_setting('st.k_b1_pa')]);
+    select x into d from json_array_elements(public.chat_messages(pa, null, 100)) x where (x->>'id')::bigint = (j->>'id')::bigint;
+    insert into r(t, v) values ('m_a1_self_off_g_b1 (норма: 0)', json_array_length(d->'mentions')::text);
+  exception when others then insert into r(t, v) values ('m_a1_self_off_g_b1', sqlerrm); end;
+  -- мусор: null, пусто, не ключ — без ошибки
+  begin perform public.chat_send(pa, 'мусор', gen_random_uuid(), null, null, null, array[null, '', 'zzz', '<b>x</b>', repeat('a', 5000)]);
+    perform public.chat_send(pa, 'пусто', gen_random_uuid(), null, null, null, '{}'::text[]);
+    perform public.chat_send(pa, 'null', gen_random_uuid(), null, null, null, null);
+    insert into r(t, v) values ('m_a1_garbage (норма: принято)', 'принято');
+  exception when others then insert into r(t, v) values ('m_a1_garbage', sqlerrm); end;
+  -- 21 одинаковый — одно упоминание; 21 уникальный — ошибка; 101 элемент — ошибка
+  begin j := public.chat_send(pa, '@Кассир Стресс-А', gen_random_uuid(), null, null, null, array_fill(current_setting('st.k_a3_pa'), array[21]));
+    select x into d from json_array_elements(public.chat_messages(pa, null, 100)) x where (x->>'id')::bigint = (j->>'id')::bigint;
+    insert into r(t, v) values ('m_a1_21_same (норма: 1)', json_array_length(d->'mentions')::text);
+  exception when others then insert into r(t, v) values ('m_a1_21_same', sqlerrm); end;
+  begin perform public.chat_send(pa, 'много', gen_random_uuid(), null, null, null, array(select md5('k' || g.n) from generate_series(1, 21) g(n)));
+    insert into r(t, v) values ('m_a1_21_unique', 'ПРОШЛО!');
+  exception when others then insert into r(t, v) values ('m_a1_21_unique (норма: Не больше 20 упоминаний в сообщении)', sqlerrm); end;
+  begin perform public.chat_send(pa, 'очень много', gen_random_uuid(), null, null, null, array(select 'x' || g.n from generate_series(1, 101) g(n)));
+    insert into r(t, v) values ('m_a1_101_items', 'ПРОШЛО!');
+  exception when others then insert into r(t, v) values ('m_a1_101_items (норма: Не больше 20 упоминаний в сообщении)', sqlerrm); end;
+  begin perform public.chat_send(pa, '@Все', gen_random_uuid(), null, null, null, array['all']);
+    insert into r(t, v) values ('m_a1_all', 'ПРОШЛО!');
+  exception when others then insert into r(t, v) values ('m_a1_all (норма: Упомянуть всех может только владелец или админ [42501])', sqlerrm || ' [' || sqlstate || ']'); end;
+  -- старая сигнатура (6 именованных параметров)
+  begin j := public.chat_send(p_thread => pa, p_body => 'старый вызов', p_client_id => gen_random_uuid(), p_photo => null, p_reply => null, p_peer => null);
+    insert into r(t, v) values ('m_old_signature (норма: dup=false)', 'dup=' || (j->>'dup'));
+  exception when others then insert into r(t, v) values ('m_old_signature', sqlerrm); end;
+  -- упоминание a2, потом удалено: не считается
+  begin j := public.chat_send(pa, '@Продавец Стресс-А удалю', gen_random_uuid(), null, null, null, array[current_setting('st.k_a2_pa')]);
+    perform public.chat_delete((j->>'id')::bigint); perform set_config('st.m_men_del', j->>'id', true);
+    insert into r(t, v) values ('m_a1_mention_deleted (норма: удалено)', 'удалено');
+  exception when others then insert into r(t, v) values ('m_a1_mention_deleted', sqlerrm); end;
+  -- второе подряд упоминание a2
+  begin j := public.chat_send(pa, 'И ещё, @Продавец Стресс-А!', gen_random_uuid(), null, null, null, array[current_setting('st.k_a2_pa')]);
+    perform set_config('st.m_men2', j->>'id', true);
+    insert into r(t, v) values ('m_a1_second (норма: принято)', 'принято');
+  exception when others then insert into r(t, v) values ('m_a1_second', sqlerrm); end;
+  -- правка не меняет упоминаний
+  begin perform public.chat_edit(current_setting('st.m_men2')::bigint, 'И ещё!');
+    insert into r(t, v) values ('m_a1_edit (норма: принято)', 'принято');
+  exception when others then insert into r(t, v) values ('m_a1_edit', sqlerrm); end;
+  -- у автора счётчик не растёт
+  begin insert into r(t, v) values ('m_a1_author_mentions_unread (норма: 1 — только @Все от админа, свои упоминания не считаются)',
+      (select x->>'mentions_unread' from json_array_elements(public.chat_threads()) x where x->>'id' = pa::text));
+  exception when others then insert into r(t, v) values ('m_a1_author_mentions_unread', sqlerrm); end;
+end $$;
+reset role;
+insert into r(t, v) select 'm_edit_keeps_mentions (норма: true)', (mention_emails = array['stress-chat-a2@example.invalid'])::text
+  from public.chat_messages where id = current_setting('st.m_men2')::bigint;
+insert into r(t, v) select 'm_repeat_single_row (норма: 1)', count(*)::text
+  from public.chat_messages where client_id = '00000000-0000-4000-8000-00000000f001';
+set local role authenticated;
+
+-- a2: счётчики растут, first_mention_id, mentions_me; после chat_read — ноль
+select set_config('request.jwt.claims', '{"email":"stress-chat-a2@example.invalid","sub":"00000000-0000-4000-8000-0000000000c2","role":"authenticated"}', true);
+do $$
+declare j json; t json; d json; pa uuid := current_setting('st.pa')::uuid;
+begin
+  begin j := public.chat_unread();
+    insert into r(t, v) values ('m_a2_mentions_total (норма: +2 — два живых упоминания, удалённое и повтор не считаются)', '+' || ((j->>'mentions')::int - current_setting('st.a2_m0')::int)::text);
+  exception when others then insert into r(t, v) values ('m_a2_mentions_total', sqlerrm); end;
+  begin select x into t from json_array_elements(public.chat_threads()) x where x->>'id' = pa::text;
+    insert into r(t, v) values ('m_a2_thread (норма: mentions_unread=3 (2 + @Все), first=@Все от админа)',
+      'mentions_unread=' || (t->>'mentions_unread') || ', first=' || case when (t->>'first_mention_id')::bigint = current_setting('st.m_all')::bigint then '@Все от админа' else coalesce(t->>'first_mention_id', 'null') end);
+  exception when others then insert into r(t, v) values ('m_a2_thread', sqlerrm); end;
+  begin j := public.chat_poll(pa, null, null);
+    insert into r(t, v) values ('m_a2_poll_mentions (норма: есть)', case when j->>'mentions' is not null then 'есть' else 'нет' end);
+    select x into d from json_array_elements(j->'messages') x where (x->>'id')::bigint = current_setting('st.m_men1')::bigint;
+    insert into r(t, v) values ('m_a2_mentions_me (норма: true, Продавец Стресс-А)', (d->>'mentions_me') || ', ' || (d->'mentions'->0->>'label'));
+    select x into d from json_array_elements(j->'messages') x where (x->>'id')::bigint = current_setting('st.m_men_del')::bigint;
+    insert into r(t, v) values ('m_a2_deleted_mention (норма: false, 0)', (d->>'mentions_me') || ', ' || json_array_length(d->'mentions'));
+    select x into d from json_array_elements(j->'messages') x where (x->>'id')::bigint = current_setting('st.m_all')::bigint;
+    insert into r(t, v) values ('m_a2_all_mention (норма: true, Все)', (d->>'mentions_me') || ', ' || (d->'mentions'->0->>'label'));
+  exception when others then insert into r(t, v) values ('m_a2_poll', sqlerrm); end;
+  -- прочитано до первого упоминания: счётчик уменьшается, first — следующее
+  begin perform public.chat_read(pa, current_setting('st.m_all')::bigint);
+    select x into t from json_array_elements(public.chat_threads()) x where x->>'id' = pa::text;
+    insert into r(t, v) values ('m_a2_read_first (норма: 2, first=первое от a1)', (t->>'mentions_unread') || ', first='
+      || case when (t->>'first_mention_id')::bigint = current_setting('st.m_men1')::bigint then 'первое от a1' else coalesce(t->>'first_mention_id', 'null') end);
+    perform public.chat_read(pa, 9223372036854775807);
+    select x into t from json_array_elements(public.chat_threads()) x where x->>'id' = pa::text;
+    insert into r(t, v) values ('m_a2_read_all (норма: 0, null)', (t->>'mentions_unread') || ', ' || coalesce(t->>'first_mention_id', 'null'));
+  exception when others then insert into r(t, v) values ('m_a2_read', sqlerrm); end;
+end $$;
+-- a3: старое (до baseline) не считается, @Все — считается; у a1 сообщение админа с @Все тоже видно как mentions_me
+select set_config('request.jwt.claims', '{"email":"stress-chat-a3@example.invalid","sub":"00000000-0000-4000-8000-0000000000c3","role":"authenticated"}', true);
+do $$ begin
+  begin insert into r(t, v) values ('m_a3_old_mention (норма: 2 в Стресс-А — @Все и «21 одинаковый»; упоминание старше 3 дней не считается)',
+      (select x->>'mentions_unread' from json_array_elements(public.chat_threads()) x where x->>'id' = current_setting('st.pa')));
+  exception when others then insert into r(t, v) values ('m_a3_old_mention', sqlerrm); end;
 end $$;
 
 -- ===== 10. Сотрудник выключен: dm в архиве, у самого — отказ =====

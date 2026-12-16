@@ -1,22 +1,22 @@
-# Graph Report - Kassa  (2026-12-15)
+# Graph Report - Kassa  (2026-12-16)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
 
 ## Summary
-- 4580 nodes · 15714 edges · 208 communities (175 shown, 33 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 943 edges (avg confidence: 0.86)
+- 4607 nodes · 15807 edges · 205 communities (173 shown, 32 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 950 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a11714be`
+- Built from commit: `f5208266`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Новая версия: План
 - Новая версия: Аналитика
-- Новая версия: att (att/demo.ts)
+- Новая версия: Сверка (ReconPage.tsx)
 - Новая версия: Чат (chatApi)
 - Новая версия: Чат (ChatPage.tsx)
 - Киоск смены (Face ID) (face-api.esm.js)
@@ -30,31 +30,31 @@
 - Новая версия: Отчёт р/с
 - Новая версия: Задания
 - UI shadcn (Button)
-- Новая версия: Продажи (sales/logic.ts)
+- Новая версия: Продажи
 - Новая версия: Задания (ListView.tsx)
 - Новая версия: общие компоненты (react)
-- Новая версия: Задания (forms.tsx)
+- Новая версия: Задания (tasks/parts.tsx)
 - Новая версия: Аналитика (TabRevenue.tsx)
 - Скрипты сверок и выгрузок (pointRecon.v1.ts)
 - Новая версия: Продажи (sales/Journal.tsx)
-- Новая версия: Платежи (Salary.tsx)
+- Новая версия: Платежи
 - Документация (README.md)
-- Новая версия: Сверка (ReconPage.tsx)
+- Новая версия: Склад Billz
 - Киоск смены (Face ID) (Nn)
 - Киоск смены (Face ID) (ge)
-- Новая версия: каркас и данные (report-parity.ts)
+- Скрипты сверок и выгрузок (report-parity.ts)
 - Киоск смены (Face ID) (build)
 - Новая версия: Касса
 - Новая версия: Главная
-- UI shadcn (AddForm.tsx)
-- Новая версия: каркас и данные (App.tsx)
-- Новая версия: Продажи (ExpenseBox.tsx)
+- Документация (docs)
+- Новая версия: каркас и данные (AnalyticsPage.tsx)
+- Новая версия: Сверка (recon/logic.ts)
 - Киоск смены (Face ID) (Qt)
 - Киоск смены (Face ID) (m)
-- Новая версия: Платежи (pay/logic.ts)
+- Новая версия: Сверка (StockNew.tsx)
 - Киоск смены (Face ID) (apply)
 - Киоск смены (Face ID) (fit)
-- Новая версия: Склад Billz
+- Новая версия: Склад Billz (stock-billz/demo.ts)
 - Настройки web (components.json)
 - Новая версия: Склад (файл, маржа) (pointRecon.ts)
 - Новая версия: att
@@ -62,7 +62,7 @@
 - Киоск смены (Face ID) (initializeBackend)
 - Киоск смены (Face ID) (read)
 - Новая версия: Задания (CalendarView.tsx)
-- Новая версия: Платежи (Editor.tsx)
+- Новая версия: Чат (Message.tsx)
 - Новая версия: Аналитика (fmt)
 - Киоск смены (Face ID) (load)
 - Документация (2. Репозиторий `C:\Users\user\Projects\Kassa` (GitHub `saif-optics/Kassa`, ветка `main`))
@@ -70,10 +70,10 @@
 - Документация (Осмотр новой версии (web/) — анимации и вёрстка, 25.11.2026)
 - Киоск смены (Face ID) (Zh)
 - Новая версия: Чат (chat/logic.ts)
-- Новая версия: Платежи (fmt)
+- Новая версия: Платежи (Side.tsx)
 - Киоск смены (Face ID) (ege)
 - Настройки web (compilerOptions)
-- Новая версия: Задания (tasks/parts.tsx)
+- Новая версия: Задания (tasks/demo.ts)
 - Прочее (steps)
 - Настройки web (package.json)
 - Скрипты сверок и выгрузок (plan-parity.ts)
@@ -82,7 +82,7 @@
 - Киоск смены (Face ID) (oge)
 - Киоск смены (Face ID) (fitLoop)
 - Новая версия: Задания (TasksPage.tsx)
-- Новая версия: Сверка (StockPanel.tsx)
+- Новая версия: Отчёт р/с (Segments)
 - Новая версия: каркас и данные (source.ts)
 - Настройки web (tsconfig.json)
 - Новая версия: Аналитика (AnFilter.tsx)
@@ -91,14 +91,14 @@
 - Настройки web (dependencies)
 - Новая версия: Задания (tasks/logic.ts)
 - Новая версия: Пользователи
-- Новая версия: Касса (KassaPage.tsx)
+- Новая версия: общие компоненты (StockFile.tsx)
 - Киоск смены (Face ID) (o)
 - Киоск смены (Face ID) (s9)
 - Киоск смены (Face ID) (bi)
 - Скрипты сверок и выгрузок (closed-check.ts)
 - Киоск смены (Face ID) (Ba)
-- Новая версия: Аналитика (analytics/demo.ts)
-- Новая версия: Склад (файл, маржа) (pointRecon)
+- Новая версия: Аналитика (demoRows)
+- Новая версия: Чат (Photo.tsx)
 - Скрипты сверок и выгрузок (recon-match-test.ts)
 - Киоск смены (Face ID) (na)
 - Киоск смены (Face ID) (g)
@@ -106,9 +106,9 @@
 - Киоск смены (Face ID)
 - Киоск смены (Face ID) (call)
 - Киоск смены (Face ID) (c)
-- Новая версия: Задания (ProblemsView.tsx)
+- Новая версия: Задания (tasks/common.tsx)
 - Новая версия: Чат (chat/demo.ts)
-- Новая версия: Аналитика (AnalyticsPage.tsx)
+- Новая версия: общие компоненты (Grid.tsx)
 - Киоск смены (Face ID) (f)
 - Киоск смены (Face ID) (throwIfDisposed)
 - Киоск смены (Face ID) (constructor)
@@ -142,13 +142,11 @@
 - Киоск смены (Face ID) ($w)
 - Киоск смены (Face ID) (Ht)
 - Киоск смены (Face ID) ($1)
-- Новая версия: Платежи
 - Киоск смены (Face ID) (Ia)
 - Киоск смены (Face ID) (qA)
 - Киоск смены (Face ID) (lr)
 - Киоск смены (Face ID) (bO)
 - Киоск смены (Face ID) (hk)
-- Новая версия: Продажи
 - Киоск смены (Face ID) (checkKeyAndValueTensor)
 - Киоск смены (Face ID) (setOutputMatrixTextureDriver)
 - Киоск смены (Face ID) (get)
@@ -170,7 +168,7 @@
 - Киоск смены (Face ID) (findLayer)
 - Киоск смены (Face ID) (bc)
 - Киоск смены (Face ID) (Aa)
-- Скрипты сверок и выгрузок (freeze.ts)
+- Скрипты сверок и выгрузок (parity.ts)
 - Новая версия: Продажи (SalesPage.tsx)
 - Киоск смены (Face ID) (ghe)
 - Киоск смены (Face ID) (gie)
@@ -215,8 +213,7 @@
 - Киоск смены (Face ID) (mpe)
 - Киоск смены (Face ID) (nme)
 - Киоск смены (Face ID) (yue)
-- Новая версия: Чат (Message.tsx)
-- Настройки web (react-dom)
+- Новая версия: Чат (Msg)
 - Киоск смены (Face ID) (setOutputMatrixWriteRegionDriver)
 
 ## God Nodes (most connected - your core abstractions)
@@ -232,41 +229,41 @@
 10. `r()` - 81 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `2.3 `web/` — новая версия (173 файла в git)` --references--> `Box()`  [INFERRED]
-  docs/РАЗБОР_ПРОЕКТА_2026-11-25.md → web/src/features/stock-billz/parts.tsx
+- `Карта кода (Graphify)` --references--> `cashState()`  [INFERRED]
+  CLAUDE.md → web/src/features/kassa/logic.ts
 - `Б. Анимации` --references--> `land()`  [INFERRED]
   docs/ОСМОТР_НОВОЙ_ВЕРСИИ_2026-11-25.md → web/src/lib/motion.ts
+- `2.3 `web/` — новая версия (173 файла в git)` --references--> `Box()`  [INFERRED]
+  docs/РАЗБОР_ПРОЕКТА_2026-11-25.md → web/src/features/stock-billz/parts.tsx
 - `Разделы: где код в каждой версии` --references--> `batchStats()`  [INFERRED]
   docs/КАРТА_ПРОЕКТА.md → web/src/features/home/cost.ts
 - `Разделы: где код в каждой версии` --references--> `homeData()`  [INFERRED]
   docs/КАРТА_ПРОЕКТА.md → web/src/features/home/logic.ts
-- `Разделы: где код в каждой версии` --references--> `lensCostView()`  [INFERRED]
-  docs/КАРТА_ПРОЕКТА.md → web/src/features/lens/logic.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (208 total, 33 thin omitted)
+## Communities (205 total, 32 thin omitted)
 
 ### Community 0 - "Новая версия: План"
-Cohesion: 0.05
-Nodes (104): recharts, dark, Page(), qc, qs, homeView(), Batch, batchesOf() (+96 more)
+Cohesion: 0.04
+Nodes (108): recharts, dark, Page(), qc, qs, PointSwitch(), useFillRow(), Batch (+100 more)
 
 ### Community 1 - "Новая версия: Аналитика"
 Cohesion: 0.06
-Nodes (45): F(), grpPick(), M0, norm(), normM(), prevM, R(), SCEN (+37 more)
+Nodes (44): F(), grpPick(), M0, norm(), normM(), prevM, R(), SCEN (+36 more)
 
-### Community 2 - "Новая версия: att (att/demo.ts)"
-Cohesion: 0.31
-Nodes (7): dayEvents(), demoEvents(), demoMem, devOf(), dow(), hh(), iso()
+### Community 2 - "Новая версия: Сверка (ReconPage.tsx)"
+Cohesion: 0.13
+Nodes (35): RowColumn, pointColor(), Banner(), Filters, fmRcExport(), FmRecon(), FmRow, ST (+27 more)
 
 ### Community 3 - "Новая версия: Чат (chatApi)"
-Cohesion: 0.13
-Nodes (13): apiSync(), chatApi, isDenied(), isGone(), mergeMsgs(), noChatDb(), PollOut, Thread (+5 more)
+Cohesion: 0.11
+Nodes (19): apiSync(), chatApi, isDenied(), isGone(), mergeMsgs(), noChatDb(), PollOut, Thread (+11 more)
 
 ### Community 4 - "Новая версия: Чат (ChatPage.tsx)"
-Cohesion: 0.19
-Nodes (20): removePhotos(), uploadPhoto(), ChatPage(), Empty(), subOf(), virtual(), errMsg(), lastText() (+12 more)
+Cohesion: 0.22
+Nodes (19): sonner, removePhotos(), uploadPhoto(), ChatPage(), Empty(), subOf(), virtual(), errMsg() (+11 more)
 
 ### Community 6 - "Серверные функции Supabase"
 Cohesion: 0.06
@@ -278,7 +275,7 @@ Nodes (9): @tailwindcss/vite, vite, @vitejs/plugin-react, @tailwindcss/vite@^4.3
 
 ### Community 8 - "Новая версия: Аналитика (TabMore.tsx)"
 Cohesion: 0.13
-Nodes (34): TABS, MiniRing(), Spark(), Cell, inside(), Lay, layout(), LItem (+26 more)
+Nodes (32): TABS, Cell, inside(), Lay, layout(), LItem, overlap(), Rect (+24 more)
 
 ### Community 9 - "Киоск смены (Face ID) (E)"
 Cohesion: 0.04
@@ -289,60 +286,60 @@ Cohesion: 0.11
 Nodes (20): area(), main(), anim_job(), boot(), click_tab(), clicks_job(), close_layers(), edge_job() (+12 more)
 
 ### Community 11 - "Новая версия: Аналитика (analytics/logic.ts)"
-Cohesion: 0.10
-Nodes (59): Разделы: где код в каждой версии, agg, CATCOL, dayList(), expFiltered(), filtered(), inRange(), matchOf() (+51 more)
+Cohesion: 0.09
+Nodes (60): Разделы: где код в каждой версии, agg, CATCOL, dayList(), expFiltered(), filtered(), inRange(), matchOf() (+52 more)
 
 ### Community 12 - "Новая версия: Сверка"
-Cohesion: 0.33
-Nodes (11): addDay(), BillzExpCat, billzExpCats(), BillzExpDay, billzExpDays(), billzExpFrom(), billzExpMap(), expCatOf() (+3 more)
+Cohesion: 0.18
+Nodes (23): addDay(), BILLZ_EXP_PTS, BillzExpCat, billzExpCats(), BillzExpDay, billzExpDays(), billzExpFrom(), billzExpMap() (+15 more)
 
 ### Community 13 - "Новая версия: Отчёт р/с"
 Cohesion: 0.06
-Nodes (86): sonner, todayTash(), SECTION, SPAN, VAL, VAL_HERO, Editor(), FiscalView() (+78 more)
+Nodes (88): fmt(), pl(), todayTash(), Det(), jump(), kassaRows(), Editor(), FiscalView() (+80 more)
 
 ### Community 14 - "Новая версия: Задания"
-Cohesion: 0.14
-Nodes (25): addDays(), dayList(), diffDays(), eventItem(), eventTime(), eventWhen(), Filt, gridRange() (+17 more)
+Cohesion: 0.16
+Nodes (24): addDays(), dayList(), dow(), eventItem(), eventTime(), Filt, gridRange(), isOver() (+16 more)
 
 ### Community 15 - "UI shadcn (Button)"
 Cohesion: 0.13
-Nodes (45): Bell(), gone(), KIND, load(), markRead(), Note, when(), FilterBar() (+37 more)
+Nodes (43): Bell(), gone(), KIND, load(), markRead(), Note, when(), Button() (+35 more)
 
-### Community 16 - "Новая версия: Продажи (sales/logic.ts)"
+### Community 16 - "Новая версия: Продажи"
 Cohesion: 0.06
-Nodes (82): Cal, CalendarBlock(), ckWord(), DayBlock(), DayList(), mln(), mS(), planOf() (+74 more)
+Nodes (89): ExpenseBox(), LIST, Wrap(), SettingsBox(), Fields(), get(), put(), SalesFilter() (+81 more)
 
 ### Community 17 - "Новая версия: Задания (ListView.tsx)"
 Cohesion: 0.16
-Nodes (27): useWidth(), agoText(), Check22(), dueWords(), scopeWords(), blockH(), Cards(), Closed() (+19 more)
+Nodes (28): useWidth(), agoText(), assigneeName(), Check22(), DayRow(), dueWords(), scopeWords(), blockH() (+20 more)
 
 ### Community 18 - "Новая версия: общие компоненты (react)"
-Cohesion: 0.09
-Nodes (35): Общее в новой версии (`web/src/`), cn, lucide-react, motion, react, bez(), FlowPill(), Props (+27 more)
-
-### Community 19 - "Новая версия: Задания (forms.tsx)"
 Cohesion: 0.10
-Nodes (43): Textarea(), lc(), assigneeName(), personName(), pointPeople(), problemPeople(), reporterName(), taskPeople() (+35 more)
+Nodes (36): cn, lucide-react, motion, radix-ui, react, ActionLink, Props, Cards() (+28 more)
+
+### Community 19 - "Новая версия: Задания (tasks/parts.tsx)"
+Cohesion: 0.05
+Nodes (87): @hookform/resolvers, react-hook-form, zod, Login(), schema, Checkbox(), Input(), Label() (+79 more)
 
 ### Community 20 - "Новая версия: Аналитика (TabRevenue.tsx)"
-Cohesion: 0.16
-Nodes (35): Card, Flt, AnalyticsModel, plConf(), plOff(), Widget, fmtShort(), mln() (+27 more)
+Cohesion: 0.13
+Nodes (43): Card, AnalyticsModel, plConf(), plOff(), Widget, fmtShort(), lostCount(), mln() (+35 more)
 
 ### Community 21 - "Скрипты сверок и выгрузок (pointRecon.v1.ts)"
-Cohesion: 0.14
-Nodes (25): aliasOf(), Cand, catOk(), eqP(), fmtN(), isContact(), isLens(), Kind (+17 more)
+Cohesion: 0.13
+Nodes (26): aliasOf(), Cand, catOk(), eqP(), fmtN(), isContact(), isLens(), Kind (+18 more)
 
 ### Community 22 - "Новая версия: Продажи (sales/Journal.tsx)"
 Cohesion: 0.11
 Nodes (31): CheckOpen(), ckKey(), Col, DayBar(), dayLabel(), G, ItemLine(), itemsLine() (+23 more)
 
-### Community 23 - "Новая версия: Платежи (Salary.tsx)"
-Cohesion: 0.09
-Nodes (29): InlineNumber(), InlineText(), NumProps, advFromCash(), CATS, KINDS, MN, MNg (+21 more)
+### Community 23 - "Новая версия: Платежи"
+Cohesion: 0.05
+Nodes (114): InlineNumber(), InlineText(), NumProps, Chip(), AdvanceSheet(), digits(), Field(), Note() (+106 more)
 
-### Community 25 - "Новая версия: Сверка (ReconPage.tsx)"
-Cohesion: 0.04
-Nodes (157): xlsx, Bento(), Item(), R16, S12, S16, S6, RowCards() (+149 more)
+### Community 25 - "Новая версия: Склад Billz"
+Cohesion: 0.08
+Nodes (46): BzCheck, dL(), fq(), hm(), loadChecks(), PER, sgn(), sgq() (+38 more)
 
 ### Community 26 - "Киоск смены (Face ID) (Nn)"
 Cohesion: 0.12
@@ -352,33 +349,33 @@ Nodes (17): Ar(), assign(), az(), dN(), eb(), l3(), Mv(), nb() (+9 more)
 Cohesion: 0.09
 Nodes (25): _7(), b(), b7(), d7(), fs(), fx(), ge(), gY() (+17 more)
 
-### Community 28 - "Новая версия: каркас и данные (report-parity.ts)"
-Cohesion: 0.18
-Nodes (14): demoAll(), addD(), bzAll(), rows(), T, bzChecks, demoExtra(), iso() (+6 more)
+### Community 28 - "Скрипты сверок и выгрузок (report-parity.ts)"
+Cohesion: 0.33
+Nodes (7): addD(), bzAll(), rows(), T, demoExtra(), demoExtra(), iso()
 
 ### Community 29 - "Киоск смены (Face ID) (build)"
 Cohesion: 0.19
 Nodes (13): addLoss(), addWeight(), as(), build(), computeElementwiseOpOutputShape(), computeOutputShape(), countParams(), fixUnknownDimension() (+5 more)
 
 ### Community 30 - "Новая версия: Касса"
-Cohesion: 0.05
-Nodes (63): Где что лежит (таблица `public.docs`: col, id, data jsonb), Задания и проблемы по точкам — вкладка «Задания», с 23.11.2026, Карта кода (Graphify), Касса Оптики — инструкции для Claude, Код, Правила работы, Приход сотрудников (Face ID) — папка `smena/`, с 15.11.2026, Роли доступа (с 16.11.2026, права-переключатели с 17.11.2026) (+55 more)
+Cohesion: 0.08
+Nodes (75): Где что лежит (таблица `public.docs`: col, id, data jsonb), kassaNow(), AddForm(), digits(), empty(), FormVal, FState, Props (+67 more)
 
 ### Community 31 - "Новая версия: Главная"
 Cohesion: 0.08
-Nodes (74): ActionLink, Card(), isLink(), PageHead(), Cols, Row(), RowCell(), RowName() (+66 more)
+Nodes (63): Общее в новой версии (`web/src/`), PageHead(), TileTop(), branchOf(), ExpCard(), TAG, TaskChips(), TaskLine() (+55 more)
 
-### Community 32 - "UI shadcn (AddForm.tsx)"
-Cohesion: 0.11
-Nodes (35): Select(), SelectContent(), SelectItem(), SelectScrollDownButton(), SelectScrollUpButton(), SelectTrigger(), SelectValue(), FilterBar() (+27 more)
+### Community 32 - "Документация (docs)"
+Cohesion: 0.07
+Nodes (27): Задания и проблемы по точкам — вкладка «Задания», с 23.11.2026, Карта кода (Graphify), Касса Оптики — инструкции для Claude, Код, Правила работы, Приход сотрудников (Face ID) — папка `smena/`, с 15.11.2026, Чат — вкладка «Чат», с 15.12.2026, Варианты движка анимаций (+19 more)
 
-### Community 33 - "Новая версия: каркас и данные (App.tsx)"
-Cohesion: 0.08
-Nodes (46): App(), Clock(), Count(), Gate(), KIT(), Loading(), qc, Shell() (+38 more)
+### Community 33 - "Новая версия: каркас и данные (AnalyticsPage.tsx)"
+Cohesion: 0.04
+Nodes (85): @tanstack/react-query, LS(), dark, Page(), qc, qs, App(), Clock() (+77 more)
 
-### Community 34 - "Новая версия: Продажи (ExpenseBox.tsx)"
-Cohesion: 0.08
-Nodes (54): BILLZ_EXP_PTS, Dash(), DebtsTable(), TRow, ExpenseBox(), ExpMode, LIST, Wrap() (+46 more)
+### Community 34 - "Новая версия: Сверка (recon/logic.ts)"
+Cohesion: 0.12
+Nodes (30): AUTO, BGroup, bzDebt(), BzItem, BZP, bzQty(), bzRefresh(), bzSum() (+22 more)
 
 ### Community 35 - "Киоск смены (Face ID) (Qt)"
 Cohesion: 0.42
@@ -388,9 +385,9 @@ Nodes (10): bt(), hc(), iM(), kM(), ns(), Qt(), sM(), wM() (+2 more)
 Cohesion: 0.29
 Nodes (11): draw(), getUpperLeft(), m(), measureHeight(), measureWidth(), ra(), v(), x() (+3 more)
 
-### Community 37 - "Новая версия: Платежи (pay/logic.ts)"
-Cohesion: 0.15
-Nodes (24): accrueMonths(), adjSum(), Amount, amountOf(), DebtLine, debtOf(), debtTotals(), dueOf() (+16 more)
+### Community 37 - "Новая версия: Сверка (StockNew.tsx)"
+Cohesion: 0.23
+Nodes (13): digits(), docOf(), KEY, ManualList(), NewForm(), NewList(), Obj, StockNew() (+5 more)
 
 ### Community 38 - "Киоск смены (Face ID) (apply)"
 Cohesion: 0.16
@@ -400,21 +397,21 @@ Nodes (14): apply(), assertInputCompatibility(), buildNodeConversionMap(), Et(),
 Cohesion: 0.13
 Nodes (18): aj(), calculateLosses(), checkTrainableWeightsConsistency(), D2(), evaluate(), evaluateDataset(), fI(), fit() (+10 more)
 
-### Community 40 - "Новая версия: Склад Billz"
+### Community 40 - "Новая версия: Склад Billz (stock-billz/demo.ts)"
 Cohesion: 0.11
-Nodes (22): Таблицы, B, build(), bzProducts, demoBillzExp(), demoExtra(), iso(), payName() (+14 more)
+Nodes (22): Таблицы, B, build(), bzChecks, bzProducts, demoBillzExp(), iso(), payName() (+14 more)
 
 ### Community 41 - "Настройки web (components.json)"
 Cohesion: 0.09
 Nodes (21): aliases, components, hooks, lib, ui, utils, iconLibrary, menuAccent (+13 more)
 
 ### Community 42 - "Новая версия: Склад (файл, маржа) (pointRecon.ts)"
-Cohesion: 0.10
-Nodes (29): StockPart, catOk(), codeHit(), codeParts(), Cx, CYR, eqP(), Fam (+21 more)
+Cohesion: 0.09
+Nodes (40): Распределение работы (экономия токенов) — решение владельца 06.11.2026, run(), aliasOf(), catOk(), codeHit(), codeKeyOf(), codeOf(), codeParts() (+32 more)
 
 ### Community 43 - "Новая версия: att"
-Cohesion: 0.08
-Nodes (91): @tanstack/react-query, LS(), Fold(), Chip(), Input(), AttActions(), AttTab(), DaySheet() (+83 more)
+Cohesion: 0.07
+Nodes (81): Fold(), read(), write(), AttActions(), AttTab(), DaySheet(), EventRow(), Props (+73 more)
 
 ### Community 44 - "Киоск смены (Face ID) (t)"
 Cohesion: 0.07
@@ -429,16 +426,16 @@ Cohesion: 0.05
 Nodes (63): abs(), acquireTexture(), addItemToPoll(), assertNotDisposed(), beginQuery(), checkNumericalProblems(), compileAndRun(), computeBytes() (+55 more)
 
 ### Community 47 - "Новая версия: Задания (CalendarView.tsx)"
-Cohesion: 0.21
-Nodes (23): addMonths(), ddmm(), dow(), monthTitle(), monthWeeks(), CalendarPhone(), CalendarPuzzle(), DayList() (+15 more)
+Cohesion: 0.24
+Nodes (19): addMonths(), ddmm(), eventWhen(), monthTitle(), CalendarPhone(), CalendarPuzzle(), DayList(), dayNote() (+11 more)
 
-### Community 48 - "Новая версия: Платежи (Editor.tsx)"
-Cohesion: 0.16
-Nodes (17): Label(), Tabs(), TabsList(), tabsListVariants, TabsTrigger(), build(), F, Field() (+9 more)
+### Community 48 - "Новая версия: Чат (Message.tsx)"
+Cohesion: 0.32
+Nodes (11): canEditOwn(), fullTime(), hm(), preview(), splitMentions(), Body(), esc(), mark() (+3 more)
 
 ### Community 49 - "Новая версия: Аналитика (fmt)"
-Cohesion: 0.13
-Nodes (43): Bar, BarsC(), box(), DonutC(), GroupBarsC(), HBars(), lbl(), Legend() (+35 more)
+Cohesion: 0.15
+Nodes (33): Bar, BarsC(), box(), DonutC(), GroupBarsC(), HBars(), lbl(), Legend() (+25 more)
 
 ### Community 50 - "Киоск смены (Face ID) (load)"
 Cohesion: 0.09
@@ -461,12 +458,12 @@ Cohesion: 0.29
 Nodes (7): _2(), addInboundNode(), CI(), R2(), U2(), YH(), Zh()
 
 ### Community 55 - "Новая версия: Чат (chat/logic.ts)"
-Cohesion: 0.09
-Nodes (28): Composer(), ComposerProps, SendIn, buildFeed(), COUNT_FROM, dayOf(), dayTitle(), DK() (+20 more)
+Cohesion: 0.08
+Nodes (37): Composer(), ComposerProps, buildFeed(), COUNT_FROM, dayOf(), dayTitle(), DK(), EDIT_MIN (+29 more)
 
-### Community 56 - "Новая версия: Платежи (fmt)"
-Cohesion: 0.13
-Nodes (43): Chip(), advMonthOk(), Editor(), avgIncome(), FDay, forecast, payOf(), startBalances() (+35 more)
+### Community 56 - "Новая версия: Платежи (Side.tsx)"
+Cohesion: 0.24
+Nodes (13): groupName(), accrueText(), ByCat(), DebtGroup(), DebtLine(), DebtRow, Debts(), dotCol() (+5 more)
 
 ### Community 57 - "Киоск смены (Face ID) (ege)"
 Cohesion: 0.62
@@ -476,9 +473,9 @@ Nodes (7): ege(), a(), i(), n(), o(), r(), s()
 Cohesion: 0.14
 Nodes (13): compilerOptions, allowImportingTsExtensions, isolatedModules, jsx, lib, module, moduleResolution, noEmit (+5 more)
 
-### Community 59 - "Новая версия: Задания (tasks/parts.tsx)"
-Cohesion: 0.10
-Nodes (31): ChipTone, ACCEPT, BUCKET, ext(), isImage(), MAX_FILES, MAX_SIZE, OK_TYPES (+23 more)
+### Community 59 - "Новая версия: Задания (tasks/demo.ts)"
+Cohesion: 0.15
+Nodes (14): dd(), DEMO_SELLER, demoStore(), Note, ACCEPT, BUCKET, ext(), MAX_FILES (+6 more)
 
 ### Community 60 - "Прочее (steps)"
 Cohesion: 0.06
@@ -489,8 +486,8 @@ Cohesion: 0.15
 Nodes (17): tailwindcss, tsx, @types/node, @types/react, @types/react-dom, typescript, devDependencies, tailwindcss@^4.3.4 (+9 more)
 
 ### Community 62 - "Скрипты сверок и выгрузок (plan-parity.ts)"
-Cohesion: 0.09
-Nodes (32): a, b, bad, data, R, res, rows(), bad (+24 more)
+Cohesion: 0.12
+Nodes (25): a, b, bad, data, R, res, rows(), anon() (+17 more)
 
 ### Community 63 - "Настройки web (compilerOptions) 2"
 Cohesion: 0.17
@@ -505,48 +502,48 @@ Cohesion: 0.43
 Nodes (8): checkNumSamples(), fitLoop(), jx(), mx(), predictLoop(), testLoop(), Ua(), yC()
 
 ### Community 67 - "Новая версия: Задания (TasksPage.tsx)"
-Cohesion: 0.22
-Nodes (17): passFilter(), upcoming(), ymOf(), useUsers(), useWho(), EventDetail(), TaskDetail(), EventSheet() (+9 more)
+Cohesion: 0.16
+Nodes (22): diffDays(), upcoming(), ymOf(), LEGEND, personName(), ScopeChip(), userName(), useUsers() (+14 more)
 
-### Community 68 - "Новая версия: Сверка (StockPanel.tsx)"
-Cohesion: 0.09
-Nodes (28): today(), digits(), docOf(), KEY, ManualList(), NewForm(), Obj, StockNew() (+20 more)
+### Community 68 - "Новая версия: Отчёт р/с (Segments)"
+Cohesion: 0.10
+Nodes (27): FilterBar(), RowCards(), Segments(), KitDemo(), Controls(), get(), useFilters(), addD() (+19 more)
 
 ### Community 69 - "Новая версия: каркас и данные (source.ts)"
-Cohesion: 0.13
-Nodes (29): MonthRow, addExpenseLimited(), carrySession(), delDoc(), demoClosed(), demoTables, isLimited(), limitRows() (+21 more)
+Cohesion: 0.20
+Nodes (17): settingsOf(), readClosed(), addExpenseLimited(), carrySession(), delDoc(), demoClosed(), demoTables, limitRows() (+9 more)
 
 ### Community 70 - "Настройки web (tsconfig.json)"
 Cohesion: 0.40
 Nodes (4): compilerOptions, paths, files, references
 
 ### Community 71 - "Новая версия: Аналитика (AnFilter.tsx)"
-Cohesion: 0.36
-Nodes (10): radix-ui, AnHead(), PRESETS, monthOf(), monthRange(), presetRange(), MONTHS_FULL, LensHead() (+2 more)
+Cohesion: 0.17
+Nodes (24): Tabs(), TabsList(), tabsListVariants, TabsTrigger(), AnHead(), PRESETS, defaultFlt(), Flt (+16 more)
 
 ### Community 72 - "Скрипты сверок и выгрузок (stock-recon-check.ts)"
-Cohesion: 0.16
-Nodes (12): allReconLegacy(), both, c, d, dir, fmt(), legacy, priceOf() (+4 more)
+Cohesion: 0.15
+Nodes (14): allReconLegacy(), both, c, d, dir, fmt(), legacy, priceOf() (+6 more)
 
 ### Community 73 - "Киоск смены (Face ID) (save)"
 Cohesion: 0.16
 Nodes (14): aI(), cN(), cO(), getLossIdentifiers(), getMetricIdentifiers(), getNamedWeights(), getTrainingConfig(), getWeights() (+6 more)
 
 ### Community 74 - "Настройки web (dependencies)"
-Cohesion: 0.08
-Nodes (24): class-variance-authority, @hookform/resolvers, react-hook-form, shadcn, @supabase/supabase-js, tw-animate-css, zod, dependencies (+16 more)
+Cohesion: 0.09
+Nodes (23): class-variance-authority, react-dom, shadcn, @supabase/supabase-js, tw-animate-css, dependencies, class-variance-authority@^0.7.1, cn@^0.5.2 (+15 more)
 
 ### Community 75 - "Новая версия: Задания (tasks/logic.ts)"
 Cohesion: 0.10
-Nodes (34): HomeExtra, CalItem, visibleTo(), CalP, dd(), DEMO_SELLER, demoStore(), Note (+26 more)
+Nodes (32): lc(), passFilter(), visibleTo(), reporterName(), BatchItem, CLOSED_DAYS, closedAt(), CommentKind (+24 more)
 
 ### Community 76 - "Новая версия: Пользователи"
 Cohesion: 0.08
-Nodes (55): Checkbox(), Switch(), HintCtx, ago(), base, demoRows(), byRoles(), call() (+47 more)
+Nodes (49): ago(), base, demoRows(), call(), can(), dayKey(), DEF, defPerms() (+41 more)
 
-### Community 77 - "Новая версия: Касса (KassaPage.tsx)"
-Cohesion: 0.13
-Nodes (44): HasIcon, OnHero, spaceM(), Tile(), TileLabel(), TileSub(), TileValue(), TONE (+36 more)
+### Community 77 - "Новая версия: общие компоненты (StockFile.tsx)"
+Cohesion: 0.08
+Nodes (52): xlsx, Bento(), Item(), Chip(), ChipTone, HasIcon, OnHero, spaceM() (+44 more)
 
 ### Community 78 - "Киоск смены (Face ID) (o)"
 Cohesion: 0.14
@@ -561,24 +558,24 @@ Cohesion: 0.24
 Nodes (10): BH(), bi(), computeMask(), e0(), retrieveSymbolicTensors(), runInternalGraph(), setMaskMetadata(), tr() (+2 more)
 
 ### Community 81 - "Скрипты сверок и выгрузок (closed-check.ts)"
-Cohesion: 0.11
-Nodes (21): all(), bad, base(), C, dayKeys(), dBase, FALL, J() (+13 more)
+Cohesion: 0.09
+Nodes (23): Движение (один файл правил `web/src/lib/motion.ts`), all(), bad, base(), C, dayKeys(), dBase, FALL (+15 more)
 
 ### Community 83 - "Киоск смены (Face ID) (Ba)"
 Cohesion: 0.15
 Nodes (16): Ba(), c5(), compile(), d5(), fromConfig(), l(), o(), u() (+8 more)
 
-### Community 85 - "Новая версия: Аналитика (analytics/demo.ts)"
-Cohesion: 0.24
-Nodes (9): rows(), demoExtra(), FRAMES, iso(), LENS, OTHER, PAYS, rnd() (+1 more)
+### Community 85 - "Новая версия: Аналитика (demoRows)"
+Cohesion: 0.17
+Nodes (15): demoAll(), rows(), demoExtra(), FRAMES, iso(), LENS, OTHER, PAYS (+7 more)
 
-### Community 86 - "Новая версия: Склад (файл, маржа) (pointRecon)"
-Cohesion: 0.18
-Nodes (14): Распределение работы (экономия токенов) — решение владельца 06.11.2026, aliasOf(), codeKeyOf(), codeOf(), exactCode(), fmtN(), latestParts(), manOk() (+6 more)
+### Community 86 - "Новая версия: Чат (Photo.tsx)"
+Cohesion: 0.44
+Nodes (8): cachedUrl(), photoUrls(), Lightbox(), queue, Thumb(), usePhotoUrl(), waiters, want()
 
 ### Community 87 - "Скрипты сверок и выгрузок (recon-match-test.ts)"
-Cohesion: 0.20
-Nodes (7): It, run(), Sl, ManualItem, NOT_GOODS, Overrides, PtRecon
+Cohesion: 0.22
+Nodes (6): It, Sl, ManualItem, matchKey(), NOT_GOODS, PtRecon
 
 ### Community 88 - "Киоск смены (Face ID) (na)"
 Cohesion: 0.11
@@ -604,17 +601,17 @@ Nodes (12): call(), centerCrop(), getNoiseShape(), inputConv(), invokeCallHook()
 Cohesion: 0.27
 Nodes (12): aK(), c(), Hd(), Jt(), Rk(), Sg(), Uk(), j() (+4 more)
 
-### Community 94 - "Новая версия: Задания (ProblemsView.tsx)"
-Cohesion: 0.16
-Nodes (17): taskList(), Tone, TONE_COL, CLOSED_DAYS, isNewProblem(), isOpen(), isOverdue(), myStats() (+9 more)
+### Community 94 - "Новая версия: Задания (tasks/common.tsx)"
+Cohesion: 0.23
+Nodes (13): HomeExtra, CalItem, MON_SHORT, Tone, TONE_COL, CalP, Who, FormEnv (+5 more)
 
 ### Community 95 - "Новая версия: Чат (chat/demo.ts)"
-Cohesion: 0.20
-Nodes (20): ago(), BIG, demoApi(), DM, isMine(), need(), out(), POINTS (+12 more)
+Cohesion: 0.14
+Nodes (29): ago(), BIG, demoApi(), DM, hk(), inThread(), isMine(), meId() (+21 more)
 
-### Community 96 - "Новая версия: Аналитика (AnalyticsPage.tsx)"
-Cohesion: 0.12
-Nodes (19): dark, Page(), qc, qs, AnalyticsPage(), NO_CASH, NO_COST, NO_EXP (+11 more)
+### Community 96 - "Новая версия: общие компоненты (Grid.tsx)"
+Cohesion: 0.29
+Nodes (4): R16, S12, S16, S6
 
 ### Community 97 - "Киоск смены (Face ID) (f)"
 Cohesion: 0.33
@@ -725,8 +722,8 @@ Cohesion: 0.27
 Nodes (8): bz(), cf(), df(), h3(), hf(), hz(), pr(), u3()
 
 ### Community 124 - "Новая версия: Чат"
-Cohesion: 0.13
-Nodes (16): BUCKET, cachedUrl(), demo, inflight, Obj, photoUrls(), real, rpc() (+8 more)
+Cohesion: 0.12
+Nodes (14): Роли доступа (с 16.11.2026, права-переключатели с 17.11.2026), arr(), BUCKET, demo, inflight, normMention(), normMsg(), Obj (+6 more)
 
 ### Community 125 - "Киоск смены (Face ID) (Oe)"
 Cohesion: 0.18
@@ -748,10 +745,6 @@ Nodes (5): getMonitorValue(), Ht(), onEpochEnd(), setItem(), setLearningRate()
 Cohesion: 0.50
 Nodes (4): $1(), l8(), o8(), repeat()
 
-### Community 130 - "Новая версия: Платежи"
-Cohesion: 0.23
-Nodes (20): manualEntry(), newId(), AdvanceSheet(), digits(), Field(), Note(), Props, ADV_MAX (+12 more)
-
 ### Community 131 - "Киоск смены (Face ID) (Ia)"
 Cohesion: 0.14
 Nodes (14): _9(), Dg(), F9(), Fn(), Ia(), M9(), Og(), Ot() (+6 more)
@@ -771,10 +764,6 @@ Nodes (3): bO(), fO(), gO()
 ### Community 135 - "Киоск смены (Face ID) (hk)"
 Cohesion: 0.50
 Nodes (4): hk(), Jde(), rhe(), the()
-
-### Community 136 - "Новая версия: Продажи"
-Cohesion: 0.27
-Nodes (9): Debt, DebtPay, DebtsInfo, debtsOf(), isRepay(), num(), Orphan, saleDate() (+1 more)
 
 ### Community 138 - "Киоск смены (Face ID) (checkKeyAndValueTensor)"
 Cohesion: 0.50
@@ -814,7 +803,7 @@ Nodes (3): convertValue(), isValidTruncated(), nextValue()
 
 ### Community 147 - "Новая версия: Линзы"
 Cohesion: 0.10
-Nodes (51): EdgeShades(), useScrollShadeY(), Glow(), IconBox(), Tone, TONE_VAR, useFlt(), hintOf() (+43 more)
+Nodes (50): EdgeShades(), useScrollShadeY(), Glow(), IconBox(), Tone, TONE_VAR, hintOf(), Bridge (+42 more)
 
 ### Community 148 - "Киоск смены (Face ID) (T1)"
 Cohesion: 0.67
@@ -848,13 +837,13 @@ Nodes (5): bc(), fP(), oL(), xz(), zte()
 Cohesion: 0.32
 Nodes (8): Aa(), g3(), i2(), iL(), j3(), mi(), MS(), yz()
 
-### Community 160 - "Скрипты сверок и выгрузок (freeze.ts)"
-Cohesion: 0.33
-Nodes (3): FROZEN_ISO, FrozenDate, T0
+### Community 160 - "Скрипты сверок и выгрузок (parity.ts)"
+Cohesion: 0.12
+Nodes (11): FROZEN_ISO, FrozenDate, T0, bad, data, M0, now, ref (+3 more)
 
 ### Community 161 - "Новая версия: Продажи (SalesPage.tsx)"
-Cohesion: 0.10
-Nodes (36): PointSwitch(), CashBlock(), CashBlockData, Dash(), dateCell(), KassaChip(), PointTable(), downloadCsv() (+28 more)
+Cohesion: 0.06
+Nodes (90): Card(), isLink(), Cols, Row(), RowCell(), RowName(), Rows(), Cal (+82 more)
 
 ### Community 164 - "Киоск смены (Face ID) (tge)"
 Cohesion: 0.57
@@ -944,27 +933,27 @@ Nodes (4): debugValidate(), executeProgram(), setInputMatrixTexture(), throwIfNo
 Cohesion: 0.50
 Nodes (4): applyGradients(), computeGradients(), incrementIterations(), minimize()
 
-### Community 217 - "Новая версия: Чат (Message.tsx)"
-Cohesion: 0.15
-Nodes (11): Out, SMsg, canEditOwn(), fullTime(), hm(), Msg, esc(), mark() (+3 more)
+### Community 217 - "Новая версия: Чат (Msg)"
+Cohesion: 0.20
+Nodes (5): Out, SendIn, SMsg, Msg, MsgCtx
 
 ## Knowledge Gaps
-- **33 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **32 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `GO()` connect `Новая версия: Главная` to `Киоск смены (Face ID) (face-api.esm.js)`?**
-  _High betweenness centrality (0.184) - this node is a cross-community bridge._
+  _High betweenness centrality (0.177) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `E()` (e.g. with `a()` and `t()`) actually correct?**
   _`E()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Новая версия: План` be split into smaller, more focused modules?**
-  _Cohesion score 0.0471395881006865 - nodes in this community are weakly interconnected._
-- **Why does `sp()` connect `Новая версия: Сверка (StockPanel.tsx)` to `Киоск смены (Face ID) (face-api.esm.js)`?**
-  _High betweenness centrality (0.047) - this node is a cross-community bridge._
+  _Cohesion score 0.04016521862982481 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `Новая версия: общие компоненты (react)` to `Новая версия: План`, `Новая версия: Сверка (ReconPage.tsx)`, `Новая версия: Чат (chatApi)`, `Новая версия: Чат (ChatPage.tsx)`, `Новая версия: Аналитика (TabMore.tsx)`, `Новая версия: Сверка`, `Новая версия: Отчёт р/с`, `UI shadcn (Button)`, `Новая версия: Продажи`, `Новая версия: Задания (ListView.tsx)`, `Новая версия: Задания (tasks/parts.tsx)`, `Новая версия: Линзы`, `Новая версия: Аналитика (TabRevenue.tsx)`, `Новая версия: Продажи (sales/Journal.tsx)`, `Новая версия: Платежи`, `Новая версия: Склад Billz`, `Новая версия: Касса`, `Новая версия: Главная`, `Новая версия: каркас и данные (AnalyticsPage.tsx)`, `Новая версия: Продажи (SalesPage.tsx)`, `Новая версия: Сверка (StockNew.tsx)`, `Новая версия: att`, `Новая версия: Задания (CalendarView.tsx)`, `Новая версия: Чат (Message.tsx)`, `Новая версия: Аналитика (fmt)`, `Новая версия: Чат (chat/logic.ts)`, `Настройки web (package.json)`, `Новая версия: Задания (TasksPage.tsx)`, `Новая версия: Отчёт р/с (Segments)`, `Новая версия: Аналитика (AnFilter.tsx)`, `Настройки web (dependencies)`, `Новая версия: Пользователи`, `Новая версия: общие компоненты (StockFile.tsx)`, `Новая версия: Чат (Photo.tsx)`, `Новая версия: Задания (tasks/common.tsx)`, `Новая версия: каркас и данные (access.ts)`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
 - **Are the 130 inferred relationships involving `t()` (e.g. with `a()` and `a3()`) actually correct?**
   _`t()` has 130 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Новая версия: Аналитика` be split into smaller, more focused modules?**
-  _Cohesion score 0.06458635703918723 - nodes in this community are weakly interconnected._
-- **Why does `f()` connect `Киоск смены (Face ID) (f)` to `Новая версия: Аналитика`, `Киоск смены (Face ID) (m)`, `Киоск смены (Face ID) (face-api.esm.js)`, `Киоск смены (Face ID) (Vn)`, `Киоск смены (Face ID) (a)`, `Киоск смены (Face ID) (call)`, `Киоск смены (Face ID) (Oe)`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+  _Cohesion score 0.06485671191553545 - nodes in this community are weakly interconnected._
+- **Why does `sp()` connect `Новая версия: Отчёт р/с (Segments)` to `Киоск смены (Face ID) (face-api.esm.js)`?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
