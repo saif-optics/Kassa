@@ -130,3 +130,23 @@ export interface KpiCfg {
   me?: string | null;
   updatedAt?: number;
 }
+
+// ---------- Окупаемость точек: docs settings/breakeven (расчёт — features/plan/beLogic.ts) ----------
+/** статьи расходов точки: оклады, аренда, свет и коммунальные, сервисы и налоги с ФОТ, прочее, расходы дня; credit — платёж по кредиту */
+export type BeArt = "salary" | "rent" | "utility" | "service" | "other" | "day" | "credit";
+/** переменные расходы, % от выручки: товар (себестоимость), налог с оборота, бонус продавцам */
+export interface BeRates { cogs: number; tax: number; bonus: number }
+/** ручные суммы статей за месяц (сум): заменяют автоматическое значение; нет ключа — автоматически */
+export type BeManual = Partial<Record<BeArt, number>>;
+/** settings/breakeven: rates — только заданные владельцем проценты (остальные — по умолчанию);
+ *  alloc — как делить общие расходы и общий кредит: по выручке прошлого месяца или поровну;
+ *  points[P].manual — ручные статьи точки (credit — свой кредит точки); common.manual — ручные статьи общих;
+ *  credit.manual — общий кредит сети в месяц (null — из «Платежей») */
+export interface BeCfg {
+  rates: Partial<BeRates>;
+  alloc: "revenue" | "equal";
+  points: Record<string, { manual: BeManual }>;
+  common: { manual: BeManual };
+  credit: { manual: number | null };
+  updatedAt?: number;
+}

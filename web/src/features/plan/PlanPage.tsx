@@ -23,7 +23,10 @@ import { Ring, Spark } from "./parts";
 import { DaysChart, WeeksTable, mln1 } from "./Charts";
 import { BeText, Points } from "./Points";
 import { PlanSettings } from "./Settings";
-import { dShort, fmt, fmtM, monthEnd, monthTitle, pctF, plCls, plural, planBe, planDayBars, planMonth, planMonths, planPoints, planStatus, planWeeks, sumOf, planEnv } from "./logic";
+import { BE_VAR_KEY, Payback, readBeVar } from "./Payback";
+import type { BeVarKey } from "./beLogic";
+import { beMonthOf, beThresholds } from "./beLogic";
+import { dShort, fmt, fmtM, monthEnd, monthTitle, pctF, plCls, plural, planBe, planBeFrom, planDayBars, planMonth, planMonths, planPoints, planStatus, planWeeks, sumOf, planEnv } from "./logic";
 
 /** статус плана → цвет героя полосы: с запасом — зелёный, в пределах — бренд, отстаём — коралл */
 const HERO = { ok: "g", mid: "b", bad: "c" } as const;
@@ -56,7 +59,10 @@ export function PlanPage({ d }: { d: Data }) {
   const ms = useMemo(() => planMonths(env), [env]);
   const [sel, setSel] = useState(""), month = sel && ms.includes(sel) ? sel : today.slice(0, 7);
   const { K, total, S } = useMemo(() => planMonth(env, month), [env, month]);
-  const be = useMemo(() => planBe(env, month, K), [env, month, K]); // безубыточность точек (только если задана в плане месяца)
+  // выход в ноль точек: порог — из «Окупаемости» (с кредитом); у ограниченной роли и без платежей — снимок плана месяца, если он есть
+  const [bev, setBev] = useState<BeVarKey>(readBeVar);
+  const pickBev = (v: BeVarKey) => { setBev(v); try { localStorage.setItem(BE_VAR_KEY, v); } catch { /* память браузера недоступна */ } };
+  const be = useMemo(() => { const r = lim ? null : beMonthOf(d, month, today); return r && r.on ? planBeFrom(env, month, beThresholds(r, bev), K) : planBe(env, month, K); }, [d, env, month, K, lim, today, bev]);
   const [open, setOpen] = useState(() => !planMonth(env, today.slice(0, 7)).total); // форма открыта сразу, если план текущего месяца ещё не задан
   const view = useMemo(() => {
     if (!total || !S) return null;
@@ -99,6 +105,8 @@ export function PlanPage({ d }: { d: Data }) {
           {!lim && <Button variant="secondary" size="lg" onClick={toSettings}><Settings2 />Настроить план</Button>}
           {canXlsx && <Button variant="secondary" size="lg" onClick={xlsx} disabled={!view}><FileSpreadsheet />Excel</Button>}
         </> : undefined} />
+
+      {!lim && <Payback d={d} env={env} month={month} K={K} varKey={bev} onVar={pickBev} />}
 
       {!total || !S || !view ? (
         <Card i={0} title="План не задан"><p className="text-[13.5px] text-muted-foreground">План на {monthTitle(month).split(" ")[0]} не задан{lim ? "." : " — откройте «Настроить план» внизу и впишите сумму."}</p>
@@ -147,7 +155,7 @@ export function PlanPage({ d }: { d: Data }) {
           </motion.div>
         </RowHCtx.Provider>
       )}
-      {!lim && <PlanSettings key={month} i={view ? 8 + view.points.length : 1} d={d} env={env} cfg={env.cfg} month={month} K={K} open={open} setOpen={setOpen} />}
+      {!lim && <PlanSettings key={month + "|" + K.c.total + "|" + JSON.stringify(K.shares) + "|" + (((d.rows.settings || {}).plan as { updatedAt?: number } | undefined)?.updatedAt ?? "")} i={view ? 8 + view.points.length : 1} d={d} env={env} cfg={env.cfg} month={month} K={K} open={open} setOpen={setOpen} />}
     </div>
   );
 }

@@ -39,6 +39,9 @@ jobs:
       - name: Проверка KPI продавцов
         working-directory: web
         run: npm run kpi-check
+      - name: Проверка окупаемости точек
+        working-directory: web
+        run: npm run be-check
       - name: Папка сайта — сайт, киоск отметок, карта кода
         run: |
           cp -r smena web/dist/smena

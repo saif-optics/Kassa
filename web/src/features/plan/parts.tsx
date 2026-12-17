@@ -6,7 +6,7 @@ import { DUR, EASE } from "@/lib/motion";
 /** полоса выполнения; mk — черта «где нужно быть сегодня» (0..1);
  *  be — риска безубыточности (0..1 от плана; over — выше плана, риска в конце) и подпись «безубыток» справа от полосы того же цвета:
  *  подпись не стоит над риской, поэтому не налезает на края и на другие подписи при любом положении риски, а высота карточки не растёт */
-export function Bar({ v, mk, color, h = 10, be }: { v: number; mk?: number | null; color: string; h?: number; be?: { at: number; over?: boolean; color: string } | null }) {
+export function Bar({ v, mk, color, h = 10, be }: { v: number; mk?: number | null; color: string; h?: number; be?: { at: number; over?: boolean; color: string; label?: string } | null }) {
   const w = Math.min(100, Math.max(0, v * 100));
   const bar = (
     <div className={be ? "relative min-w-0 flex-1" : "relative"} style={{ height: h }}>
@@ -22,7 +22,7 @@ export function Bar({ v, mk, color, h = 10, be }: { v: number; mk?: number | nul
     <div className="flex items-center gap-2">
       {bar}
       <span className="flex shrink-0 items-center gap-1 text-[10.5px] leading-none font-semibold whitespace-nowrap" style={{ color: be.color }}>
-        <i aria-hidden="true" className="h-[11px] w-[2px]" style={{ background: be.color }} />{be.over ? "безубыток выше плана" : "безубыток"}
+        <i aria-hidden="true" className="h-[11px] w-[2px]" style={{ background: be.color }} />{be.label ?? (be.over ? "ноль выше плана" : "ноль")}
       </span>
     </div>
   );

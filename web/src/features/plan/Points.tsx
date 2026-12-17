@@ -1,6 +1,6 @@
 // «Точки и продавцы»: карточки по одной на ряд пазла — аватар, место, продано и план, полоска, выполнено/прогноз/оправа+линзы, чеки.
 // Нужно в день/неделю и скидки: на телефоне и планшете — второй строкой в карточке, на компьютере — по кнопке ▾ (поверх карточки).
-// Безубыточность (если задана в плане месяца): риска на полосе и строка под ней; на компьютере строка встаёт вместо «чеков», чеки — по кнопке ▾.
+// Выход в ноль (если рассчитан в «Окупаемости»): риска на полосе и строка под ней; на компьютере строка встаёт вместо «чеков», чеки — по кнопке ▾.
 import { useState } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { goProps } from "@/lib/go";
@@ -19,16 +19,16 @@ const Cell = ({ k, v, color }: { k: string; v: string; color?: string }) => (
   <div className="min-w-0"><span className="block truncate text-[11px] leading-tight text-muted-foreground">{k}</span><b className="num block whitespace-nowrap text-[13.5px]" style={color ? { color } : undefined}>{v}</b></div>
 );
 
-/** строка безубыточности точки: пройдена / сколько осталось и что говорит прогноз; прошлый месяц — итог, будущий — «не начался» */
+/** строка выхода в ноль точки простыми словами; «безубыточность» — только в подсказке */
 export function BeText({ b, className }: { b: PlanBe; className?: string }) {
-  const X = fmtM(b.be), ok = "text-plus", bad = "text-minus";
+  const ok = "text-plus", bad = "text-minus";
   let l1: React.ReactNode, l2: React.ReactNode = null;
-  if (b.future) l1 = <span className="text-muted-foreground">Безубыточность {X} · месяц не начался</span>;
-  else if (b.passed) l1 = <span className={ok}>Безубыточность {X} пройдена ✓</span>;
-  else if (b.past) l1 = <span className={bad}>Безубыточность {X} не пройдена на {fmtM(b.be - b.fact)}</span>;
+  if (b.future) l1 = <span className="text-muted-foreground">В ноль нужно {fmtM(b.be)} · месяц не начался</span>;
+  else if (b.passed) l1 = <span className={ok}>в плюсе на {fmtM(b.fact - b.be)}</span>;
+  else if (b.past) l1 = <span className={bad}>в ноль не вышла, не хватило {fmtM(b.be - b.fact)}</span>;
   else {
-    l1 = <span>До безубыточности <b>{fmtM(b.left)}</b> · нужно <b>{fmtM(b.needDay)}</b> в день</span>;
-    l2 = b.fcPass ? <span className={ok}>по прогнозу: пройдём</span> : <span className={bad}>по прогнозу: не дотянем на {fmtM(b.short)}</span>;
+    l1 = <span>до нуля не хватает <b>{fmtM(b.left)}</b> · нужно <b>{fmtM(b.needDay)}</b> в день</span>;
+    l2 = b.fcPass ? <span className={ok}>по прогнозу выйдет в ноль</span> : <span className={bad}>по прогнозу не хватит ещё {fmtM(b.short)}</span>;
   }
   return (
     <div className={cn("num flex min-w-0 flex-col text-[12px] leading-[1.15]", className)} title={`Безубыточность ${fmt(b.be)} · продано ${fmt(b.fact)} · прогноз ${fmt(b.forecast)}`}>

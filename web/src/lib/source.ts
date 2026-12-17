@@ -20,7 +20,7 @@ export const demoView = isDemo ? (qs?.get("view") || "").split(",").map((x) => x
 // ограниченная роль (не владелец и не админ): документы читаем одним вызовом role_docs_all, realtime не подписываем
 let limited = false;
 /** кто вошёл (для демо ограниченной роли: точка, точки просмотра и права — как их видит сервер в role_docs) */
-type LimWho = { point: string | null; view: string[]; perms: Record<string, boolean> };
+export type LimWho = { point: string | null; view: string[]; perms: Record<string, boolean> };
 let limWho: LimWho = { point: null, view: [], perms: {} };
 export const setLimited = (v: boolean, who?: LimWho) => { limited = v; if (who) limWho = who; };
 
@@ -98,7 +98,7 @@ export function kpiForPoints(data: unknown, pts: string[], email: string | null,
 // (у точек просмотра ещё без автора by), расходы дня точек роли при exp_view (записи Billz bzx_* — только основной точки),
 // шаблоны расхода основной точки, план суммой по точкам роли, настройки продаж без плана, памятка по проблемам (право tasks),
 // KPI продавцов урезанный (право sales_view, kpiForPoints)
-function limitRows(rows: Row[], who: LimWho): Row[] {
+export function limitRows(rows: Row[], who: LimWho): Row[] {
   const main = who.point, pts = [main, ...who.view].filter((x, i, a): x is string => !!x && a.indexOf(x) === i), on = (k: string) => !!who.perms[k];
   const strip = (d: Record<string, unknown>, keys: string[]) => { const o = { ...d }; keys.forEach((k) => delete o[k]); return o; };
   const out: Row[] = [];

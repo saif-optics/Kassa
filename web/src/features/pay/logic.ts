@@ -30,7 +30,7 @@ export interface Hit { d: string; n: string; a: number; f: string }
 export interface MonthRow { it: PayItem; due: string; am: Amount; hits: Hit[]; mk: PayMark | null; auto: number; man: number; paid: number; left: number; st: Status; kpi?: KpiRowInfo }
 
 export const isOn = (it: PayItem) => it.on !== false;
-const inRange = (it: PayItem, M: string) => (!it.from || M >= it.from) && (!it.to || M <= it.to);
+export const inRange = (it: PayItem, M: string) => (!it.from || M >= it.from) && (!it.to || M <= it.to);
 export const list = (d: Data) => Object.values(d.items).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 export const markOf = (d: Data, it: PayItem, M: string) => d.marks[it.id + "_" + M] || null;
 

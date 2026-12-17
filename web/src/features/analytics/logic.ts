@@ -6,6 +6,7 @@ import { agg, CATCOL, dayList, expFiltered, filtered, inRange, matchOf, PAYCOL, 
 import { checkKey, entAmt, isFrame, isLens, KASSA_POINTS, PAYS, payOf, type Ctx, type S } from "./cost";
 import { addD, dLong, dow, dShort, fmt, fmtM, MONTHS, monthEnd, normS, pctF, pl, today, WD, weekStart, wdIdx } from "./util";
 import { cashState, compute, lastM, recFor } from "../kassa/logic";
+import { FIN_CARGO, FIN_CREDIT, FIN_GOODS, FIN_INV, FIN_MGR, FIN_MOVE, FIN_TAX } from "./finWords";
 
 // ---------- план: нужен для показателей 4 и 5 ----------
 const prevMonth = (m: string) => addD(m + "-01", -1).slice(0, 7);
@@ -44,10 +45,6 @@ export function plFcast(c: Ctx, pt: string | null, done: string[], left: string[
 }
 
 // ---------- прибыль собственнику за месяц (settings/finance) ----------
-const FIN_INV = /ц1|c1|с1|мебел|кондиционер|строй|дизайн|обналич|корп карт/i;
-const FIN_GOODS = /линз|товар|раствор|капл|аклюдор|микрофибр|авизор|картонн|покупка стола|оптикал|абу сахий/i;
-const FIN_MOVE = /межбанк|сдач|размен|пополнение резерв/i;
-const FIN_CREDIT = /кредит/i, FIN_TAX = /налог с оборота|налог на оборот/i, FIN_MGR = /менеджер/i, FIN_CARGO = /китай|карго/i;
 export interface FinLine { d: string; n: string; a: number; b: string; f: string; tag: string; k: string }
 export function finLines(c: Ctx, M: string): FinLine[] {
   const out: FinLine[] = [];

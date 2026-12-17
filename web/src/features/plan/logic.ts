@@ -189,14 +189,24 @@ export interface PlanBe { p: string; be: number; fact: number; forecast: number;
 /** безубыточность точек месяца: факт и прогноз — те же, что у плана точки (planPoints/plStats); be читается из настроек месяца напрямую.
  *  Отдельная функция: объекты planPoints/plStats не меняются (их сверяет plan-parity). */
 export function planBe(env: PlanEnv, m: string, K: PlanCalc = plCalc(env, m)): Record<string, PlanBe> {
-  const raw = env.cfg.months?.[m]?.be, out: Record<string, PlanBe> = {};
-  if (!raw || typeof raw !== "object") return out;
+  const raw = env.cfg.months?.[m]?.be;
+  if (!raw || typeof raw !== "object") return {};
+  return beRows(env, K, raw, 0);
+}
+/** то же, но порог берётся из переданного расчёта (окупаемость, plan/beLogic.ts: beMonthOf → порог варианта «с кредитом»),
+ *  а не из снимка settings/plan.months[m].be. Формулы факта и прогноза — те же (plStats).
+ *  «Выше плана» (over) — с допуском 0,02 % плана месяца: доли плана, записанные кнопкой «Сделать планом», округлены до сотых процента. */
+export function planBeFrom(env: PlanEnv, m: string, thresholds: Record<string, number>, K: PlanCalc = plCalc(env, m)): Record<string, PlanBe> {
+  return beRows(env, K, thresholds || {}, K.c.total * 0.0002);
+}
+function beRows(env: PlanEnv, K: PlanCalc, raw: Record<string, number>, tol: number): Record<string, PlanBe> {
+  const out: Record<string, PlanBe> = {};
   for (const [p, v] of Object.entries(raw)) {
     const be = Math.round(+v || 0); if (!(be > 0)) continue;
     const l = K.list.filter((s) => s.point === p), fact = sumOf(l), fb = sumOf(l.filter((s) => s.date < K.today));
     const st = plStats(env, be, fact, fb, K.work, K.done, K.left, K.past, p), pt = (K.c.total * (K.shares[p] || 0)) / 100;
     out[p] = { p, be, fact, forecast: st.forecast, left: st.need, needDay: st.needDay, passed: fact >= be, fcPass: st.forecast >= be, short: Math.max(0, be - st.forecast),
-      past: K.past, future: K.future, pt, mk: pt > 0 ? Math.min(1, be / pt) : null, over: pt > 0 && be > pt };
+      past: K.past, future: K.future, pt, mk: pt > 0 ? Math.min(1, be / pt) : null, over: pt > 0 && be > pt + tol };
   }
   return out;
 }
