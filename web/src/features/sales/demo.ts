@@ -41,6 +41,23 @@ export function demoExtra(): Row[] {
   mk("sales_debt2", dB, "Яшнабад", "Оправа 5801", 300000, "Чек 800 000, задаток 300 000 наличными; долг 500 000 не записан");
   mk("sales_debt3", dOld, "Премиум", "Линзы Seiko 1.67", 200000, "Чек 700 000, задаток 200 000 наличными; долг 500 000 не записан", "Очковые линзы");
   mk("sales_debt1p", dd(2), "Премиум", "Погашение долга Оправа 7708 (продажа " + dm(dA) + ")", 600000, "Долг 600 000 от " + dm(dA) + ", оплачено 600 000 наличными — долг закрыт", "Погашения долгов");
+  // KPI продавцов (settings/kpi): выдуманные продавцы и почты; строки зарплаты pay_demo_s* — в features/pay/demo.ts.
+  // C1 — по сменам «2 через 2» с начала текущего месяца (прошлый месяц C1 — дни «уточнить»), Премиум и Яшнабад — общий, Сергели — выкл.
+  const m0 = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))), mid = iso(new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 15)));
+  const pEnd = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0)));
+  out.push({ col: "settings", id: "kpi", data: {
+    scale: [{ to: 100000, a: 5000 }, { to: 200000, a: 10000 }, { to: 350000, a: 20000 }, { to: 600000, a: 35000 }, { to: 1000000, a: 60000 }, { to: 2000000, a: 100000 }, { to: null, a: 150000 }],
+    planBonus: 1000000,
+    points: { "C1": "shift", "Премиум": "shared", "Яшнабад": "shared", "Сергели": "off" },
+    shifts: { "C1": { anchor: m0, order: ["s3", "s4"], days: 2, override: { [m0.slice(0, 8) + "05"]: "s4" } } },
+    sellers: [
+      { sid: "s1", email: "seller1@example.com", pay: "pay_demo_s1", point: "Премиум", from: iso(start), to: null, extra: [] },
+      { sid: "s2", email: "seller2@example.com", pay: "pay_demo_s2", point: "Премиум", from: mid, to: null, extra: [] },
+      { sid: "s3", email: "seller3@example.com", pay: "pay_demo_s3", point: "C1", from: m0, to: null, extra: [{ point: "Яшнабад", from: iso(start), to: pEnd }] },
+      { sid: "s4", email: "seller4@example.com", pay: "pay_demo_s4", point: "C1", from: iso(start), to: null, extra: [] },
+    ],
+    updatedAt: now - 864e5,
+  } });
   out.push({ col: "photos", id: "sales_ph1", data: { name: "лист_премиум.jpg", kind: "image", point: "Премиум", date: iso(start), status: "done", salesCount: 14, uploadedAt: now - 864e5 * 5 } });
   out.push({ col: "photos", id: "sales_ph2", data: { name: "тетрадь.pdf", kind: "pdf", point: "", date: iso(today), status: "new", uploadedAt: now - 864e5 } });
   return out;

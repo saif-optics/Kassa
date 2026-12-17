@@ -5,6 +5,7 @@ import { Row, RowCell, RowName, Rows } from "@/components/Rows";
 import { Tile, TileBody, TileLabel, TileSub, TileValue } from "@/components/Tile";
 import type { Data } from "@/lib/types";
 import { plCalc, plStats, planEnv } from "../plan/logic";
+import { kpiCfgOf, kpiForSeller, type KpiSellerRes } from "../pay/kpiLogic";
 import { dShort, expTitle, expVal, fmt, fmtM, plural, type Agg, type DayExp, type SaleX } from "./logic";
 
 /** план месяца своей точки (по урезанному settings/plan): выполнено и сколько нужно в день */
@@ -65,5 +66,34 @@ export function MineCard({ a, list, expSum, title = "Моя точка за пе
         {showExp && <Row className="min-h-10"><RowName title="Расходы дня" /><RowCell right>{expSum ? "−" + fmt(expSum) : "—"}</RowCell></Row>}
       </Rows>
     </Card>
+  );
+}
+
+/** свой KPI за месяц (null — связки нет, режим точки «выкл» или KPI не настроен): только цифры самого продавца */
+export function useKpiMine(d: Data, today: string, enabled = true) {
+  return useMemo(() => {
+    if (!enabled) return null;
+    const cfg = kpiCfgOf(d), me = cfg?.me;
+    if (!cfg || !me) return null;
+    const M = today.slice(0, 7), r = kpiForSeller(d, M, cfg, me, today);
+    // прежние точки продавца вне его точек: их продаж у роли нет — в плитке эти дни не посчитаны
+    const s = cfg.sellers.find((x) => x.sid === me), from = M + "-01", to = M + "-31";
+    const away = (s?.extra || []).some((p) => !!p.point && !(p.point in cfg.points) && (!p.from || p.from <= to) && (!p.to || p.to >= from));
+    return r && r.mode !== "off" ? { r, bonus: cfg.planBonus, away } : null;
+  }, [d, today, enabled]);
+}
+export type KpiMine = NonNullable<ReturnType<typeof useKpiMine>>;
+
+/** плитка «Мой бонус за месяц»: линзы + надбавка за план; at — время загрузки данных (мс) */
+export function KpiTile({ k, planV, at, i = 0 }: { k: KpiMine; planV: boolean; at?: number; i?: number }) {
+  const r: KpiSellerRes = k.r, p = r.plan, hhmm = at ? new Date(at + 5 * 3600e3).toISOString().slice(11, 16) : "";
+  const planText = !planV ? "надбавка за план: — (нет доступа к плану)" : !p || p.total <= 0 || p.closed ? "план точки не задан" : p.hit ? `надбавка ${fmt(k.bonus)} получена` : `план точки ${p.pct} % · до надбавки осталось ${fmtM(Math.max(0, p.total - p.fact))}`;
+  return (
+    <Tile i={i}>
+      <TileLabel>Мой бонус за месяц</TileLabel>
+      <TileBody><TileValue count={planV ? r.total : r.lens} />
+        <TileSub>{[r.mode === "shift" ? `ваших линз ${r.lenses} · начислено` : `линз точки ${r.lenses} · ваша доля ${fmt(r.lens)}`, planText, k.away && "без прежней точки", r.pending.sum > 0 && `ждёт оплаты долга ${fmtM(r.pending.sum)}`, r.unclearDays.length > 0 && `уточняет владелец: ${r.unclearDays.length} дн.`, hhmm && `на ${hhmm}`]
+          .filter((x): x is string => !!x).map((x, j) => <span key={j}>{j ? "· " : ""}{x}</span>)}</TileSub></TileBody>
+    </Tile>
   );
 }

@@ -23,6 +23,7 @@ import { Settings } from "./Settings";
 const SHOW_MONEY = false;
 import { Editor } from "./Editor";
 import { Salary } from "./Salary";
+import { KpiSettings } from "./KpiSettings";
 import { AdvanceSheet } from "./Advance";
 import { advMonthOk } from "./advLogic";
 import { useAccess } from "@/lib/access";
@@ -37,6 +38,7 @@ export function PayPage({ d }: { d: Data }) {
   const [view, setView] = useState<"all" | "late" | "ok">("all");
   const [open, setOpen] = useState<string | null>(null), [setsOpen, setSetsOpen] = useState(false), [foldKey, setFoldKey] = useState(0);
   const [edit, setEdit] = useState<string | null>(null), [newKind, setNewKind] = useState<PayItem["kind"]>("fixed"), [newDate, setNewDate] = useState("");
+  const [kpiOpen, setKpiOpen] = useState(false);
   const [sel, setSel] = useState(""), [sOpen, setSOpen] = useState<string | null>(null), [advId, setAdvId] = useState<string | null>(null);
   const { isAdmin } = useAccess();
   const [tab, setTab] = useState<PayItem["kind"]>(() => (ls.get("tab", "fixed") as PayItem["kind"]));
@@ -77,6 +79,13 @@ export function PayPage({ d }: { d: Data }) {
   // разовый платёж на дату: из календаря — выбранный день, из шапки — сегодня или первый день будущего месяца
   const planOn = (date: string) => { setNewKind("plan"); setNewDate(date); setEdit("new"); };
   const onAdj = (id: string, next: NonNullable<PayMark["adj"]>) => run(mu.putMark(id, M, { adj: next.length ? next : null }), "Сохранено");
+  // KPI: зафиксировать (или обновить) месяц живым расчётом; снять фиксацию
+  const onFreeze = (rs: MonthRow[]) => {
+    const L = rs.filter((r) => r.kpi?.live);
+    if (!L.length) { toast.error("За этот месяц расчёта KPI нет"); return; }
+    run(Promise.all(L.map((r) => mu.putMark(r.it.id, M, { kpi: { lens: r.kpi!.live!.lens, planBonus: r.kpi!.live!.planBonus, pending: r.kpi!.live!.pending, at: Date.now() } }))).then(() => undefined), "KPI зафиксирован");
+  };
+  const onUnfreeze = (r: MonthRow) => run(mu.putMark(r.it.id, M, { kpi: null }), "Фиксация снята");
   // Excel грузится только по нажатию — сайт остаётся лёгким
   const xlsx = async () => {
     try {
@@ -169,7 +178,7 @@ export function PayPage({ d }: { d: Data }) {
         <motion.div {...fade} className="mt-3.5">
           <Puzzle flow className="auto-rows-auto!">
             {SHOW_MONEY && <Money d={d} T={T} start={start} />}
-            <Salary d={d} M={M} rows={salRows} T={T} mi={mi} open={sOpen} setOpen={setSOpen} onAdvance={isAdmin && advMonthOk(M, T) ? (r) => setAdvId(r.it.id) : undefined} onAdj={onAdj} onEdit={setEdit} onToggle={onToggle} onPlan={onPlan} onPaid={onPaid} onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} />
+            <Salary d={d} M={M} rows={salRows} T={T} mi={mi} open={sOpen} setOpen={setSOpen} onAdvance={isAdmin && advMonthOk(M, T) ? (r) => setAdvId(r.it.id) : undefined} onAdj={onAdj} onEdit={setEdit} onToggle={onToggle} onPlan={onPlan} onPaid={onPaid} onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} onFreeze={isAdmin ? onFreeze : undefined} onUnfreeze={isAdmin ? onUnfreeze : undefined} onKpiSettings={isAdmin ? () => setKpiOpen(true) : undefined} />
           </Puzzle>
         </motion.div>
       </RowHCtx.Provider>
@@ -180,6 +189,7 @@ export function PayPage({ d }: { d: Data }) {
           <Settings i={0} d={d} tab={tab} setTab={(k) => { setTab(k); ls.set("tab", k); }} onChange={onChange} onEdit={setEdit} onAdd={addNew} />
         </SheetContent>
       </Sheet>
+      {isAdmin && <KpiSettings d={d} open={kpiOpen} onClose={() => setKpiOpen(false)} />}
       {advRow && <AdvanceSheet key={advRow.it.id + M} d={d} M={M} T={T} r={advRow} onClose={() => setAdvId(null)} />}
       <Editor d={d} M={M} open={edit} newKind={newKind} newDate={newDate} onClose={() => { setEdit(null); setNewDate(""); }}
         onSave={(id, it) => mu.putItem(id, it).then(() => { toast.success("Сохранено"); }).catch((e) => { err(e); throw e; })}

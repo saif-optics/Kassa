@@ -1,6 +1,7 @@
 // Расчёты раздела «Платежи» — перенос один в один из dev/pay/pay.js рабочего сайта.
 // Чистые функции: на вход данные и «сегодня», на выход строки месяца и долги.
 import type { Data, PayItem, PayMark } from "../../lib/types";
+import { kpiRow, type KpiRowInfo } from "./kpiLogic";
 
 export const MN = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 export const MNg = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
@@ -22,9 +23,11 @@ export const pl = (n: number, a: string, b: string, c: string) => { n = Math.abs
 
 export type Status = "ok" | "part" | "late" | "today" | "soon";
 /** adj — сумма надбавок (+) и штрафов (−) месяца; есть только если они заданы */
-export interface Amount { a: number; est?: boolean; base?: number; usd?: number; own?: boolean; adj?: number }
+/** noKpi — сумма месяца без KPI (только у строк с kpi): её показывает и сохраняет поле «Сумма на месяц» */
+export interface Amount { a: number; est?: boolean; base?: number; usd?: number; own?: boolean; adj?: number; noKpi?: number }
 export interface Hit { d: string; n: string; a: number; f: string }
-export interface MonthRow { it: PayItem; due: string; am: Amount; hits: Hit[]; mk: PayMark | null; auto: number; man: number; paid: number; left: number; st: Status }
+/** kpi — слой KPI продавца (только у строк зарплаты с привязанным продавцом или зафиксированным KPI месяца): am.a уже включает lens + planBonus */
+export interface MonthRow { it: PayItem; due: string; am: Amount; hits: Hit[]; mk: PayMark | null; auto: number; man: number; paid: number; left: number; st: Status; kpi?: KpiRowInfo }
 
 export const isOn = (it: PayItem) => it.on !== false;
 const inRange = (it: PayItem, M: string) => (!it.from || M >= it.from) && (!it.to || M <= it.to);
@@ -85,13 +88,20 @@ export function hitsOf(d: Data, it: PayItem, M: string): Hit[] {
 }
 export function row(d: Data, it: PayItem, M: string, T = todayTash()): MonthRow | null {
   const due = dueOf(it, M); if (!due) return null;
-  const am = amountOf(d, it, M), hits = hitsOf(d, it, M), mk = markOf(d, it, M);
+  const am0 = amountOf(d, it, M), hits = hitsOf(d, it, M), mk = markOf(d, it, M);
+  // KPI продавца — отдельный слой поверх суммы месяца (amountOf не меняется): начислено = прежняя сумма + линзы + надбавка за план
+  const kpi = it.cat === "salary" ? kpiRow(d, it.id, M, mk, T) : null;
+  const am = kpi ? { ...am0, a: Math.max(0, am0.a + kpi.lens + kpi.planBonus), noKpi: am0.a } : am0;
   const auto = hits.reduce((s, h) => s + h.a, 0), man = mk && mk.amount != null ? +mk.amount || 0 : 0, paid = auto + man;
   const left = Math.max(0, am.a - paid);
   let st: Status;
   if ((am.a > 0 && paid >= am.a * 0.98) || (!am.a && paid > 0)) st = "ok"; else if (paid > 0) st = "part"; else if (due < T) st = "late"; else if (due === T) st = "today"; else st = "soon";
-  return { it, due, am, hits, mk, auto, man, paid, left, st };
+  const r: MonthRow = { it, due, am, hits, mk, auto, man, paid, left, st };
+  if (kpi) r.kpi = kpi;
+  return r;
 }
+/** сумма месяца для правки «Сумма на месяц»: без KPI (иначе KPI попал бы в свою сумму месяца и посчитался дважды) */
+export const planVal = (r: MonthRow) => r.am.noKpi ?? r.am.a;
 export const monthRows = (d: Data, M: string, T = todayTash()) => list(d).map((it) => row(d, it, M, T)).filter((r): r is MonthRow => !!r).sort((a, b) => a.due.localeCompare(b.due) || b.am.a - a.am.a);
 /** сколько месяцев начислено по долгу, который копится: от from до min(текущий месяц по Ташкенту, to) включительно; from позже — 0 */
 export function accrueMonths(it: PayItem, T = todayTash()) {

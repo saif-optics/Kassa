@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { HandCoins, Plus, SlidersHorizontal, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import type { Data } from "@/lib/types";
-import { useMutations } from "@/lib/useData";
+import { useDataTime, useMutations } from "@/lib/useData";
 import { canPerm, useAccess } from "@/lib/access";
 import { ALL, sliceData, usePointSel } from "@/lib/points";
 import { PointSwitch } from "@/components/PointSwitch";
@@ -26,7 +26,7 @@ import { billzExpFrom } from "../recon/billzExp";
 import { ExpenseBox, type ExpMode } from "./ExpenseBox";
 import { PeriodTable, RevenueChart } from "./Stats";
 import { Journal } from "./Journal";
-import { ExpDayCard, ExpTile, MineCard, PlanTile, useMonthPlan } from "./Mine";
+import { ExpDayCard, ExpTile, KpiTile, MineCard, PlanTile, useKpiMine, useMonthPlan } from "./Mine";
 import { Photos, SettingsBox } from "./Extras";
 import { downloadCsv, downloadXlsx } from "./files";
 import { agg, cmpText, csvOf, ctxOf, addD, dayCashBlocks, dayCashRows, dLong, dShort, expFiltered, expVal, filtered, fmt, fmtM, fname, KASSA_POINTS, lowerFirst, newId, prevList, rangeOf, sheetsOf, type SaleX, type Settings } from "./logic";
@@ -106,7 +106,7 @@ export function SalesPage({ d }: { d: Data }) {
   const shutPt = lim && onMain && access.point && isClosed(c.settings.closed, access.point, yest) ? access.point : null;
   const canWrite = !shutPt && onMain && canPerm(access, "sales_write"), canEditAny = !shutPt && onMain && canPerm(access, "sales_edit");
   const cashView = !lim || (onMain && canPerm(access, "cash_view")), debtsView = !lim || (onMain && canPerm(access, "debts_view")), planV = lim && canPerm(access, "plan_view");
-  const mp = useMonthPlan(dv, today, lim && planV);
+  const mp = useMonthPlan(dv, today, lim && planV), kpi = useKpiMine(d, today, lim), dataAt = useDataTime();
   // вкладки телефона: «Продажа» → «Расход», когда вносить продажи нельзя, а расход можно; без обоих вкладки нет
   const tabs = useMemo(() => (!lim || canWrite || canEditAny ? TABS : TABS.filter((x) => x.key !== "sale" || !!(canPerm(access, "exp_add") || canPerm(access, "exp_view") || canPerm(access, "exp_edit"))).map((x) => (x.key === "sale" && !canWrite && !canEditAny ? { ...x, label: "Расход" } : x))), [lim, canWrite, canEditAny, access]);
   const tab: Tab = tabs.some((x) => x.key === tabRaw) ? tabRaw : "overview";
@@ -237,22 +237,22 @@ export function SalesPage({ d }: { d: Data }) {
   const nThird = !lim ? null : cashView ? nPts : expMode ? <ExpDayCard exp={expToday} onAdd={expMode !== "view" ? openExp : undefined} chips={expMode !== "view" ? tplChips : []} onPick={expMode !== "view" ? pickTpl : undefined} yest={yestExp} i={nx()} /> : <MineCard a={a} list={list} expSum={expSum} title={mineTitle} showExp={onMain} i={nx()} />;
   const nDm = !lim ? null : debtsView ? nDebts : thirdMine ? null : <MineCard a={a} list={list} expSum={expSum} title={mineTitle} showExp={onMain} i={nx()} />;
   const vO = !phone || tab === "overview", vS = !phone || tab === "sale", hasForm = !!nForm;
-  const limNodes: Record<string, React.ReactNode> = lim ? { rev: nRev, checks: phone ? null : nChecks, avg: phone ? null : nAvg, k4: nK4, debtTile: debtsView && nDebtTile, cal: nCal, day: nDay, list: nList, third: nThird, form: nForm, chart: nChart, dm: phone ? null : nDm, exp: nExp } : {};
+  const limNodes: Record<string, React.ReactNode> = lim ? { rev: nRev, checks: phone ? null : nChecks, avg: phone ? null : nAvg, k4: nK4, debtTile: debtsView && nDebtTile, kpi: lim && kpi ? <KpiTile k={kpi} planV={planV} at={dataAt} i={nx()} /> : null, cal: nCal, day: nDay, list: nList, third: nThird, form: nForm, chart: nChart, dm: phone ? null : nDm, exp: nExp } : {};
   // на телефоне блоки чужих вкладок остаются в DOM (скрыты), но в раскладку не входят
   const shown: Record<string, boolean> = { form: vS, exp: vS };
   const limGroups = useMemo(() => {
     const ft = tall ? 4 : 3, M: Record<string, Partial<Record<Mode, [number, number]>>> = {
       rev: { "12w": [3, 1], "12": [3, 1], "6": [3, 1], "2": [2, 2] }, checks: { "12w": [3, 1], "12": [3, 1], "6": [3, 1], "2": [1, 1] }, avg: { "12w": [3, 1], "12": [3, 1], "6": [3, 1], "2": [1, 1] },
-      k4: { "12w": [3, 1], "12": [3, 1], "6": [3, 1], "2": [1, 1] }, debtTile: { "2": [1, 1] },
+      k4: { "12w": [3, 1], "12": [3, 1], "6": [3, 1], "2": [1, 1] }, debtTile: { "2": [1, 1] }, kpi: { "12w": [12, 1], "12": [12, 1], "6": [6, 1], "2": [2, 1] },
       cal: { "12w": [6, 4], "12": [7, 4] }, day: { "12w": [3, 4], "12": [5, 4], "6": [6, 4], "2": [2, 3] }, list: { "6": [6, 4], "2": [2, 3] },
       third: { "12w": [3, 4], "12": [6, hasForm ? ft : 3], "6": [6, 3], "2": [2, 3] }, form: { "12w": [6, ft], "12": [6, ft], "6": [6, ft], "2": [2, 1] },
       chart: { "12w": hasForm ? [6, ft] : [8, 3], "12": hasForm ? [8, 3] : [6, 3], "6": [6, 3], "2": [2, 3] }, dm: { "12w": hasForm ? [12, 2] : [4, 3], "12": hasForm ? [4, 3] : [12, 2], "6": [6, 3], "2": [2, 3] },
       exp: { "2": [2, 1] },
     };
-    const order = mode === "12" ? ["rev", "checks", "avg", "k4", "debtTile", "cal", "day", "list", "form", "third", "chart", "dm", "exp"] : ["rev", "checks", "avg", "k4", "debtTile", "cal", "day", "list", "third", "form", "chart", "dm", "exp"];
+    const order = mode === "12" ? ["rev", "checks", "avg", "k4", "debtTile", "kpi", "cal", "day", "list", "form", "third", "chart", "dm", "exp"] : ["rev", "checks", "avg", "k4", "debtTile", "kpi", "cal", "day", "list", "third", "form", "chart", "dm", "exp"];
     return flow(order.filter((id) => limNodes[id] && (shown[id] ?? vO) && M[id][mode]).map((id) => ({ id, w: M[id][mode]![0], h: M[id][mode]![1] })), mode === "2" ? 2 : mode === "6" ? 6 : 12);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, tall, hasForm, phone, tab, lim, cashView, debtsView, planV, expMode, thirdMine, onMain]);
+  }, [mode, tall, hasForm, phone, tab, lim, !!kpi, cashView, debtsView, planV, expMode, thirdMine, onMain]);
 
   return (
     <div className="flex flex-col gap-4">

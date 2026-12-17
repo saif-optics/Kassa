@@ -19,6 +19,11 @@ export function useData() {
   return q;
 }
 
+/** время последней загрузки данных (мс), без нового запроса */
+export function useDataTime(): number {
+  return useQuery({ queryKey: KEY, queryFn: loadData, enabled: false }).dataUpdatedAt;
+}
+
 /** запись: сначала меняем данные на экране, потом в базе; при ошибке — перечитываем */
 export function useMutations() {
   const qc = useQueryClient();
@@ -77,7 +82,7 @@ export function useMutations() {
       const next: Record<string, unknown> = { ...cur, ...p };
       Object.keys(next).forEach((x) => next[x] == null && delete next[x]);
       if (Array.isArray(next.adj) && !next.adj.length) delete next.adj; // пустой список надбавок не храним
-      if (next.amount == null && next.plan == null && next.adj == null) {
+      if (next.amount == null && next.plan == null && next.adj == null && next.kpi == null) {
         patch((d) => { const marks = { ...d.marks }; delete marks[k]; return { ...d, marks }; });
         await safe(delDoc("paymarks", k)); return;
       }

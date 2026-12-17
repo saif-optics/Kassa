@@ -7,7 +7,7 @@ import { InlineNumber } from "@/components/Inline";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "@/lib/useMedia";
 import type { Data } from "@/lib/types";
-import { CATS, MN, MNg, SRC, addM, baseAmount, dLong, dim, fmt, pl, words, wd, type MonthRow } from "./logic";
+import { CATS, MN, MNg, SRC, addM, baseAmount, dLong, dim, fmt, pl, planVal, words, wd, type MonthRow } from "./logic";
 import { Fold } from "@/components/Fold";
 import { CatIcon, StatusChip } from "./parts";
 import { DUR, EASE } from "@/lib/motion";
@@ -74,7 +74,7 @@ export function MonthList({ foldKey, d, M, T, rows, open, setOpen, onPlan, onPai
             <b className="truncate font-semibold">{it.name}</b>
             <small className="truncate text-xs text-muted-foreground">{sub(r)}</small>
           </button>
-          <InlineNumber value={r.am.a} label="Сумма за месяц" onSave={(v) => onPlan(it.id, v)} className="w-28 min-w-0 px-1 text-[13px]" />
+          <InlineNumber value={planVal(r)} label={r.kpi ? "Сумма за месяц без KPI" : "Сумма за месяц"} onSave={(v) => onPlan(it.id, v)} className="w-28 min-w-0 px-1 text-[13px]" />
           <span className="min-w-0"><StatusChip r={r} T={T} dense onClick={() => onToggle(r)} /></span>
         </div>
         <AnimatePresence initial={false}>{sel && panel(r)}</AnimatePresence>
@@ -98,7 +98,8 @@ export function MonthList({ foldKey, d, M, T, rows, open, setOpen, onPlan, onPai
               <small className="line-clamp-2 text-xs text-muted-foreground">{dLong(r.due)} · {sub(r)}</small></span>
           </button>
           <span className="col-start-2 row-start-2 flex flex-col items-start gap-0.5">
-            <InlineNumber value={r.am.a} label="Сумма за месяц" onSave={(v) => onPlan(it.id, v)} className="-ml-2 max-sm:min-h-10 px-1 text-left text-[14px] @min-[640px]/main:px-2 @min-[640px]/main:text-[15px]" />
+            <InlineNumber value={planVal(r)} label={r.kpi ? "Сумма за месяц без KPI" : "Сумма за месяц"} onSave={(v) => onPlan(it.id, v)} className="-ml-2 max-sm:min-h-10 px-1 text-left text-[14px] @min-[640px]/main:px-2 @min-[640px]/main:text-[15px]" />
+            {r.kpi && <small className="px-1 text-[11px] text-muted-foreground">без KPI</small>}
           </span>
           <span className="col-start-3 row-start-2 flex flex-col items-end gap-0.5">
             <InlineNumber value={r.paid || null} placeholder="—" label="По выписке" onSave={(v) => onPaid(r, v)} className={cn("max-sm:min-h-10 px-1 text-[14px] @min-[640px]/main:px-2 @min-[640px]/main:text-[15px]", r.st === "ok" && "text-plus")} />

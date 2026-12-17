@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "recon-test": "tsx scripts/recon-match-test.ts",
     "parity": "tsx scripts/recon-match-test.ts && tsx scripts/parity.ts && tsx scripts/kassa-parity.ts && tsx scripts/report-parity.ts && tsx scripts/sales-parity.ts && tsx scripts/analytics-parity.ts && tsx scripts/plan-parity.ts a && tsx scripts/plan-parity.ts b && tsx scripts/closed-check.ts",
-    "closed-check": "tsx scripts/closed-check.ts"
+    "closed-check": "tsx scripts/closed-check.ts",
+    "kpi-check": "tsx scripts/kpi-check.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.2",

@@ -36,6 +36,9 @@ jobs:
       - name: Сверки расчётов (деньги)
         working-directory: web
         run: npm run parity
+      - name: Проверка KPI продавцов
+        working-directory: web
+        run: npm run kpi-check
       - name: Папка сайта — сайт, киоск отметок, карта кода
         run: |
           cp -r smena web/dist/smena

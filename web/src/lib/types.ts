@@ -48,6 +48,8 @@ export interface PayMark {
   adj?: { n: string; a: number }[];
   date?: string;
   at?: number;
+  /** зафиксированный KPI месяца (кнопка владельца): строка зарплаты берёт его вместо живого расчёта */
+  kpi?: { lens: number; planBonus: number; pending: number; at?: number };
 }
 
 export interface Sale {
@@ -104,4 +106,27 @@ export interface Data {
   points: string[];
   /** закрытые точки (settings/sales.closed): точка → последняя рабочая дата; пусто — все точки работают */
   closed: Record<string, string>;
+}
+
+// ---------- KPI продавцов: docs settings/kpi (расчёт — features/pay/kpiLogic.ts) ----------
+/** режим точки: off — KPI не считается, shared — бонус дня делится поровну, shift — продавец дня по графику смен */
+export type KpiMode = "off" | "shared" | "shift";
+/** строка шкалы: цена одной линзы меньше to (null — без верхней границы) → a сум за линзу */
+export interface KpiBand { to: number | null; a: number }
+/** график «N через N»: продавец дня = order[floor((дата − anchor) / days) mod order.length]; override — продавец конкретного дня */
+export interface KpiShift { anchor: string; order: string[]; days: number; override?: Record<string, string> }
+/** где и когда числится продавец; from/to — даты YYYY-MM-DD включительно, null — без границы */
+export interface KpiPeriod { point: string | null; from?: string | null; to?: string | null }
+/** продавец KPI: sid — свой id (ключ всех расчётов); email — почта входа (только в документе владельца);
+ *  pay — id строки зарплаты (payments, cat salary); emp — id сотрудника Face ID (подсказка, на расчёт не влияет) */
+export interface KpiSeller extends KpiPeriod { sid: string; email?: string; pay?: string; emp?: string; extra?: KpiPeriod[] }
+export interface KpiCfg {
+  scale: KpiBand[];
+  planBonus: number;
+  points: Record<string, KpiMode>;
+  shifts: Record<string, KpiShift>;
+  sellers: KpiSeller[];
+  /** у ограниченной роли: sid вошедшего продавца (из урезанного документа), null — связки нет */
+  me?: string | null;
+  updatedAt?: number;
 }

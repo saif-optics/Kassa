@@ -14,6 +14,8 @@ export const isDemo = typeof location !== "undefined" && new URLSearchParams(loc
 const qs = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
 export const demoRole = isDemo ? qs?.get("role") || null : null;
 export const demoPoint = isDemo ? qs?.get("point") || null : null;
+/** демо продавца с KPI: &email=seller2@example.com — чья связка «me»; без него — первый продавец основной точки */
+export const demoEmail = isDemo ? qs?.get("email") || null : null;
 export const demoView = isDemo ? (qs?.get("view") || "").split(",").map((x) => x.trim()).filter(Boolean) : [];
 // ограниченная роль (не владелец и не админ): документы читаем одним вызовом role_docs_all, realtime не подписываем
 let limited = false;
@@ -73,9 +75,29 @@ export function planForPoints(data: Record<string, unknown>, pts: string[]) {
   return raw.off !== undefined ? { off: raw.off, months } : { months };
 }
 
+/** KPI продавцов для роли (как role_docs): шкала, надбавка, режимы и графики только точек роли; me — своя связка
+ *  (по почте входа, без почты, строки зарплаты и Face ID), peers — коллеги на точках роли (только sid и периоды на этих точках).
+ *  Битый документ — пустые поля, без ошибки. email = null (демо) — me = первый продавец с основной точкой main. */
+export function kpiForPoints(data: unknown, pts: string[], email: string | null, main?: string | null) {
+  const o = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+  const j = o(data), arr = (v: unknown) => (Array.isArray(v) ? v : []), pick = (v: unknown) => Object.fromEntries(Object.entries(o(v)).filter(([k]) => pts.includes(k)));
+  const sellers = arr(j.sellers).filter((v) => v && typeof v === "object" && !Array.isArray(v)) as Record<string, unknown>[];
+  const em = (v: Record<string, unknown>) => String(v.email ?? "").trim().toLowerCase();
+  const per = (e: Record<string, unknown>) => ({ point: e.point ?? null, from: e.from ?? null, to: e.to ?? null });
+  const meRow = email ? sellers.find((v) => em(v) === email.trim().toLowerCase()) : sellers.find((v) => v.point === main);
+  const extraOf = (v: Record<string, unknown>, only: boolean) => arr(v.extra).filter((e) => e && typeof e === "object" && !Array.isArray(e) && (!only || pts.includes((e as Record<string, unknown>).point as string))).map((e) => per(e as Record<string, unknown>));
+  const peers = sellers.filter((v) => v !== meRow && (pts.includes(v.point as string) || extraOf(v, true).length))
+    .map((v) => { const own = pts.includes(v.point as string); return { sid: v.sid ?? null, point: own ? v.point : null, from: own ? v.from ?? null : null, to: own ? v.to ?? null : null, extra: extraOf(v, true) }; });
+  return {
+    scale: Array.isArray(j.scale) ? j.scale : [], planBonus: j.planBonus ?? null, points: pick(j.points), shifts: pick(j.shifts),
+    me: meRow ? { sid: meRow.sid ?? null, ...per(meRow), extra: extraOf(meRow, false) } : null, peers, updatedAt: j.updatedAt ?? null,
+  };
+}
+
 // что видит ограниченная роль в демо — те же правила, что role_docs на сервере: продажи точек роли без себестоимости и фото
 // (у точек просмотра ещё без автора by), расходы дня точек роли при exp_view (записи Billz bzx_* — только основной точки),
-// шаблоны расхода основной точки, план суммой по точкам роли, настройки продаж без плана, памятка по проблемам (право tasks)
+// шаблоны расхода основной точки, план суммой по точкам роли, настройки продаж без плана, памятка по проблемам (право tasks),
+// KPI продавцов урезанный (право sales_view, kpiForPoints)
 function limitRows(rows: Row[], who: LimWho): Row[] {
   const main = who.point, pts = [main, ...who.view].filter((x, i, a): x is string => !!x && a.indexOf(x) === i), on = (k: string) => !!who.perms[k];
   const strip = (d: Record<string, unknown>, keys: string[]) => { const o = { ...d }; keys.forEach((k) => delete o[k]); return o; };
@@ -89,6 +111,7 @@ function limitRows(rows: Row[], who: LimWho): Row[] {
     else if (r.col === "settings" && r.id === "sellerTpl" && on("exp_add") && main) out.push({ ...r, data: { [main]: (r.data as Record<string, unknown>)[main] || [] } });
     else if (r.col === "settings" && r.id === "plan" && on("plan_view") && pts.length) out.push({ ...r, data: planForPoints(r.data, pts) });
     else if (r.col === "settings" && r.id === "problem_types" && on("tasks")) out.push(r); // памятка по проблемам — всем с «Заданиями»
+    else if (r.col === "settings" && r.id === "kpi" && on("sales_view") && pts.length) out.push({ ...r, data: kpiForPoints(r.data, pts, demoEmail, main) }); // KPI: только свои цифры
   }
   return out;
 }
