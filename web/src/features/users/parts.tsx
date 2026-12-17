@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DUR, EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Dot, DotChip, usePointCol } from "./common";
-import { DEF, MIN_PASS, PERMS, ROLES, ROLE_VAR, defPerms, genPass, permsOf, rolesFor, type Perms, type Role, type UserRow } from "./logic";
+import { DEF, FIN_PERM, MIN_PASS, PERMS, ROLES, ROLE_VAR, defPerms, genPass, permsOf, rolesFor, type Perms, type Role, type UserRow } from "./logic";
 
 export type FormVals = { email: string; password: string; role: Role; point: string; label: string; phone: string; position: string; note: string; perms: Perms; view: string[] };
 const ALL = "__all"; // «все точки» в списке (у Radix нельзя пустое значение)
@@ -136,6 +136,12 @@ export function UserForm({ mode, init, points: all, shut, me, limited, busy, sub
             <span>Права{adm ? " · полный доступ" : <> · набор «{ROLES[v.role]}», можно менять</>}</span>
             {!adm && <button type="button" onClick={() => set("perms", defPerms(v.role))} className="rounded font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40">Вернуть набор ({(DEF[v.role] || []).length} из {PERMS.length})</button>}
           </div>
+          {adm && me === "owner" && (
+            <label className="flex cursor-pointer items-start justify-between gap-3 text-[13.5px] leading-snug">
+              <span className="min-w-0">Финансы<small className="block text-[12px] text-muted-foreground">показывает группу «Финансы» в Аналитике; данные платежей админу и так доступны</small></span>
+              <Switch tap size="sm" checked={!!v.perms[FIN_PERM]} onCheckedChange={(on) => set("perms", { ...v.perms, [FIN_PERM]: on })} aria-label="Финансы" />
+            </label>
+          )}
           {!adm && (
             <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 min-[480px]:grid-cols-2">
               {PERMS.map(([k, t]) => (

@@ -26,7 +26,15 @@ export const DEF: Record<string, string[]> = { cashier: KEYS.filter((k) => k !==
 export const defPerms = (role: string): Perms => Object.fromEntries(KEYS.map((k) => [k, (DEF[role] || []).includes(k)]));
 export const fullPerms = (): Perms => Object.fromEntries(KEYS.map((k) => [k, true]));
 /** права для формы: у admin/owner все включены, иначе итоговые из списка или набор по роли */
-export const permsOf = (u: Pick<UserRow, "role" | "perms">): Perms => (u.role === "admin" || u.role === "owner" ? fullPerms() : { ...defPerms(u.role), ...(u.perms || {}) });
+// «Финансы» (fin) — отдельный ключ: только у админа, по переключателю владельца; в PERMS его нет (у остальных ролей переключателя нет).
+// Без явного fin в запросе сервер сбросил бы право админа, поэтому форма админа всегда отправляет fin.
+export const FIN_PERM = "fin";
+export const permsOf = (u: Pick<UserRow, "role" | "perms">): Perms => {
+  if (u.role === "owner") return fullPerms();
+  if (u.role === "admin") return { ...fullPerms(), [FIN_PERM]: u.perms?.[FIN_PERM] === true };
+  const { [FIN_PERM]: _f, ...rest } = u.perms || {};
+  return { ...defPerms(u.role), ...rest };
+};
 
 /** пароль из n знаков: латиница и цифры без похожих (0/O, 1/l/I) */
 export function genPass(n = 12): string {

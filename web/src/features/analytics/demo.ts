@@ -56,6 +56,8 @@ export function demoExtra(): Row[] {
     out.push({ col: "entries", id: "an_e" + iso(d), data: { date: iso(d), name: "Сергели за линзы", type: "exp", cat: "op", branch: "Сергели", amount: 600000 + Math.floor(r() * 4) * 100000, source: "day", createdAt: now - 864e5 } });
   }
 
+  // «Финансы» (показатели 60–68, analytics/fin.ts): свои данные — в features/pay/demo.ts (demoFin): этот файл читает сверка parity «Аналитики»,
+  // а записи Кассы и платежи сдвинули бы её эталон. Остальное для группы уже есть в общем демо и демо разделов.
   // склад из файла
   const bd = (i: number) => iso(new Date(today.getTime() - 864e5 * i));
   const st: Record<string, unknown>[] = [];

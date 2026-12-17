@@ -12,20 +12,23 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const ROLES = ["admin", "cashier", "seller", "marketer"]; // owner назначить нельзя
 const LOW_ROLES = ["cashier", "seller", "marketer"]; // роли, которыми управляет admin
-const PERM_KEYS = ["sales_view", "sales_write", "sales_edit", "exp_view", "exp_add", "exp_edit", "cash_view", "debts_view", "att_view", "analytics", "export", "tasks", "plan_view", "chat"];
+// fin — «Финансы» (группа в «Аналитике»): только у админа по переключателю владельца; ни в один набор по умолчанию не входит,
+// у cashier/seller/marketer отбрасывается (сайт показывает группу только владельцу и админу с fin, см. canFin в web/src/lib/access.ts)
+const PERM_KEYS = ["sales_view", "sales_write", "sales_edit", "exp_view", "exp_add", "exp_edit", "cash_view", "debts_view", "att_view", "analytics", "export", "tasks", "plan_view", "chat", "fin"];
 // Набор прав по умолчанию — как SQL-функция role_perms(role)
 const ROLE_ON: Record<string, string[]> = {
-  admin: PERM_KEYS,
-  cashier: PERM_KEYS.filter((k) => k !== "analytics" && k !== "export"),
+  admin: PERM_KEYS.filter((k) => k !== "fin"),
+  cashier: PERM_KEYS.filter((k) => k !== "analytics" && k !== "export" && k !== "fin"),
   seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks", "plan_view", "chat"],
   marketer: ["sales_view", "analytics", "plan_view", "tasks", "chat"],
 };
-// В members.perms пишем только отличия от набора роли; у admin права всегда полные
+// В members.perms пишем только отличия от набора роли; у admin права всегда полные, кроме fin: у него хранится только {fin: true}
 const permsDiff = (role: string, perms: Record<string, boolean>) => {
-  if (role === "admin" || role === "owner") return {};
+  if (role === "owner") return {};
+  if (role === "admin") return perms.fin === true ? { fin: true } : {};
   const on = ROLE_ON[role] || [];
   const out: Record<string, boolean> = {};
-  for (const [k, v] of Object.entries(perms)) if (v !== on.includes(k)) out[k] = v;
+  for (const [k, v] of Object.entries(perms)) if (k !== "fin" && v !== on.includes(k)) out[k] = v;
   return out;
 };
 const MIN_PASS = 10;
@@ -212,7 +215,7 @@ Deno.serve(async (req) => {
       if (body.note !== undefined) patch.note = checkText(body.note, 200, "Заметка");
       if (body.perms !== undefined) patch.perms = permsDiff(role, checkPerms(body.perms));
       else if (body.role !== undefined && role !== cur.role) patch.perms = {}; // смена роли — сброс переопределений
-      if (role === "admin") patch.perms = {};
+      // admin: остальные права всегда полные — в perms только fin (permsDiff); без perms в запросе fin админа не трогаем
       if (body.active !== undefined) patch.active = body.active;
       const newActive: boolean = body.active !== undefined ? body.active : cur.active;
       if (!Object.keys(patch).length) return reply({ ok: true });

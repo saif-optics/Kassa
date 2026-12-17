@@ -11,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { Data } from "@/lib/types";
 import { useMutations } from "@/lib/useData";
-import { canPerm, myPoints, useAccess } from "@/lib/access";
+import { canFin, canPerm, myPoints, useAccess } from "@/lib/access";
 import { sliceData } from "@/lib/points";
 import { fade } from "@/lib/motion";
 import { clearHashParams, useHashParams } from "@/lib/go";
@@ -19,6 +19,7 @@ import { PeriodCtx } from "./link";
 import { prevList } from "./base";
 import { makeCtx } from "./cost";
 import { buildAnalytics } from "./logic";
+import { FIN_IDS } from "./fin";
 import { ALL_IDS, METRICS, MHINT } from "./texts";
 import { analyticsSheets, fname } from "./exports";
 import { saveXlsx } from "./xl";
@@ -29,6 +30,7 @@ import { HintCtx, RowHCtx } from "./Puzzle";
 import { Strip } from "./Strip";
 import { TabRevenue } from "./TabRevenue";
 import { TabGoods } from "./TabGoods";
+import { TabFin } from "./TabFin";
 import { TabCash, TabChecks, TabPoints, TabProfit } from "./TabMore";
 import type { TabIn } from "./tabs";
 import { dShort, pl } from "./util";
@@ -40,11 +42,15 @@ const TABKEY = "an.tab";
 const readSel = (): number[] | null => { try { const v = JSON.parse(localStorage.getItem(SELKEY) || "null"); return Array.isArray(v) ? v.filter((x) => typeof x === "number") : null; } catch { return null; } };
 const readHints = () => { try { return localStorage.getItem(OFFKEY) !== "0"; } catch { return true; } };
 
-const TABS = [["rev", "Выручка и темп"], ["pts", "Точки"], ["chk", "Чеки"], ["cash", "Касса и оплаты"], ["goods", "Товары"], ["profit", "Прибыль и скидки"]] as const;
+const TABS = [["rev", "Выручка и темп"], ["pts", "Точки"], ["chk", "Чеки"], ["cash", "Касса и оплаты"], ["goods", "Товары"], ["profit", "Прибыль и скидки"], ["fin", "Финансы"]] as const;
 type TabKey = (typeof TABS)[number][0];
 // ограниченной роли без права не показываем: касса и деньги (20–27) — без cash_view, расходы дня (23–25) — без exp_view;
-// прибыль и маржа (36–39, 59) — никогда: себестоимость ограниченным ролям не приходит, цифры были бы ложными
+// прибыль и маржа (36–39, 59) — никогда: себестоимость ограниченным ролям не приходит, цифры были бы ложными;
+// «Финансы» (60–68, FIN_IDS) — только при canFin (владелец; админ с правом fin), в settings/analytics3.off не пишутся никогда
 const NO_CASH = [20, 21, 22, 25, 26, 27], NO_EXP = [23, 24, 25], NO_COST = [36, 37, 38, 39, 59];
+// «Финансы»: свои переключатели показателей хранятся только в браузере (в общую настройку не пишутся)
+const FINKEY = "an.finOff";
+const readFinOff = (): number[] => { try { const v = JSON.parse(localStorage.getItem(FINKEY) || "[]"); return Array.isArray(v) ? v.filter((x) => FIN_IDS.includes(x)) : []; } catch { return []; } };
 const readTab = (): TabKey => { try { const v = localStorage.getItem(TABKEY); return TABS.some(([k]) => k === v) ? (v as TabKey) : "rev"; } catch { return "rev"; } };
 
 export function AnalyticsPage({ d }: { d: Data }) {
@@ -60,15 +66,17 @@ export function AnalyticsPage({ d }: { d: Data }) {
   const [pickOpen, setPickOpen] = useState(false);
   const [tab, setTabS] = useState<TabKey>(readTab);
   const adm = acc.isAdmin;
-  const [loc, setLoc] = useState<number[] | null>(null), [own, setOwn] = useState<number[] | null>(readSel);
+  const [loc, setLoc] = useState<number[] | null>(null), [own, setOwn] = useState<number[] | null>(readSel), [finOff, setFinOff] = useState<number[]>(readFinOff);
   const off = loc ?? (adm ? c.analyticsOff : own) ?? [];
   // касса и расходы — только своей точки: у роли с точками просмотра — когда в переключателе выбрана основная точка
   const ownPt = !multi || onMainPt;
   const cashOk = adm || (canPerm(acc, "cash_view") && ownPt), expOk = adm || canPerm(acc, "exp_view");
-  const deny = useMemo(() => new Set(adm ? [] : [...NO_COST, ...(cashOk ? [] : NO_CASH), ...(expOk && ownPt ? [] : NO_EXP)]), [adm, cashOk, expOk, ownPt]);
-  const sel = useMemo(() => new Set(ALL_IDS.filter((i) => !off.includes(i) && !deny.has(i))), [off, deny]);
+  const finOk = canFin(acc);
+  const deny = useMemo(() => new Set([...(finOk ? [] : FIN_IDS), ...(adm ? [] : [...NO_COST, ...(cashOk ? [] : NO_CASH), ...(expOk && ownPt ? [] : NO_EXP)])]), [adm, finOk, cashOk, expOk, ownPt]);
+  const sel = useMemo(() => new Set(ALL_IDS.filter((i) => !deny.has(i) && !(FIN_IDS.includes(i) ? finOff.includes(i) : off.includes(i)))), [off, deny, finOff]);
+  const mainOn = useMemo(() => [...sel].some((i) => !FIN_IDS.includes(i)), [sel]);
   // вкладки: «Касса и оплаты» — при cash_view, «Прибыль и скидки» — при exp_view (у владельца и админа — все)
-  const tabs = TABS.filter(([k]) => (k !== "cash" || cashOk) && (k !== "profit" || expOk));
+  const tabs = TABS.filter(([k]) => (k !== "cash" || cashOk) && (k !== "profit" || expOk) && (k !== "fin" || finOk));
   const tabOn = tabs.some(([k]) => k === tab) ? tab : "rev";
   const m = useMemo(() => buildAnalytics(c, F, (id) => sel.has(id), pgCat), [c, F, sel, pgCat]);
 
@@ -97,7 +105,9 @@ export function AnalyticsPage({ d }: { d: Data }) {
     clearHashParams();
   }, [hp]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveSel = async (next: Set<number>) => {
-    const o = ALL_IDS.filter((i) => !next.has(i));
+    // «Финансы» в общую настройку не пишем: иначе админ без права fin выключил бы группу владельцу — только в этом браузере
+    if (finOk) { const f = FIN_IDS.filter((i) => !next.has(i)); setFinOff(f); try { localStorage.setItem(FINKEY, JSON.stringify(f)); } catch { /* нет хранилища */ } }
+    const o = ALL_IDS.filter((i) => !next.has(i) && !FIN_IDS.includes(i));
     if (!adm) { setOwn(o); try { localStorage.setItem(SELKEY, JSON.stringify(o)); } catch { /* нет хранилища */ } return; }
     setLoc(o);
     try { await mu.putDoc("settings", "analytics3", { off: o }); } catch { toast.error("Не удалось сохранить выбор показателей"); } finally { setLoc(null); }
@@ -125,7 +135,7 @@ export function AnalyticsPage({ d }: { d: Data }) {
     <Sheet open={pickOpen} onOpenChange={setPickOpen}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-5 sm:max-w-lg">
         <SheetTitle className="text-[17px] font-bold">Показатели</SheetTitle>
-        <SheetDescription className="mb-4 text-[13px]">Включено {sel.size} из {ALL_IDS.length}. Выключенный показатель не рисуется; если во вкладке что-то выключено, блоки встают в обычную сетку без соединений.</SheetDescription>
+        <SheetDescription className="mb-4 text-[13px]">Включено {sel.size} из {ALL_IDS.filter((i) => finOk || !FIN_IDS.includes(i)).length}. Выключенный показатель не рисуется; если во вкладке что-то выключено, блоки встают в обычную сетку без соединений.</SheetDescription>
         <div className="flex flex-col gap-5">
           {METRICS.map(([g, all]) => [g, all.filter(([id]) => !deny.has(id))] as const).filter(([, items]) => items.length).map(([g, items]) => (
             <div key={g}>
@@ -156,9 +166,22 @@ export function AnalyticsPage({ d }: { d: Data }) {
       <div ref={rootRef} className="flex flex-col gap-3.5">
         <AnHead c={c} F={F} set={setF} sub={sub} actions={actions} />
         {picker}
-        {m.empty ? <Empty>Для аналитики нужны продажи за выбранный период. Внесите их на вкладке «Продажи».</Empty>
-          : !sel.size ? <Empty>Все показатели выключены. Включите нужные в «Показатели».</Empty>
-          : (
+        {tabOn === "fin" ? (
+          <>
+            <Segments aria-label="Вкладки аналитики" items={tabs.map(([key, label]) => ({ key, label }))} value={tabOn} onChange={setTab} />
+            <motion.div ref={bodyRef} key={tabOn} {...fade}><TabFin c={c} on={(id) => sel.has(id)} /></motion.div>
+          </>
+        ) : m.empty ? (
+          <>
+            {finOk && <Segments aria-label="Вкладки аналитики" items={tabs.map(([key, label]) => ({ key, label }))} value={tabOn} onChange={setTab} />}
+            <Empty>Для аналитики нужны продажи за выбранный период. Внесите их на вкладке «Продажи».</Empty>
+          </>
+        ) : !mainOn ? (
+          <>
+            {finOk && <Segments aria-label="Вкладки аналитики" items={tabs.map(([key, label]) => ({ key, label }))} value={tabOn} onChange={setTab} />}
+            <Empty>Все показатели выключены. Включите нужные в «Показатели».</Empty>
+          </>
+        ) : (
             <>
               <Strip T={T} />
               <Segments aria-label="Вкладки аналитики" items={tabs.map(([key, label]) => ({ key, label }))} value={tabOn} onChange={setTab} />

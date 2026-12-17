@@ -42,6 +42,9 @@ jobs:
       - name: Проверка окупаемости точек
         working-directory: web
         run: npm run be-check
+      - name: Проверка группы «Финансы» в Аналитике
+        working-directory: web
+        run: npm run fin-check
       - name: Папка сайта — сайт, киоск отметок, карта кода
         run: |
           cp -r smena web/dist/smena

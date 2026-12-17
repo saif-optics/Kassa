@@ -51,7 +51,7 @@ export function UsersTab({ search, wide, addOpen, setAddOpen, points, closed }: 
   const rows = useMemo(() => q.data || [], [q.data]);
   const email = String(ses.data?.user?.email || "");
   const meRow = rows.find((u) => u.email.toLowerCase() === email.toLowerCase());
-  const me: Me = { email, role: (meRow?.role === "owner" ? "owner" : "admin") as Role };
+  const me: Me = { email, role: ((meRow?.role === "owner" || isDemo) ? "owner" : "admin") as Role };
 
   const [busy, setBusy] = useState(false), [once, setOnce] = useState<{ email: string; pw: string } | null>(null);
   const [pt, setPt] = useState("all"), [edit, setEdit] = useState<UserRow | null>(null), [formKey, setFormKey] = useState(0);

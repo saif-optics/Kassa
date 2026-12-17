@@ -12,10 +12,11 @@ const ROLES = Object.keys(ROLE_LABEL) as Role[];
 // право, которое открывает раздел (остальные разделы — только owner/admin); «Главная» открыта всем
 const TABP: Record<string, string> = { sales: "sales_view", analytics: "analytics", tasks: "tasks", plan: "plan_view", chat: "chat" };
 // все права (ключи perms) — для набора по умолчанию
-const PERMS = ["sales_view", "sales_write", "sales_edit", "exp_view", "exp_add", "exp_edit", "cash_view", "debts_view", "att_view", "analytics", "export", "tasks", "plan_view", "chat"];
+// fin — «Финансы» (группа в «Аналитике», с 18.12.2026): только владелец и админ по переключателю, ни в один набор по умолчанию не входит
+const PERMS = ["sales_view", "sales_write", "sales_edit", "exp_view", "exp_add", "exp_edit", "cash_view", "debts_view", "att_view", "analytics", "export", "tasks", "plan_view", "chat", "fin"];
 // набор по умолчанию для статуса (как SQL role_perms и ROLE_ON в users-admin)
 const DEF: Record<string, string[]> = {
-  cashier: PERMS.filter((k) => k !== "analytics" && k !== "export"),
+  cashier: PERMS.filter((k) => k !== "analytics" && k !== "export" && k !== "fin"),
   seller: ["sales_view", "exp_view", "exp_add", "att_view", "tasks", "plan_view", "chat"],
   marketer: ["sales_view", "analytics", "plan_view", "tasks", "chat"],
 };
@@ -68,6 +69,11 @@ export const hasViewPoints = (a: Access) => !a.isAdmin && a.viewPoints.length > 
 
 /** есть ли право (владелец и админ — все) */
 export const canPerm = (a: Access, k: string) => a.isAdmin || !!a.perms[k];
+// демо: &off=fin убирает «Финансы» и у владельца (в боевом режиме у владельца право есть всегда)
+const demoNoFin = isDemo && typeof location !== "undefined" && (new URLSearchParams(location.search).get("off") || "").split(",").includes("fin");
+/** «Финансы» (группа показателей 60–68 в «Аналитике»): владелец — всегда; админ — только с perms.fin === true; остальные роли — никогда,
+ *  даже если в perms стоит fin. canPerm для этого не годится: у любого админа он возвращает true. */
+export const canFin = (a: Pick<Access, "role" | "perms">, noFin = demoNoFin) => (a.role === "owner" ? !noFin : a.role === "admin" && a.perms.fin === true);
 /** можно ли открыть раздел: «Главная» — всем, «Пользователи» — owner/admin, остальные по правам */
 export function canTab(a: Access, id: string) {
   if (a.isAdmin || id === "home") return true;

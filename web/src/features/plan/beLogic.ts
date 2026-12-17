@@ -218,7 +218,7 @@ export const beDayWindow = (M: string, today: string) => { const cm = today.slic
 /** расходы дня точки по месяцам окна: операционные расходы Кассы точки без того, что подхватывает платёж (как hitsOf: слова поиска,
  *  источник не р/с, платёж включён и действует в месяце записи), без зарплат/аренды/налогов/товара по словам;
  *  у новой точки — только месяцы с её первой записи (продажа или расход). Статья = медиана месяцев. */
-function dayArt(d: Data, P: string, win: string[], catch_: (e: Entry, em: string) => boolean): { auto: number; rows: BeRow[]; months: { m: string; a: number }[] } {
+export function dayArt(d: Data, P: string, win: string[], catch_: (e: Entry, em: string) => boolean): { auto: number; rows: BeRow[]; months: { m: string; a: number }[] } {
   let first = "";
   for (const e of d.entries) if (e.branch === P && e.date && (!first || e.date < first)) first = e.date;
   for (const s of d.sales) if (s.point === P && s.date && (!first || s.date < first)) first = s.date;

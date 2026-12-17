@@ -3,11 +3,29 @@
 // Подхватываются сами только в режиме ?demo (lib/demoAll.ts); сверка parity их не видит — она читает только lib/demo.ts.
 import type { Row } from "@/lib/source";
 
+/** данные группы «Финансы» в «Аналитике» (analytics/fin.ts, показатели 60–68), которых нет в других демо: сдача наличных на счёт
+ *  (перевод, не расход) в каждом из трёх месяцев, долг без суммы и крупный разовый платёж со счёта через 3 дня (в прогнозе виден разрыв).
+ *  Остальное для группы уже есть: платежи и учредитель (здесь), KPI и долги покупателей (sales/demo), окупаемость (plan/demo),
+ *  выписка (lib/demo, report/demo), касса и резерв (lib/demo). Здесь, а не в analytics/demo.ts: тот файл читает сверка parity «Аналитики». */
+export function demoFin(): Row[] {
+  const now = Date.now(), today = new Date(now + 5 * 3600e3), iso = (x: Date) => x.toISOString().slice(0, 10), out: Row[] = [];
+  const y = today.getUTCFullYear(), mo = today.getUTCMonth(), dd = today.getUTCDate();
+  for (let k = 0; k < 3; k++) {
+    const day = k === 2 ? Math.max(1, Math.min(9, dd - 1)) : 9;
+    out.push({ col: "entries", id: "an_mv" + k, data: { date: iso(new Date(Date.UTC(y, mo - 2 + k, day))), name: "Сдача наличных на счёт", type: "exp", cat: "oth", branch: "Общее", amount: 4000000, source: "manual", createdAt: now - 864e5 * 3 } });
+  }
+  const last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  out.push({ col: "payments", id: "an_pay_batch", data: { name: "Закуп оправ (партия)", kind: "plan", cat: "other", amount: 95000000, date: iso(new Date(Date.UTC(y, mo, Math.min(dd + 3, last)))), src: "bank", point: "Общее", on: true, createdAt: now - 5e5 } });
+  out.push({ col: "payments", id: "an_pay_nosum", data: { name: "Долг за ремонт (сумма уточняется)", kind: "debt", cat: "debt", src: "cash", point: "Общее", on: true, createdAt: now - 4e5 } });
+  return out;
+}
+
 export function demoExtra(): Row[] {
   const t = new Date(Date.now() + 5 * 3600e3), y = t.getUTCFullYear(), mo = t.getUTCMonth(), now = Date.now();
   const key = (k: number) => new Date(Date.UTC(y, mo + k, 1)).toISOString().slice(0, 7);
   const P = (id: string, data: Record<string, unknown>, k: number) => ({ col: "payments", id, data: { kind: "debt", cat: "debt", src: "bank", on: true, createdAt: now - 8e5 + k, ...data } });
   return [
+    ...demoFin(),
     // учредителю — по строке на точку, одна группа; погашения вручную (слов поиска нет)
     P("pay_demo_f1", { name: "Учредителю · Премиум", group: "founder", point: "Премиум", total: 30000000, paid0: 5000000 }, 1),
     P("pay_demo_f2", { name: "Учредителю · Яшнабад", group: "founder", point: "Яшнабад", total: 20000000 }, 2),
