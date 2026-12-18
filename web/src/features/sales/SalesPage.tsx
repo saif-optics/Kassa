@@ -72,11 +72,11 @@ const SUB = { phone: "@min-[640px]/main:hidden", mid: "hidden @min-[640px]/main:
 const VAL = "@min-[1024px]/main:text-[32px] @min-[1600px]/main:text-[38px]";
 
 /** боковой лист: на телефоне снизу, на компьютере справа */
-function Panel({ open, onClose, title, desc, wide, children }: { open: boolean; onClose: () => void; title: string; desc: string; wide?: boolean; children: React.ReactNode }) {
+function Panel({ open, onClose, title, desc, wide, xwide, children }: { open: boolean; onClose: () => void; title: string; desc: string; wide?: boolean; xwide?: boolean; children: React.ReactNode }) {
   const phone = useIsPhone();
   return (
     <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <SheetContent side={phone ? "bottom" : "right"} className={cn("gap-3 p-5", phone ? "max-h-[calc(88dvh/var(--ui-z))] rounded-t-[28px] p-4" : wide ? "data-[side=right]:sm:max-w-3xl" : "data-[side=right]:sm:max-w-xl")}>
+      <SheetContent side={phone ? "bottom" : "right"} className={cn("gap-3 p-5", phone ? "max-h-[calc(88dvh/var(--ui-z))] rounded-t-[28px] p-4" : xwide ? "data-[side=right]:sm:max-w-5xl" : wide ? "data-[side=right]:sm:max-w-3xl" : "data-[side=right]:sm:max-w-xl")}>
         <SheetTitle className="pr-10 text-lg font-bold">{title}</SheetTitle>
         <SheetDescription className="text-[13px] leading-snug">{desc}</SheetDescription>
         <div className="min-h-0 flex-1 overflow-y-auto pb-1">{open && children}</div>
@@ -289,7 +289,7 @@ export function SalesPage({ d }: { d: Data }) {
 
       <SalesFilterSheet d={d} open={fOpen} onOpenChange={setFOpen} />
       <Panel open={eOpen && !phone} onClose={() => setEOpen(false)} title="Расход дня" desc={`Такси, доставка, мастер, вода и т.п. Расходы ${joinRu(KASSA_POINTS.filter((p) => !isClosed(c.settings.closed, p, today)).map(ptGen))} сразу попадают в кассу.`}><ExpenseBox {...expProps} preset={preset} bare i={0} /></Panel>
-      <Panel open={dOpen} onClose={() => setDOpen(false)} title="Долги" desc="Возникшие в периоде и все ещё открытые старые долги" wide><DebtsTable r={dr} /></Panel>
+      <Panel open={dOpen} onClose={() => setDOpen(false)} title="Долги" desc="Возникшие в периоде и все ещё открытые старые долги" wide xwide><DebtsTable r={dr} /></Panel>
       <Panel open={!!openPt} onClose={() => setPt(null)} title={openPt ? `Касса: ${openPt.pt}` : ""} desc="Оплаты, расходы дня и наличные после расходов по дням" wide>
         {openPt && <><div className="mb-3"><KassaChip kassa={openPt.kassa} /></div><PointTable b={openPt} /></>}</Panel>
     </div>

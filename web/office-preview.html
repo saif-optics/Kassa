@@ -9,12 +9,12 @@
   body{background:#f4f1ea;color:#222;font:13px system-ui,sans-serif}
   html.dark body{background:#14161b;color:#e6e8ee}
   #bar{display:flex;gap:8px;align-items:center;padding:6px 10px}
-  #wrap{width:100%}
+  #wrap{width:100%;height:calc(100vh - 40px)}
   button{font:inherit;padding:3px 10px;cursor:pointer}
 </style>
 </head>
 <body>
-<div id="bar"><b>Офис Кассы · превью сцены</b><button id="th">Тема</button><button id="rm">Без движения</button><span id="info"></span></div>
+<div id="bar"><b>Офис Кассы · превью сцены</b><button id="th">Тема</button><button id="rm">Без движения</button><button id="fit">В центр</button><span id="info"></span></div>
 <div id="wrap"><canvas id="cv"></canvas></div>
 <script type="module">
   import { createScene, demoSceneState } from "/src/features/office/scene/index.ts";
@@ -26,6 +26,7 @@
   scene.onClick(h => { document.getElementById("info").textContent = h.kind + ": " + h.id; });
   document.getElementById("th").onclick = () => { document.documentElement.classList.toggle("dark"); push(); };
   document.getElementById("rm").onclick = () => { reduced = !reduced; push(); };
+  document.getElementById("fit").onclick = () => scene.fit();
   push();
   window.__scene = scene;
 </script>

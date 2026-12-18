@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Info, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { goProps, type Dest } from "@/lib/go";
 import { EdgeShades, useScrollShade, useScrollShadeY } from "@/components/ScrollShade";
 import { hintOf } from "./parts";
@@ -130,12 +131,38 @@ export function Piece({ d, dn, p, m, f, tone = "n", join, bridge, label, title, 
 }
 
 /** прокручиваемое тело блока фиксированной высоты: по краям — тени, раскладка не едет при любом числе строк */
-export function Scroll({ x, xy, className, children }: { x?: boolean; xy?: boolean; className?: string; children: ReactNode }) {
+export function Scroll({ x, xy, fit, className, children }: { x?: boolean; xy?: boolean; fit?: string; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null), sx = useScrollShade(ref), sy = useScrollShadeY(ref);
+  const [hid, setHid] = useState(0), [all, setAll] = useState(false);
+  // fit: строки с data-fit показываются только целиком; не влезшие скрыты, вместо них кнопка «Показать все» (лист со всем списком)
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!fit || !el) return;
+    const run = () => {
+      const rows = [...el.querySelectorAll<HTMLElement>("[data-fit]")];
+      rows.forEach((r) => { r.style.display = ""; });
+      if (el.scrollHeight <= el.clientHeight + 1) { setHid(0); return; }
+      const top = el.getBoundingClientRect().top, room = el.clientHeight - 38;
+      let n = 0;
+      rows.forEach((r) => { if (r.getBoundingClientRect().bottom - top > room) { r.style.display = "none"; n++; } });
+      setHid(n);
+    };
+    run();
+    const ro = new ResizeObserver(run); ro.observe(el);
+    return () => ro.disconnect();
+  });
   return (
     <div className={cn("relative min-h-0 flex-1", className)}>
       <div ref={ref} data-scroll-ok={x || undefined} className={cn("pz-body h-full min-h-0", x ? "overflow-x-auto overflow-y-hidden" : xy ? "pz-ys overflow-auto" : "pz-ys overflow-y-auto overflow-x-hidden")}>{children}</div>
-      <EdgeShades l={(x || xy) && sx.l} r={(x || xy) && sx.r} t={!x && sy.t} b={!x && sy.b} />
+      <EdgeShades l={(x || xy) && sx.l} r={(x || xy) && sx.r} t={!x && sy.t} b={!x && !hid && sy.b} />
+      {fit && hid > 0 && <>
+        <button type="button" onClick={() => setAll(true)} className="absolute inset-x-0 bottom-0 flex h-8 items-center justify-center rounded-full text-[13px] font-semibold text-primary outline-none transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary/40">Показать все · ещё {hid}</button>
+        <Sheet open={all} onOpenChange={setAll}>
+          <SheetContent side="right" className="gap-3 overflow-y-auto p-5 data-[side=right]:sm:max-w-xl"><SheetTitle>{fit}</SheetTitle>
+            <div className="@container/main">{children}</div>
+          </SheetContent>
+        </Sheet>
+      </>}
     </div>
   );
 }

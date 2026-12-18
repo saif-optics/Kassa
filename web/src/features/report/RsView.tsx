@@ -65,7 +65,7 @@ function Chart({ L }: { L: RsDay[] }) {
         <ComposedChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap="14%">
           <CartesianGrid vertical={false} stroke="var(--border)" />
           <XAxis dataKey="d" tickLine={false} axisLine={false} fontSize={11} stroke="var(--muted-foreground)" interval="preserveStartEnd" minTickGap={phone ? 24 : 8} />
-          <YAxis yAxisId="m" tickFormatter={(v) => (Math.abs(v) >= 1e6 ? m1(Math.abs(v)) : fmt(Math.abs(v)))} width={phone ? 40 : 44} tickLine={false} axisLine={false} fontSize={11} stroke="var(--muted-foreground)" />
+          <YAxis yAxisId="m" tickFormatter={(v) => (v < 0 ? "−" : "") + (Math.abs(v) >= 1e6 ? m1(Math.abs(v)) : fmt(Math.abs(v)))} width={phone ? 44 : 50} tickLine={false} axisLine={false} fontSize={11} stroke="var(--muted-foreground)" />
           <YAxis yAxisId="b" orientation="right" hide domain={[0, "dataMax"]} />
           <ReferenceLine yAxisId="m" y={0} stroke="var(--border)" />
           <Tooltip cursor={{ fill: "var(--muted)", opacity: 0.5 }} wrapperStyle={phone ? { maxWidth: "calc(100vw / var(--ui-z) - 32px)", zIndex: 10 } : undefined} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 12.5 }}
@@ -180,7 +180,7 @@ export function RsView({ d, BM, m, pick }: { d: Data; BM: ReturnType<typeof rsBy
         </Tile></Item>
         <Item c="col-span-1 @min-[640px]/main:col-span-3"><Tile i={nx()} to={() => showDays("in")} label="дни с поступлениями" icon={ArrowDownToLine} tone="plus" glow="plus">
           <TileLabel>{"Поступило " + lbl}</TileLabel>
-          <TileBody><TileValue className={cn("text-plus", VAL)}>{"+" + mln(C.in)}</TileValue><TileSub><Chip tone="plus" className="min-w-0 shrink truncate">терминал · Payme · перечисления</Chip></TileSub></TileBody>
+          <TileBody><TileValue className={cn("text-plus", VAL)}>{"+" + mln(C.in)}</TileValue><TileSub><Chip tone="plus" className="h-auto min-w-0 shrink whitespace-normal py-0.5 leading-tight">терминал · Payme · перечисления</Chip></TileSub></TileBody>
         </Tile></Item>
         <Item c="col-span-1 @min-[640px]/main:col-span-3"><Tile i={nx()} to={() => showDays("out")} label="дни со списаниями" icon={ArrowUpFromLine} tone="minus" glow="minus">
           <TileLabel>{"Списано " + lbl}</TileLabel>
@@ -209,7 +209,7 @@ export function RsView({ d, BM, m, pick }: { d: Data; BM: ReturnType<typeof rsBy
                 <span className="num col-span-3 truncate text-[11.5px] text-muted-foreground">{BM.rows[x].start != null ? m1(BM.rows[x].start as number) : "—"} → {BM.rows[x].end != null ? m1(BM.rows[x].end as number) : "—"}</span>
               </button>))}
           </div>
-          <p className="mt-auto flex items-baseline justify-between gap-2 text-[13px] whitespace-nowrap text-muted-foreground">итого списано<b className="num text-foreground">{m1(totOut)} млн</b></p>
+          <p className="mt-auto flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 text-[13px] text-muted-foreground"><span className="min-w-0">итого списано</span><b className="num whitespace-nowrap text-foreground">{m1(totOut)} млн</b></p>
         </Blk></div>
       </div>
 

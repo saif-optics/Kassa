@@ -1,6 +1,6 @@
 // Демо «Офиса» (?demo): синтетические строки таблицы office в памяти, без базы и сети.
 // Три задачи: в Мастерской с двумя исполнителями, ждёт владельца 2 ч, закрыта с коммитом; 30 событий (одно — без задачи,
-// одно — с разметкой в тексте, она должна показаться текстом); памятка; 5 уроков. Строк people и links нет.
+// одно — с разметкой в тексте, она должна показаться текстом); памятка; 5 уроков. Строки people нет; links — условные ссылки на claude.ai.
 // Отправленное сообщение через 4 с «читает» демо-Fable (status ack). ?demo&officeEmpty — пустой офис.
 import type { OfficeRow } from "./types";
 
@@ -40,6 +40,7 @@ function seed(now: number): Map<string, OfficeRow> {
   // памятка и уроки
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent" }).format(now);
   put(row("memo", "state", { first3: ["Дописать подписи раздела", "Прогнать сверки", "Ответить по скидке"], questions: ["Как делить общую скидку?"], dontForget: ["Не выкладывать без команды"], doneToday: ["Новая подпись раздела"], journalDate: day, at: now - 20 * MIN }, now - 20 * MIN));
+  put(row("links", "state", { bridge: "https://claude.ai/", session: "https://claude.ai/code" }, now - 600 * MIN)); // демонстрационные ссылки, не настоящие
   put(row("meta", "state", { schema: 1 }, now - 600 * MIN));
   const L: [string, string, string, string][] = [
     ["словарь", "«блю блок»", "Это Линзы Блок — одно название", "блю блок 2 шт → Линзы Блок"],

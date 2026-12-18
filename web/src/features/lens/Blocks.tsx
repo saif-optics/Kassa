@@ -50,11 +50,11 @@ export function Kinds({ items, pos, names }: { items: LG[]; pos: Pos; names: str
       <div className={cn("hidden items-center gap-x-3 @min-[640px]/main:grid", cols)}>
         <span className={th}>Вид</span><span /><span className={cn(th, "text-right")}>Штук</span><span className={cn(th, "text-right")}>Выручка</span><span className={cn(th, "text-right")}>Ср. цена</span><span className={cn(th, "text-right")}>Доля</span>
       </div>
-      <Scroll>
+      <Scroll fit="Виды линз">
         {L.map((o) => {
           const col = kindColor(o.k, names.find((n) => n !== "Тип не указан")), avg = o.u ? o.r / o.u : 0;
           return (
-            <div key={o.k} className={cn("grid items-center gap-x-3 gap-y-1 border-t border-foreground/8 py-1.5 first:border-t-0 @min-[640px]/main:min-h-8 @min-[640px]/main:py-0", cols)}>
+            <div key={o.k} data-fit="" className={cn("grid items-center gap-x-3 gap-y-1 border-t border-foreground/8 py-1.5 first:border-t-0 @min-[640px]/main:min-h-8 @min-[640px]/main:py-0", cols)}>
               <b className="truncate text-[14px] font-semibold">{o.k}</b>
               <div className="col-span-2 row-start-2 @min-[640px]/main:col-span-1 @min-[640px]/main:row-start-auto"><Fill v={o[by] / mx} color={col} /></div>
               <b className={cn("num text-right text-[14px]", NP)}>{fmt(o.u)}</b>
@@ -75,10 +75,10 @@ export function Kinds({ items, pos, names }: { items: LG[]; pos: Pos; names: str
 export function Points({ items, color, pos }: { items: LG[]; color: (p: string) => string; pos: Pos }) {
   const mx = Math.max(1, ...items.map((o) => o.u)), tot = items.reduce((s, o) => s + o.u, 0) || 1;
   return (
-    <Piece {...pos} m={[3, 230]} f={[2, 0]} title="По точкам" hint="Линзы по точкам" note="штук · выручка · доля" className={PAD}>
-      <Scroll>
+    <Piece {...pos} m={[3, 230]} f={[2, 0]} title="По точкам" hint="Линзы по точкам" note="шт · выручка · доля" className={PAD}>
+      <Scroll fit="Линзы по точкам">
         {items.map((o) => (
-          <div key={o.k} className={ROW}>
+          <div key={o.k} data-fit="" className={ROW}>
             <span className="flex min-w-0 items-center gap-2"><i className="size-2.5 shrink-0 rounded-full" style={{ background: color(o.k) }} /><span className="truncate">{o.k}</span></span>
             <Fill v={o.u / mx} color={color(o.k)} />
             <b className="num min-w-[30px] text-right">{fmt(o.u)}</b>
@@ -95,10 +95,10 @@ export function Points({ items, color, pos }: { items: LG[]; color: (p: string) 
 export function Brands({ items, rest, pos }: { items: LG[]; rest: boolean; pos: Pos }) {
   const mx = Math.max(1, ...items.map((o) => o.u)), tot = items.reduce((s, o) => s + o.u, 0) || 1;
   return (
-    <Piece {...pos} m={[3, 230]} f={[2, 0]} title="Бренды" hint="Линзы по брендам" note="штук · выручка · доля" className={PAD}>
-      <Scroll>
+    <Piece {...pos} m={[3, 230]} f={[2, 0]} title="Бренды" hint="Линзы по брендам" note="шт · выручка · доля" className={PAD}>
+      <Scroll fit="Бренды">
         {items.map((o) => (
-          <div key={o.k} className={ROW}>
+          <div key={o.k} data-fit="" className={ROW}>
             <b className="truncate font-semibold">{o.k}</b>
             <Fill v={o.u / mx} color="var(--chart-1)" />
             <b className="num min-w-[30px] text-right">{fmt(o.u)}</b>

@@ -1,6 +1,6 @@
 // Проверка планировки сцены «Офис» без DOM: места, двери, пути, этапы.
 import { DECOR_DOORS, ITEMS, PLACES, PLACE_BY_ID, ROOMS, TALK_PAIRS, TOKEN_CELLS, W, H, findPath, floorCells, idx, tiles, walkable, type Cell } from "../src/features/office/scene/map";
-import { DEFAULT_PEOPLE, STAGES, STAGE_ROOM } from "../src/features/office/scene/model";
+import { DEFAULT_PEOPLE, MODEL_LABEL, STAGES, STAGE_ROOM, plateLines } from "../src/features/office/scene/model";
 
 let bad = 0;
 const fail = (m: string) => { bad++; console.log("ОШИБКА: " + m); };
@@ -43,6 +43,16 @@ for (const it of ITEMS) for (let yy = it.y; yy < it.y + it.h; yy++) for (let xx 
 const homes = new Set<string>();
 for (const p of DEFAULT_PEOPLE) { ok(!!PLACE_BY_ID[p.home], `у ${p.name} нет места ${p.home}`); ok(!homes.has(p.home), `место ${p.home} занято двумя`); homes.add(p.home); }
 ok(DEFAULT_PEOPLE.length <= 30, "фигурок больше 30");
+// таблички: у каждого есть должность и модель, либо признак «скрипт»/«вакансия»/«человек»
+for (const p of DEFAULT_PEOPLE) {
+  ok(!!p.role && p.role.trim().length > 0, `у ${p.name} нет должности для таблички`);
+  ok(!!p.model || !!p.script || !!p.vacancy || !!p.human, `у ${p.name} нет модели и признака «скрипт/вакансия/человек»`);
+  if (p.model) ok(!!MODEL_LABEL[p.model], `у ${p.name} нет подписи модели`);
+  const l = plateLines(p, p.model);
+  ok(l.every(x => x.length > 0), `табличка ${p.name} содержит пустую строку`);
+  if (p.vacancy) ok(l[1] === "вакансия" && l[2] === "—", `табличка вакансии ${p.name}: ${l.join(" · ")}`);
+  if (p.script) ok(l[2] === "скрипт", `табличка ${p.name} должна показывать «скрипт»`);
+}
 // пути «место ↔ зона отдыха»
 const rest: Cell[] = [...PLACES.filter(p => p.roomId === "rest").map(p => p.cell), ...TALK_PAIRS.flat(), ...floorCells("rest")];
 let paths = 0;

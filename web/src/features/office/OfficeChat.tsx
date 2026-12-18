@@ -35,11 +35,19 @@ function Bubble({ m, o }: { m: ChatMsg; o: UseOffice }) {
   );
 }
 
-export function OfficeChat({ o }: { o: UseOffice }) {
+export function OfficeChat({ o, inject, onInjected }: { o: UseOffice; inject?: { text: string; n: number } | null; onInjected?: () => void }) {
   const [text, setText] = useState(readDraft), [files, setFiles] = useState<File[]>([]), [busy, setBusy] = useState(false);
-  const list = useRef<HTMLUListElement>(null), pick = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null), pick = useRef<HTMLInputElement>(null), ta = useRef<HTMLTextAreaElement>(null);
   const links = o.data.state.links;
   useEffect(() => { saveDraft(text); }, [text]);
+  // подстановка из очереди («Ответить», «Отменить»): текст в начало, фокус в поле
+  useEffect(() => {
+    if (!inject) return;
+    setText((t) => (t.trim() && !t.startsWith(inject.text) ? `${inject.text}\n${t}` : t.startsWith(inject.text) ? t : inject.text));
+    onInjected?.();
+    requestAnimationFrame(() => { const el = ta.current; if (el) { el.focus({ preventScroll: true }); el.setSelectionRange(el.value.length, el.value.length); } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inject?.n]);
   const n = o.data.chat.length, last = o.data.chat[n - 1]?.id;
   useLayoutEffect(() => { const el = list.current; if (el) el.scrollTop = el.scrollHeight; }, [n, last]);
   const send = async () => {
@@ -55,9 +63,9 @@ export function OfficeChat({ o }: { o: UseOffice }) {
       <ul ref={list} aria-label="Сообщения" aria-live="polite" className="flex min-h-40 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain pr-1">
         {n ? o.data.chat.map((m) => <Bubble key={m.id} m={m} o={o} />) : <li className="m-auto text-center text-sm text-muted-foreground">Напишите первую задачу</li>}
       </ul>
-      {files.length > 0 && <ul className="flex flex-wrap gap-1.5">{files.map((f, i) => <li key={i} className="flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[12px]"><span className="max-w-32 truncate">{f.name || "фото"}</span>
+      {files.length > 0 && <ul className="flex flex-wrap gap-1.5">{files.map((f, i) => <li key={i} className="flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[12px]"><span className="max-w-32 truncate" title={f.name}>{f.name || "фото"}</span>
         <button type="button" aria-label="Убрать фото" className="grid size-6 place-items-center rounded-full hover:bg-background max-sm:size-8" onClick={() => setFiles(files.filter((_, j) => j !== i))}><X className="size-3.5" /></button></li>)}</ul>}
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="Сообщение Fable" placeholder="Напишите Fable…"
+      <textarea ref={ta} value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="Сообщение Fable" placeholder="Напишите Fable… (Ctrl+Enter — отправить)"
         onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void send(); } }}
         className="w-full min-w-0 resize-y rounded-2xl border border-border bg-background/70 px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:text-sm" />
       <div className="flex flex-wrap items-center gap-2">

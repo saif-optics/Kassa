@@ -1,158 +1,26 @@
-// Рисование сцены «Офис»: изометрия кубиков, статичные слои в offscreen canvas, персонажи, фишки, пузыри.
-import { H, ITEMS, ROOMS, W, idx, inb, isWindow, roomAt, tiles, ROOM_BY_ID, type Item, type Room } from "./map";
+// Рисование кадра сцены «Офис»: камера, фигурки, фишки, подсветка комнат, табло, таблички и пузыри (экранный слой), попадание клика.
+import { ITEMS, ROOMS, ROOM_BY_ID, idx, inb, roomAt, type Room } from "./map";
+import { WALL_H, box, plane, roundR, softShadow, sx, sy, type Ctx, type Layout } from "./draw";
+import { figureTop, drawFigure, type FigureState } from "./figures";
 import { MODEL_COLOR, type ModelId, type RoomId, type SceneBoard, type SceneHit } from "./model";
+import { BOARD_TOP, BOARD_H, drawItem, wallPlane, type Stat } from "./static";
 
-export interface Layout { hw: number; hh: number; zu: number; u: number; ox: number; oy: number; W: number; H: number; dpr: number; pad: number }
-export const MIN_HW = 7; // полуширина тайла: ширина клетки не меньше 14 px
+export { baseLayout, isDark, type Layout } from "./draw";
+export { buildStatic, type Stat } from "./static";
+export interface Cam { x: number; y: number; z: number } // экран = мир * z + (x, y), CSS-пиксели
 
-export function computeLayout(availW: number, dpr: number, availH = Infinity): Layout {
-  const pad = 8;
-  // масштаб: вписать по ширине и (если задана высота) по высоте; высота сцены = (W+H)*hw/2 + 3.4*hw + 2*pad
-  const hw = Math.max(MIN_HW, Math.min((availW - 2 * pad) / (W + H), (availH - 2 * pad) / ((W + H) / 2 + 3.4)));
-  const hh = hw / 2;
-  return { hw, hh, zu: hw * 1.1, u: hw / 14, ox: pad + H * hw, oy: hw * 2.2, W: Math.ceil((W + H) * hw + 2 * pad), H: Math.ceil((W + H) * hh + hw * 3.4), dpr: Math.min(2, Math.max(1, Math.ceil(dpr))), pad };
-}
-export const sx = (L: Layout, gx: number, gy: number) => L.ox + (gx - gy) * L.hw;
-export const sy = (L: Layout, gx: number, gy: number, z = 0) => L.oy + (gx + gy) * L.hh - z * L.zu;
-export const isDark = () => typeof document !== "undefined" && document.documentElement.classList.contains("dark");
-
-// ---- цвета ----
-const h2r = (x: string) => { const n = parseInt(x.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-const r2h = (r: number[]) => "#" + r.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
-export const shade = (x: string, f: number) => r2h(h2r(x).map(v => v * f));
-export const mix = (x: string, y: string, t: number) => { const a = h2r(x), b = h2r(y); return r2h(a.map((v, i) => v + (b[i] - v) * t)); };
-
-type Ctx = CanvasRenderingContext2D;
-const poly = (c: Ctx, pts: number[], col: string) => { c.fillStyle = col; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fill(); };
-
-// кубик/плита: клетки gx..gx+gw, gy..gy+gh, высоты z0..z1 (в единицах zu)
-export function box(c: Ctx, L: Layout, gx: number, gy: number, gw: number, gh: number, z0: number, z1: number, col: string) {
-  const X = (a: number, b: number) => sx(L, a, b), Y = (a: number, b: number, z: number) => sy(L, a, b, z);
-  const x1 = gx + gw, y1 = gy + gh;
-  if (z1 > z0) {
-    poly(c, [X(gx, y1), Y(gx, y1, z1), X(x1, y1), Y(x1, y1, z1), X(x1, y1), Y(x1, y1, z0), X(gx, y1), Y(gx, y1, z0)], shade(col, 0.74));
-    poly(c, [X(x1, y1), Y(x1, y1, z1), X(x1, gy), Y(x1, gy, z1), X(x1, gy), Y(x1, gy, z0), X(x1, y1), Y(x1, y1, z0)], shade(col, 0.56));
-  }
-  poly(c, [X(gx, gy), Y(gx, gy, z1), X(x1, gy), Y(x1, gy, z1), X(x1, y1), Y(x1, y1, z1), X(gx, y1), Y(gx, y1, z1)], col);
-}
-function tile(c: Ctx, L: Layout, gx: number, gy: number, col: string) {
-  poly(c, [sx(L, gx, gy), sy(L, gx, gy), sx(L, gx + 1, gy), sy(L, gx + 1, gy), sx(L, gx + 1, gy + 1), sy(L, gx + 1, gy + 1), sx(L, gx, gy + 1), sy(L, gx, gy + 1)], col);
-}
-const WALL_H = 0.9;
-
-function drawItem(c: Ctx, L: Layout, it: Item, dark: boolean) {
-  const col = dark ? shade(it.color, 0.8) : it.color;
-  const { x, y, w, h } = it;
-  if (it.kind === "chair") { box(c, L, x + 0.2, y + 0.2, 0.6, 0.6, 0, 0.28, col); box(c, L, x + 0.2, y + 0.2, 0.6, 0.12, 0.28, 0.75, shade(col, 0.9)); return; }
-  if (it.kind === "plant") { box(c, L, x + 0.25, y + 0.25, 0.5, 0.5, 0, 0.3, dark ? "#5a4636" : "#8a6a46"); box(c, L, x + 0.15, y + 0.15, 0.7, 0.7, 0.3, it.z, col); return; }
-  if (it.kind === "desk") {
-    box(c, L, x, y, w, h, 0, it.z, col);
-    box(c, L, x + w / 2 - 0.3, y + 0.15, 0.6, 0.12, it.z, it.z + 0.5, dark ? "#2a2f3a" : "#3a404c");
-    return;
-  }
-  if (it.kind === "board") { box(c, L, x, y, w, h * 0.4, 0.3, it.z, col); return; }
-  if (it.kind === "sofa") { box(c, L, x, y, w, h, 0, 0.35, col); box(c, L, x, y + h - 0.25, w, 0.25, 0.35, 0.8, shade(col, 0.85)); return; }
-  box(c, L, x, y, w, h, 0, it.z, col);
-}
-
-// ---- статичный слой ----
-export function buildStatic(L: Layout, dark: boolean): HTMLCanvasElement {
-  const cv = document.createElement("canvas");
-  cv.width = Math.ceil(L.W * L.dpr); cv.height = Math.ceil(L.H * L.dpr);
-  const c = cv.getContext("2d")!;
-  c.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
-  const corrA = dark ? "#2c2f37" : "#d8d0bf", corrB = dark ? "#2a2d34" : "#d1c9b7";
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const t = tiles[idx(x, y)], rm = roomAt[idx(x, y)];
-    if (t === "wall") continue;
-    let col = (x + y) & 1 ? corrA : corrB;
-    if (rm) { const base = dark ? shade(ROOM_BY_ID[rm].color, 0.55) : mix(ROOM_BY_ID[rm].color, "#ffffff", 0.35); col = (x + y) & 1 ? base : shade(base, 0.94); }
-    if (t === "door") col = dark ? "#6a4a2a" : "#b98a56";
-    tile(c, L, x, y, col);
-  }
-  // стены и мебель — по глубине
-  type D = { depth: number; z: number; fn: () => void };
-  const list: D[] = [];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (tiles[idx(x, y)] !== "wall") continue;
-    const rm = roomAt[idx(x, y)] as RoomId, room = ROOM_BY_ID[rm];
-    const win = isWindow(x, y);
-    const glass = room.glass && y === room.rect.y + room.rect.h - 1;
-    const base = dark ? mix(shade(room.color, 0.5), "#1a1d24", 0.5) : mix(room.color, "#ffffff", 0.62);
-    // южные и восточные стены (ближние к зрителю) низкие, чтобы не закрывать комнату
-    const front = y === room.rect.y + room.rect.h - 1 || x === room.rect.x + room.rect.w - 1;
-    const wh = front ? 0.22 : WALL_H;
-    list.push({ depth: x + y + 1, z: 0, fn: () => {
-      if (win) { box(c, L, x, y, 1, 1, 0, wh, dark ? "#2a3a52" : "#a8d4f0"); return; }
-      if (glass) { c.globalAlpha = dark ? 0.55 : 0.5; box(c, L, x, y, 1, 1, 0, wh, dark ? "#3a5a7a" : "#bfe3f6"); c.globalAlpha = 1; return; }
-      box(c, L, x, y, 1, 1, 0, wh, base);
-    } });
-  }
-  for (const it of ITEMS) list.push({ depth: it.x + it.w + it.y + it.h, z: it.z, fn: () => drawItem(c, L, it, dark) });
-  list.sort((a, b) => a.depth - b.depth || a.z - b.z);
-  list.forEach(d => d.fn());
-  // «?» вопрос на круглом столе совета
-  const f = Math.max(8, L.hw * 0.7);
-  c.font = `700 ${f}px ui-monospace,Menlo,Consolas,monospace`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = dark ? "#fff" : "#3a2f4a";
-  c.fillText("?", sx(L, 22.5, 3.5), sy(L, 22.5, 3.5, 0.6));
-  return cv;
-}
-
-// ---- персонажи ----
-const SHIRTS = ["#3d8f5a", "#7a3d3d", "#3d6fa8", "#6b5aa8", "#a8793d", "#b5503c", "#4a9d6a", "#3b6fd0", "#8a5ac8", "#c8793d", "#3d7a8c", "#8c6a3d"];
-const hash = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
-export const shirtOf = (id: string) => id === "fable" ? "#e9c46a" : id === "guard" ? "#555d6b" : id === "owner" ? "#444b57" : SHIRTS[hash(id) % SHIRTS.length];
-
-export interface DrawPerson {
-  id: string; name: string; gx: number; gy: number; vacancy?: boolean; human?: boolean; model?: ModelId;
-  working: boolean; walking: boolean; face: boolean; frame: number; bubble?: string; hilite?: boolean; carrying?: boolean; plate: boolean; sleeping?: boolean; stale?: boolean;
+export interface DrawPerson extends Omit<FigureState, "gx" | "gy" | "clock"> {
+  name: string; gx: number; gy: number; lines: [string, string, string]; plate: boolean;
+  working: boolean; walking: boolean; bubble?: string; hilite?: boolean; stale?: boolean;
 }
 export interface DrawToken { id: string; gx: number; gy: number; z: number; label: string; waiting: boolean; selected?: boolean; text?: string }
 export interface Frame {
-  persons: DrawPerson[]; tokens: DrawToken[]; activeRooms: Map<RoomId, "work" | "wait">; blink: boolean; board?: SceneBoard; verdict?: string; plates: boolean; selectedRoom?: RoomId | null;
+  persons: DrawPerson[]; tokens: DrawToken[]; activeRooms: Map<RoomId, "work" | "wait">; blink: boolean; board?: SceneBoard; verdict?: string; selectedRoom?: RoomId | null; clock: number; focusId?: string | null;
 }
+export interface View { w: number; h: number; dpr: number }
 
-function px(c: Ctx, x: number, y: number, w: number, h: number, col: string) { c.fillStyle = col; c.fillRect(x, y, w, h); }
-
-function drawPerson(c: Ctx, L: Layout, p: DrawPerson, dark: boolean) {
-  const X = sx(L, p.gx, p.gy), Y = sy(L, p.gx, p.gy);
-  c.save(); c.translate(X, Y); c.scale(L.u, L.u);
-  if (p.stale) c.globalAlpha = 0.45;
-  const skin = "#e0ac86", pants = "#2e3f6a", shirt = shirtOf(p.id), step = p.walking ? (p.frame & 1 ? 1 : -1) : 0;
-  if (p.vacancy) {
-    c.globalAlpha = dark ? 0.3 : 0.4;
-    px(c, -4, -26, 8, 8, "#9aa1ad"); px(c, -4, -18, 8, 10, "#9aa1ad"); px(c, -4, -8, 8, 8, "#9aa1ad");
-    c.globalAlpha = 1; c.restore(); return;
-  }
-  const armUp = p.working && p.frame === 1;
-  px(c, -4, -8 + (step > 0 ? -1 : 0), 4, 8, pants); px(c, 0, -8 + (step < 0 ? -1 : 0), 4, 8, shade(pants, 1.15));
-  px(c, -4, -18, 8, 10, shirt);
-  const swing = p.walking ? step : 0;
-  px(c, -7, -18 + (armUp ? 2 : swing), 3, 9, shade(shirt, 0.85)); px(c, 4, -18 + (armUp ? 0 : 2 - swing), 3, 9, shade(shirt, 0.85));
-  px(c, -7, -10 + (armUp ? 2 : swing), 3, 2, skin); px(c, 4, -10 + (armUp ? 0 : 2 - swing), 3, 2, skin);
-  const hy = p.sleeping ? -24 : -26;
-  px(c, -4, hy, 8, 8, skin);
-  if (p.face) {
-    if (p.sleeping) { px(c, -3, hy + 4, 2, 1, "#2a2a2a"); px(c, 1, hy + 4, 2, 1, "#2a2a2a"); }
-    else { px(c, -3, hy + 3, 2, 2, "#1d1d1d"); px(c, 1, hy + 3, 2, 2, "#1d1d1d"); px(c, -1, hy + 6, 2, 1, "#8a4a3a"); }
-  } else px(c, -4, hy, 8, 3, "#4a3a2e"); // затылок
-  if (p.human) { px(c, -4, hy - 3, 8, 3, "#f5b301"); px(c, -4, hy - 5, 2, 2, "#f5b301"); px(c, -1, hy - 5, 2, 2, "#f5b301"); px(c, 2, hy - 5, 2, 2, "#f5b301"); }
-  else if (p.model) { const hc = MODEL_COLOR[p.model]; px(c, -5, hy - 3, 10, 4, hc); px(c, -5, hy - 3, 10, 1, shade(hc, 1.2)); px(c, -5, hy + 1, 10, 1, shade(hc, 0.7)); }
-  c.restore();
-}
-
-function bubble(c: Ctx, X: number, Y: number, s: string, fg: string, bg: string, fs: number) {
-  c.save(); c.font = `700 ${fs}px ui-monospace,Menlo,Consolas,monospace`; c.textAlign = "center"; c.textBaseline = "middle";
-  const w = Math.max(fs * 1.8, Math.ceil(c.measureText(s).width) + 8), h = fs + 6, bx = Math.round(X - w / 2), by = Math.round(Y - h);
-  c.fillStyle = bg; c.fillRect(bx, by, w, h); c.fillRect(Math.round(X) - 2, by + h, 4, 3);
-  c.fillStyle = fg; c.fillText(s, Math.round(X), by + h / 2 + 0.5); c.restore();
-}
-function plate(c: Ctx, X: number, Y: number, s: string, fs: number, hi: boolean) {
-  c.save(); c.font = `700 ${fs}px ui-monospace,Menlo,Consolas,monospace`; c.textAlign = "center"; c.textBaseline = "middle";
-  const w = Math.ceil(c.measureText(s).width) + 6, h = fs + 4;
-  c.fillStyle = hi ? "rgba(245,179,1,.95)" : "rgba(20,22,28,.82)"; c.fillRect(Math.round(X - w / 2), Math.round(Y), w, h);
-  c.fillStyle = hi ? "#3a2a00" : "#fff"; c.fillText(s, Math.round(X), Math.round(Y + h / 2 + 0.5)); c.restore();
-}
+const MONO = "ui-monospace,Menlo,Consolas,monospace", SANS = "system-ui,'Segoe UI',Roboto,sans-serif";
+const toScreen = (cam: Cam, X: number, Y: number): [number, number] => [X * cam.z + cam.x, Y * cam.z + cam.y];
 
 function outline(c: Ctx, L: Layout, r: Room, col: string, w: number) {
   const { x, y, w: rw, h } = r.rect;
@@ -160,98 +28,180 @@ function outline(c: Ctx, L: Layout, r: Room, col: string, w: number) {
   c.moveTo(sx(L, x, y), sy(L, x, y, WALL_H)); c.lineTo(sx(L, x + rw, y), sy(L, x + rw, y, WALL_H)); c.lineTo(sx(L, x + rw, y + h), sy(L, x + rw, y + h)); c.lineTo(sx(L, x, y + h), sy(L, x, y + h)); c.closePath(); c.stroke();
 }
 
-function lamp(c: Ctx, L: Layout, gx: number, gy: number, z: number, on: boolean, col: string) {
-  box(c, L, gx, gy, 0.5, 0.2, z, z + 0.22, on ? col : "#59606b");
+// текст на настенной панели (в плоскости стены): fs — высота строки в долях zu
+function wallText(c: Ctx, L: Layout, r: Room, it: { x: number; y: number; w: number }, lines: { s: string; col: string; fs: number; y: number }[]) {
+  const side = it.y === r.rect.y + 1 ? "n" : "w";
+  c.save(); wallPlane(c, L, r, side, side === "n" ? it.x : it.y, it.w, BOARD_TOP); c.scale(0.01, 0.01);
+  c.textAlign = "center"; c.textBaseline = "middle";
+  for (const l of lines) { c.font = `700 ${l.fs * 100}px ${MONO}`; c.fillStyle = l.col; c.fillText(l.s, it.w * 50, l.y * 100); }
+  c.restore();
 }
-
 function drawBoards(c: Ctx, L: Layout, f: Frame, dark: boolean) {
-  const fs = Math.max(7, L.hw * 0.5);
-  const text = (gx: number, gy: number, z: number, s: string, col: string) => {
-    c.save(); c.font = `700 ${fs}px ui-monospace,Menlo,Consolas,monospace`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(s, sx(L, gx, gy), sy(L, gx, gy, z)); c.restore();
-  };
-  // стенд сборки: 5 ламп
+  const find = (room: RoomId, kind: string) => ITEMS.find(i => i.room === room && i.kind === kind)!;
+  const stand = find("lab", "stand"), exit = find("exit", "board"), recep = find("reception", "board"), dir = find("director", "board");
+  // стенд сборки: 5 ламп-светодиодов
+  c.save(); wallPlane(c, L, ROOM_BY_ID.lab, "n", stand.x, stand.w, BOARD_TOP);
   (["tsc", "build", "parity", "checks", "shots"] as const).forEach((n, i) => {
-    const v = f.board?.lamps?.[n];
-    lamp(c, L, 23.3 + i * 0.95, 11.7, 1.3, true, v === "ok" ? "#3ddc84" : v === "fail" ? "#ff4d4f" : "#59606b");
+    const v = f.board?.lamps?.[n], col = v === "ok" ? "#3ddc84" : v === "fail" ? "#ff4d4f" : "#59606b", X = 0.5 + i * (stand.w - 1) / 4;
+    c.save(); if (v) { c.shadowColor = col; c.shadowBlur = 8; } c.fillStyle = col; c.beginPath(); c.arc(X, BOARD_H * 0.5, 0.13, 0, 7); c.fill(); c.restore();
   });
-  // табло коммита у Выхода и очередь у Ресепшна
-  const sha = f.board?.commit;
-  text(36.5, 11.5, 1.0, sha ? sha.slice(0, 7) : "нет коммита", sha ? "#7ee787" : "#8b949e");
-  if (f.board?.pages) text(36.5, 11.5, 0.6, "сайт: " + (f.board.pages === "ok" ? "ок" : f.board.pages === "fail" ? "сбой" : "…"), f.board.pages === "fail" ? "#ff7b72" : "#a5d6ff");
-  text(6, 11.5, 1.0, "очередь: " + (f.board?.queue ?? 0), "#ffd166");
-  text(7, 1.5, 1.0, "план", "#3a2a00");
-  if (f.verdict) text(22.5, 3.5, 1.5, f.verdict.slice(0, 18), dark ? "#fff" : "#3a2f4a");
+  c.restore();
+  const sha = f.board?.commit, pg = f.board?.pages;
+  wallText(c, L, ROOM_BY_ID.exit, exit, [{ s: sha ? sha.slice(0, 7) : "нет коммита", col: sha ? "#7ee787" : "#8b949e", fs: 0.2, y: 0.22 }, ...(pg ? [{ s: "сайт: " + (pg === "ok" ? "ок" : pg === "fail" ? "сбой" : "…"), col: pg === "fail" ? "#ff7b72" : "#a5d6ff", fs: 0.16, y: 0.46 }] : [])]);
+  wallText(c, L, ROOM_BY_ID.reception, recep, [{ s: "очередь: " + (f.board?.queue ?? 0), col: "#ffd166", fs: 0.2, y: BOARD_H * 0.5 }]);
+  wallText(c, L, ROOM_BY_ID.director, dir, [{ s: "план", col: "#3a2a00", fs: 0.22, y: BOARD_H * 0.5 }]);
+  // «?» и вердикт на столе совета (плоско на столешнице)
+  const tb = ITEMS.find(i => i.kind === "table")!;
+  c.save(); plane(c, L, [tb.x, tb.y, tb.z], [1, 0, 0], [0, 1, 0]); c.scale(0.01, 0.01); c.textAlign = "center"; c.textBaseline = "middle";
+  c.font = `700 ${f.verdict ? 28 : 120}px ${MONO}`; c.fillStyle = dark ? "#fff" : "#3a2f4a"; c.fillText(f.verdict ? f.verdict.slice(0, 18) : "?", 150, 150); c.restore();
 }
 
-export function drawFrame(ctx: Ctx, L: Layout, stat: HTMLCanvasElement, dark: boolean, f: Frame) {
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, stat.width, stat.height);
-  ctx.drawImage(stat, 0, 0);
-  ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
-  // подсветка активных комнат
+function drawToken(c: Ctx, L: Layout, t: DrawToken, dark: boolean) {
+  const gx = t.gx - 0.2, gy = t.gy - 0.2, z = t.z;
+  if (t.selected) { c.strokeStyle = dark ? "#fff" : "#111"; c.lineWidth = 2; c.strokeRect(sx(L, gx + 0.2, gy + 0.2) - L.hw * 0.5, sy(L, gx + 0.2, gy + 0.2, z + 0.4) - L.hw * 0.5, L.hw, L.hw); }
+  box(c, L, gx, gy, 0.4, 0.4, z, z + 0.4, t.waiting ? "#ffd166" : "#f5b301", { glow: 0.1 });
+  c.save(); c.font = `700 ${L.hw * 0.62}px ${MONO}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#3a2a00";
+  c.fillText(t.label, sx(L, gx + 0.2, gy + 0.2), sy(L, gx + 0.2, gy + 0.2, z + 0.4)); c.restore();
+}
+
+const measureCache = new Map<string, number>();
+function tw(c: Ctx, s: string) { const k = c.font + "|" + s; let v = measureCache.get(k); if (v === undefined) { v = c.measureText(s).width; if (measureCache.size > 600) measureCache.clear(); measureCache.set(k, v); } return v; }
+interface R { x: number; y: number; w: number; h: number }
+const hit = (a: R, b: R) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+function bubble(c: Ctx, X: number, Y: number, s: string, fg: string, bg: string, fs: number) {
+  c.save(); c.font = `700 ${fs}px ${MONO}`; c.textAlign = "center"; c.textBaseline = "middle";
+  const w = Math.max(fs * 1.8, Math.ceil(tw(c, s)) + 10), h = fs + 8, bx = Math.round(X - w / 2), by = Math.round(Y - h);
+  c.fillStyle = bg; roundR(c, bx, by, w, h, 6); c.fill(); c.beginPath(); c.moveTo(X - 4, by + h); c.lineTo(X + 4, by + h); c.lineTo(X, by + h + 5); c.fill();
+  c.fillStyle = fg; c.fillText(s, Math.round(X), by + h / 2 + 0.5); c.restore();
+}
+
+export function platePadding(z: number) { return Math.max(0.8, Math.min(1.35, Math.sqrt(z))); }
+
+// экранный слой: таблички (имя / имя+должность / три строки), пузыри, подписи комнат — самым верхним слоем
+function drawOverlay(c: Ctx, L: Layout, cam: Cam, view: View, f: Frame, dark: boolean) {
+  const z = cam.z, S = platePadding(z), P = S * 0.8, occupied: R[] = [], screen: R = { x: 0, y: 0, w: view.w, h: view.h };
+  // подписи комнат: считаем места заранее (таблички их обходят), рисуем после всего
+  const lf = Math.max(11, 12.5 * S) + 1;
+  c.font = `700 ${lf}px ${SANS}`; c.textAlign = "center"; c.textBaseline = "middle";
+  const labels: { r: Room; rc: R }[] = [];
+  for (const r of ROOMS) {
+    const cx = r.rect.x + r.rect.w / 2, [X, Y] = toScreen(cam, sx(L, cx, r.rect.y), sy(L, cx, r.rect.y, WALL_H));
+    const w = Math.ceil(tw(c, r.name)) + 16, h = lf + 8, rc = { x: Math.round(X - w / 2), y: Math.round(Y - h - 3), w, h };
+    for (let n = 0; n < 6 && labels.some(l => hit(l.rc, rc)); n++) rc.y -= h + 2;
+    if (!hit(rc, screen)) continue;
+    labels.push({ r, rc }); occupied.push(rc);
+  }
+  const fs = 12 * P, placed: R[] = [];
+  if (z >= 0.45) {
+    const items = f.persons.filter(p => p.plate).map(p => {
+      const [X, Y] = toScreen(cam, sx(L, p.gx, p.gy), sy(L, p.gx, p.gy)), top = Y - figureTop(p.sit) * L.zu * z;
+      return { p, X, Y, top };
+    }).sort((a, b) => b.Y - a.Y || a.X - b.X);
+    // мебель как препятствие (экранные прямоугольники)
+    const furn: R[] = ITEMS.filter(i => i.kind !== "chair" && i.kind !== "plant" && i.kind !== "board" && i.kind !== "stand").map(i => {
+      const x0 = sx(L, i.x, i.y + i.h), x1 = sx(L, i.x + i.w, i.y), y0 = sy(L, i.x, i.y, i.z), y1 = sy(L, i.x + i.w, i.y + i.h);
+      const [a, b] = toScreen(cam, x0, y0), [c2, d] = toScreen(cam, x1, y1); return { x: a, y: b, w: c2 - a, h: d - b };
+    });
+    for (const { p, X, Y, top } of items) {
+      const lines = p.lines, rows = z < 0.7 ? 1 : z < 1.0 && f.focusId !== p.id ? 2 : 3;
+      c.font = `700 ${fs + 1}px ${SANS}`; const wn = tw(c, lines[0]);
+      c.font = `500 ${fs - 1}px ${SANS}`; const wr = tw(c, lines[1]);
+      c.font = `600 ${fs - 1}px ${SANS}`; const wm = tw(c, lines[2]) + 12 * P;
+      const w = Math.ceil(rows === 1 ? wn : Math.max(wn, wr, rows === 3 ? wm : 0)) + 22 * P, h = (rows === 3 ? 52 : rows === 2 ? 38 : 22) * P;
+      const bw = 0.65 * L.hw * z, gx = 6 + 0.55 * L.hw * z;
+      const cands: [number, number][] = [[X + gx, Y - h * 0.15], [X - w - gx, Y - h * 0.15], [X - w / 2, Y + 10 * P], [X + gx, Y - h * 0.85], [X - w - gx, Y - h * 0.85], [X + gx, Y + 6], [X - w - gx, Y + 6], [X - w / 2, top - h - 24 * P]];
+      const bodies = items.filter(o => o.p !== p).map(o => ({ x: o.X - bw / 2, y: o.top, w: bw, h: o.Y - o.top }));
+      const ownBody = { x: X - bw / 2, y: top, w: bw, h: Y - top };
+      const base = (t: R) => ![...placed, ...occupied].some(o => hit(o, t)) && !bodies.some(o => hit(o, t)) && !hit(ownBody, t);
+      let rc: R | null = null;
+      for (const [x, y] of cands) { const t = { x, y, w, h }; if (base(t) && !furn.some(o => hit(o, t))) { rc = t; break; } }
+      if (!rc) for (const [x, y] of cands) { const t = { x, y, w, h }; if (base(t)) { rc = t; break; } }
+      if (!rc) {
+        let y = Y + 10 * P, t = { x: X - w / 2, y, w, h }, n2 = 0;
+        while ([...placed, ...occupied].some(o => hit(o, t)) && n2++ < 8) { const o = [...placed, ...occupied].find(o2 => hit(o2, t))!; y = o.y + o.h + 3; t = { x: X - w / 2, y, w, h }; }
+        rc = t;
+      }
+      placed.push(rc);
+      if (!hit(rc, screen)) continue;
+      const col = p.human ? "#f5b301" : p.model ? MODEL_COLOR[p.model] : "#9aa1ad", al = p.vacancy ? 0.7 : 0.85;
+      c.save();
+      c.fillStyle = dark ? `rgba(22,28,54,${al})` : `rgba(255,255,255,${al})`; c.shadowColor = "rgba(0,0,0,.2)"; c.shadowBlur = 6; roundR(c, rc.x, rc.y, rc.w, rc.h, 8 * P); c.fill(); c.shadowBlur = 0;
+      c.fillStyle = col; roundR(c, rc.x, rc.y, 4 * P, rc.h, 3 * P); c.fill();
+      const tx = rc.x + 11 * P; c.textAlign = "left"; c.textBaseline = "alphabetic";
+      const txt = dark ? "#e9ecf8" : "#2b2a33";
+      c.fillStyle = txt; c.font = `700 ${fs + 1}px ${SANS}`; c.fillText(lines[0], tx, rc.y + (rows === 1 ? 15 : 15) * P);
+      if (rows >= 2) { c.font = `500 ${fs - 1}px ${SANS}`; c.globalAlpha = 0.75; c.fillText(lines[1], tx, rc.y + 29 * P); c.globalAlpha = 1; }
+      if (rows === 3) { c.fillStyle = col; c.beginPath(); c.arc(tx + 3.5 * P, rc.y + 41 * P, 3.2 * P, 0, 7); c.fill(); c.fillStyle = txt; c.font = `600 ${fs - 1}px ${SANS}`; c.fillText(lines[2], tx + 11 * P, rc.y + 44.5 * P); }
+      c.restore();
+    }
+  }
+  // пузыри над головой
+  const bf = Math.max(10, 11 * S);
+  for (const p of f.persons) {
+    if (p.bubble === undefined) continue;
+    const [X, Y] = toScreen(cam, sx(L, p.gx, p.gy), sy(L, p.gx, p.gy)), top = Y - figureTop(p.sit) * L.zu * z;
+    if (X < -50 || X > view.w + 50 || top < -40 || top > view.h + 40) continue;
+    bubble(c, X, top - 6 * S, p.bubble, "#fff", "#25324d", bf);
+  }
+  for (const t of f.tokens) if (t.text) {
+    const [X, Y] = toScreen(cam, sx(L, t.gx, t.gy), sy(L, t.gx, t.gy, t.z + 0.9));
+    bubble(c, X, Y, t.text, "#3a2a00", "#ffd666", bf);
+  }
+  // подписи комнат — поверх всего
+  c.font = `700 ${lf}px ${SANS}`; c.textAlign = "center"; c.textBaseline = "middle";
+  for (const { r, rc } of labels) {
+    c.save(); c.shadowColor = "rgba(0,0,0,.2)"; c.shadowBlur = 6; c.fillStyle = dark ? "rgba(22,28,54,.96)" : "rgba(255,255,255,.97)"; roundR(c, rc.x, rc.y, rc.w, rc.h, rc.h / 2); c.fill(); c.restore();
+    c.fillStyle = r.color; c.beginPath(); c.arc(rc.x + 9, rc.y + rc.h / 2, 3.2, 0, 7); c.fill();
+    c.fillStyle = dark ? "#e9ecf8" : "#2b2a33"; c.fillText(r.name, rc.x + rc.w / 2 + 3, rc.y + rc.h / 2 + 0.5);
+  }
+}
+
+export function drawFrame(ctx: Ctx, L: Layout, cam: Cam, view: View, stat: Stat, dark: boolean, f: Frame) {
+  const d = view.dpr;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  const bg = ctx.createLinearGradient(0, 0, 0, view.h); bg.addColorStop(0, dark ? "#0f1328" : "#f4efe8"); bg.addColorStop(1, dark ? "#1a1f3a" : "#e6dccf"); ctx.fillStyle = bg; ctx.fillRect(0, 0, view.w, view.h);
+  ctx.setTransform(d * cam.z, 0, 0, d * cam.z, d * cam.x, d * cam.y);
+  ctx.drawImage(stat.cv, 0, 0, L.W, L.H);
   f.activeRooms.forEach((kind, id) => {
     if (kind === "wait" && !f.blink) return;
-    outline(ctx, L, ROOM_BY_ID[id], kind === "wait" ? "#f5b301" : "#4aa3ff", Math.max(2, L.hw * 0.18));
+    outline(ctx, L, ROOM_BY_ID[id], kind === "wait" ? "#f5b301" : "#4aa3ff", Math.max(2, L.hw * 0.16));
   });
   if (f.selectedRoom) outline(ctx, L, ROOM_BY_ID[f.selectedRoom], dark ? "#fff" : "#111", 2);
   drawBoards(ctx, L, f, dark);
-  // персонажи и «передние» предметы по глубине
   type D = { depth: number; fn: () => void };
   const list: D[] = [];
-  for (const p of f.persons) list.push({ depth: p.gx + p.gy + 0.6, fn: () => drawPerson(ctx, L, p, dark) });
+  for (const p of f.persons) list.push({ depth: p.gx + p.gy + 0.6, fn: () => {
+    if (p.stale) ctx.globalAlpha = 0.5; else if (p.vacancy) ctx.globalAlpha = dark ? 0.35 : 0.45;
+    softShadow(ctx, L, p.gx, p.gy, 0.52, 0.42, p.vacancy ? 0.15 : dark ? 0.45 : 0.32, dark);
+    drawFigure(ctx, L, { ...p, clock: f.clock }, dark);
+    ctx.globalAlpha = 1;
+    if (p.hilite) { const X = sx(L, p.gx, p.gy), Y = sy(L, p.gx, p.gy); ctx.strokeStyle = "#f5b301"; ctx.lineWidth = 2; ctx.strokeRect(X - 0.6 * L.hw, Y - figureTop(p.sit) * L.zu - 4, 1.2 * L.hw, figureTop(p.sit) * L.zu + 10); }
+  } });
   for (const it of ITEMS) if (it.front) list.push({ depth: it.x + it.y + it.w + it.h - 0.9 + (it.kind === "sofa" ? 0.4 : 0), fn: () => drawItem(ctx, L, it, dark) });
   list.sort((a, b) => a.depth - b.depth);
-  list.forEach(d => d.fn());
-  // фишки
-  const tf = Math.max(7, L.hw * 0.62);
-  for (const t of f.tokens) {
-    const gx = t.gx - 0.2, gy = t.gy - 0.2;
-    if (t.selected) { ctx.strokeStyle = dark ? "#fff" : "#111"; ctx.lineWidth = 2; ctx.strokeRect(sx(L, gx + 0.2, gy + 0.2) - L.hw * 0.5, sy(L, gx + 0.2, gy + 0.2, t.z + 0.4) - L.hw * 0.5, L.hw, L.hw); }
-    box(ctx, L, gx, gy, 0.4, 0.4, t.z, t.z + 0.4, t.waiting ? "#ffd166" : "#f5b301");
-    ctx.save(); ctx.font = `700 ${tf}px ui-monospace,Menlo,Consolas,monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#3a2a00";
-    ctx.fillText(t.label, sx(L, gx + 0.2, gy + 0.2), sy(L, gx + 0.2, gy + 0.2, t.z + 0.4)); ctx.restore();
-    if (t.text) bubble(ctx, sx(L, gx + 0.2, gy + 0.2), sy(L, gx + 0.2, gy + 0.2, t.z + 0.9), t.text, "#3a2a00", "#ffd666", Math.max(8, L.hw * 0.6));
-  }
-  // таблички и пузыри
-  const bf = Math.max(8, L.hw * 0.58), pf = Math.max(8, L.hw * 0.55);
-  for (const p of f.persons) {
-    const X = sx(L, p.gx, p.gy), Y = sy(L, p.gx, p.gy), top = Y - 29 * L.u;
-    if (p.carrying) box(ctx, L, p.gx - 0.2, p.gy - 0.2, 0.4, 0.4, 1.7, 2.1, "#f5b301");
-    if (p.hilite) { ctx.strokeStyle = "#f5b301"; ctx.lineWidth = 2; ctx.strokeRect(X - 7 * L.u, top - 4 * L.u, 14 * L.u, 33 * L.u); }
-    if (p.plate && f.plates && !p.vacancy) plate(ctx, X, Y + 2, p.name, pf, p.working);
-    else if (p.plate && f.plates && p.vacancy) plate(ctx, X, Y + 2, p.name + "?", pf, false);
-    if (p.bubble !== undefined) bubble(ctx, X, top - 4, p.bubble, "#fff", "#25324d", bf);
-  }
-  drawRoomLabels(ctx, L, dark);
+  list.forEach(x => x.fn());
+  for (const t of f.tokens) drawToken(ctx, L, t, dark);
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  drawOverlay(ctx, L, cam, view, f, dark);
 }
 
-// названия комнат над северной стеной — отдельным проходом поверх пузырей, на плашке
-function drawRoomLabels(c: Ctx, L: Layout, dark: boolean) {
-  const fs = Math.max(8, Math.min(13, L.hw * 0.62));
-  c.save(); c.font = `700 ${fs}px ui-sans-serif,system-ui,sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
-  for (const r of ROOMS) {
-    const cx = r.rect.x + r.rect.w / 2, ty = sy(L, cx, r.rect.y, WALL_H) - 3 - fs / 2, lx = sx(L, cx, r.rect.y);
-    const w = Math.ceil(c.measureText(r.name).width) + 8, h = fs + 4;
-    c.fillStyle = dark ? "rgba(16,18,24,.88)" : "rgba(255,255,255,.92)"; c.fillRect(Math.round(lx - w / 2), Math.round(ty - h / 2), w, h);
-    c.fillStyle = dark ? "#e6e8ee" : "#2a2d34"; c.fillText(r.name, Math.round(lx), Math.round(ty + 0.5));
-  }
-  c.restore();
-}
-
-// ---- попадание клика (координаты в CSS-пикселях сцены) ----
+// ---- попадание клика: x, y — координаты мира (экран → мир уже учтён камерой) ----
 export function hitTest(L: Layout, x: number, y: number, f: Frame): SceneHit | null {
   const persons = f.persons.slice().sort((a, b) => (b.gx + b.gy) - (a.gx + a.gy));
   for (const p of persons) {
     const X = sx(L, p.gx, p.gy), Y = sy(L, p.gx, p.gy);
-    if (Math.abs(x - X) <= 7 * L.u + 2 && y <= Y + 4 && y >= Y - 32 * L.u) return { kind: "person", id: p.id };
+    if (Math.abs(x - X) <= 0.75 * L.hw && y <= Y + 4 && y >= Y - figureTop(p.sit) * L.zu - 4) return { kind: "person", id: p.id };
   }
   for (const t of f.tokens) {
     const X = sx(L, t.gx, t.gy), Y = sy(L, t.gx, t.gy, t.z + 0.2);
     if (Math.abs(x - X) <= L.hw * 0.6 && Math.abs(y - Y) <= L.hw * 0.6) return { kind: "token", id: t.id };
   }
-  const px_ = (x - L.ox) / L.hw, py_ = (y - L.oy) / L.hh, gx = Math.floor((px_ + py_) / 2), gy = Math.floor((py_ - px_) / 2);
-  if (inb(gx, gy)) { const r = roomAt[idx(gx, gy)]; if (r) return { kind: "room", id: r }; }
-  // стены рисуются выше пола: пробуем клетку чуть ниже
-  const gy2 = Math.floor((py_ + WALL_H * 2.2 - px_) / 2), gx2 = Math.floor((px_ + py_ + WALL_H * 2.2) / 2);
-  if (inb(gx2, gy2)) { const r = roomAt[idx(gx2, gy2)]; if (r) return { kind: "room", id: r }; }
+  // комната: пол, затем стена (поднимаем точку на половину высоты стены)
+  for (const z of [0, WALL_H * 0.5]) {
+    const px_ = (x - L.ox) / L.hw, py_ = (y + z * L.zu - L.oy) / L.hh, gx = Math.floor((px_ + py_) / 2), gy = Math.floor((py_ - px_) / 2);
+    if (inb(gx, gy)) { const r = roomAt[idx(gx, gy)]; if (r) return { kind: "room", id: r }; }
+  }
   return null;
 }

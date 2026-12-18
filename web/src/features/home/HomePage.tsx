@@ -158,7 +158,7 @@ function HomeFull({ d }: { d: Data }) {
     cash: seeSales && adm ? <Tile i={nx()} warn={t.cash.diff != null && t.cash.diff <= -1000} to={{ tab: "kassa" }} label="кассу" icon={Wallet} tone="brand" glow={t.cash.diff != null && t.cash.diff <= -1000 ? "minus" : t.cash.diff != null && t.cash.diff >= 1000 ? "warn" : null}>
       <TileLabel>{t.cash.fact ? "Наличные в кассе" : "Должно быть на руках"}</TileLabel>
       <TileBody><TileValue count={t.cash.value} compact />
-        <TileSub>{t.cash.fact ? <Chip tone={t.cash.ok ? "plus" : t.cash.diff! < 0 ? "minus" : "warn"}>{t.cash.diffLabel}</Chip> : <span>касса не пересчитана</span>}</TileSub></TileBody>
+        <TileSub>{t.cash.fact ? <><Chip tone={t.cash.ok ? "plus" : t.cash.diff! < 0 ? "minus" : "warn"}>{t.cash.diffLabel}</Chip>{!t.cash.ok && <span className="ml-1.5 text-[12.5px] font-semibold text-primary">Разобраться →</span>}</> : <span>касса не пересчитана</span>}</TileSub></TileBody>
     </Tile> : null,
     month: seeSales ? <Tile i={nx()}>
       <TileTop><TileLabel className="pr-11">Выручка за месяц</TileLabel>{t.plan.pct != null && <span className="absolute top-3.5 right-4 @min-[640px]/main:top-[18px] @min-[640px]/main:right-5 [&>svg]:size-11"><MiniRing p={t.plan.pct} color={planCol} /></span>}</TileTop>

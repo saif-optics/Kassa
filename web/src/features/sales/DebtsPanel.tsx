@@ -4,11 +4,15 @@ import { Fold } from "@/components/Fold";
 import { Chip } from "@/components/Tile";
 import { Row, RowCell, RowName, Rows } from "@/components/Rows";
 import { RowCards, type RowColumn } from "@/components/RowCards";
+import { Download } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { useIsPhone } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
 import { dShort, fmt, type Filter, type SaleX } from "./logic";
 import { debtsOf, type DebtsInfo } from "./debts";
 import { Note } from "./parts";
+import { downloadXlsx } from "./files";
 
 const Dash = () => <span className="text-muted-foreground">—</span>;
 
@@ -58,11 +62,19 @@ export function DebtsTable({ r }: { r: DebtsInfo }) {
     { key: "status", title: "Статус", align: "right", cell: (d) => (d.orphan ? <span className="text-[12px] font-normal text-muted-foreground">погашение без продажи</span>
       : d.closedAt ? <span className="font-semibold whitespace-nowrap text-plus">закрыт {dShort(d.closedAt)}</span> : <span className="font-semibold whitespace-nowrap text-minus">остаток {fmt(d.rest || 0)}</span>) },
   ];
+  const xlsx = async () => {
+    try {
+      await downloadXlsx([{ name: "Долги", title: "Долги", subtitle: `Открыто ${r.openCount} на сумму ${fmt(r.openSum)}`, head: ["Дата продажи", "Точка", "Товар", "Чек", "Оплачено при продаже", "Долг", "Погашено", "Дата погашения", "Статус"],
+        rows: rows.map((d) => [d.date, d.point, d.product, d.full ?? "", d.paid ?? "", d.debt ?? "", d.repaid || "", d.repayDates, d.orphan ? "погашение без продажи" : d.closedAt ? "закрыт " + d.closedAt : "остаток " + (d.rest || 0)]) }], "dolgi.xlsx");
+      toast.success("Файл сохранён: dolgi.xlsx");
+    } catch { toast.error("Не удалось выгрузить файл."); }
+  };
   return (
     <div className="grid gap-2.5">
       <Note>Долги из пометок «долг … не записан» и их погашения. «Старый» — продажа раньше выбранного периода.</Note>
       <p className="text-[13px] text-muted-foreground">{empty ? "Долгов нет" : <>Открыто: <b className="num text-foreground">{r.openCount}</b> на сумму <b className="num text-foreground">{fmt(r.openSum)}</b> · Закрыто за период: <b className="num text-foreground">{r.closedCount}</b></>}</p>
-      {!empty && <Fold id="sales.debts" rows={rows}>{(shown) => <RowCards rows={shown} rowKey={(d) => d.key} columns={cols} />}</Fold>}
+      {!empty && <><Button type="button" variant="secondary" size="sm" className="w-fit rounded-full" onClick={xlsx}><Download />Excel</Button>
+        <Fold id="sales.debts" rows={rows}>{(shown) => <RowCards rows={shown} rowKey={(d) => d.key} columns={cols} cardsBelow="xl" />}</Fold></>}
     </div>
   );
 }

@@ -29,11 +29,11 @@ export function LogoMark({ className, rings }: { className?: string; rings?: boo
 
 export function Brand({ compact, sub = true, className }: { compact?: boolean; sub?: boolean; className?: string }) {
   return (
-    <span className={cn("flex items-center gap-2.5", compact && "w-full justify-center", className)}>
+    <span className={cn("flex min-w-0 items-center gap-2.5", compact && "w-full justify-center", className)}>
       <LogoMark rings={compact} className={cn("shrink-0", compact ? "logo-glow h-[19px] w-10 overflow-visible" : "h-7 w-[77px]")} />
       {!compact && (
-        <span className="flex flex-col leading-tight whitespace-nowrap">
-          <b className="text-[13.5px] font-bold tracking-[.04em]">SAIF-OPTICS</b>
+        <span className="flex min-w-0 flex-col leading-tight whitespace-nowrap">
+          <b className="truncate text-[13.5px] font-bold tracking-[.04em]">SAIF-OPTICS</b>
           {sub && <small className="text-[10px] tracking-[.08em] text-muted-foreground">КАССА ОПТИКИ</small>}
         </span>
       )}

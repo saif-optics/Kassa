@@ -1,7 +1,6 @@
 // «Офис» (#office, только владелец): сцена-офис, чат с Fable и панели Диспетчер / Писарь / Лента / Легенда.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { Segments } from "@/components/Segments";
+import { BookOpen, ChevronLeft, ChevronRight, KeyRound, ListChecks, LocateFixed, MessageCircle, MessageSquare, Newspaper, Users, X, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/Card";
 import { useReducedMotion } from "@/lib/motion";
 import { useIsPhone, useMedia } from "@/lib/useMedia";
@@ -16,7 +15,7 @@ import { useOffice } from "./useOffice";
 import { dur, hm, roomName, stageRoom, whoIs } from "./view";
 
 const LIVE: Record<string, string> = { realtime: "база: живые данные", poll: "база: опрос раз в 20 с", demo: "база: демо", connecting: "база: подключение…" };
-const TABS_ALL = [{ key: "chat", label: "Чат" }, { key: "disp", label: "Диспетчер" }, { key: "scribe", label: "Писарь" }, { key: "feed", label: "Лента" }, { key: "who", label: "Кто где" }, { key: "legend", label: "Ключ" }];
+const TABS_ALL: { key: string; label: string; icon: LucideIcon }[] = [{ key: "chat", label: "Чат", icon: MessageCircle }, { key: "disp", label: "Очередь", icon: ListChecks }, { key: "scribe", label: "Писарь", icon: BookOpen }, { key: "feed", label: "Лента", icon: Newspaper }, { key: "who", label: "Люди", icon: Users }, { key: "legend", label: "Ключ", icon: KeyRound }];
 
 
 function useDark() {
@@ -29,9 +28,28 @@ function useDark() {
   return d;
 }
 
+// вкладки панели: сетка 3 × 2 с иконками, ничего не срезается при любом размере текста
+function PanelTabs({ items, value, onChange }: { items: typeof TABS_ALL; value: string; onChange: (k: string) => void }) {
+  return (
+    <div role="tablist" aria-label="Панели" className="grid grid-cols-3 gap-1 rounded-2xl border border-border bg-muted/60 p-1">
+      {items.map((t) => {
+        const on = t.key === value, I = t.icon;
+        return (
+          <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => onChange(t.key)}
+            className={cn("inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1.5 text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/40 max-sm:h-12 max-sm:flex-col max-sm:gap-0.5 max-sm:text-[12px]",
+              on ? "bg-popover text-foreground shadow-sm ring-1 ring-border dark:bg-white/12 dark:ring-primary/30" : "text-muted-foreground hover:text-foreground")}>
+            <I className="size-4 shrink-0" /><span className="truncate">{t.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function OfficePage() {
   const o = useOffice(), d = o.data, phone = useIsPhone(), wide = useMedia("(min-width: 1280px)"), reduced = !!useReducedMotion(), dark = useDark();
   const [now, setNow] = useState(() => Date.now()), [tab, setTab] = useState("chat"), [hit, setHit] = useState<SceneHit | null>(null);
+  const [inject, setInject] = useState<{ text: string; n: number } | null>(null), [chatSeen, setChatSeen] = useState(true), aside = useRef<HTMLElement>(null);
   const TABS = phone ? TABS_ALL.filter((t) => t.key !== "who") : TABS_ALL;
   const [open, setOpen0] = useState<boolean | null>(() => { try { const v = localStorage.getItem("kassa-web.office.panel"); return v === "open" ? true : v === "min" ? false : null; } catch { return null; } }); // null — по ширине окна
   const setOpen = (v: boolean) => { setOpen0(v); try { localStorage.setItem("kassa-web.office.panel", v ? "open" : "min"); } catch { /* нет хранилища */ } };
@@ -50,6 +68,18 @@ export function OfficePage() {
     return () => { s.destroy(); scene.current = null; };
   }, [noTable]);
   useEffect(() => { scene.current?.update(sst); }, [sst]);
+  // на телефоне: чат вне экрана — плавающая кнопка «К чату»
+  useEffect(() => {
+    const el = aside.current;
+    if (!phone || !el || typeof IntersectionObserver === "undefined") { setChatSeen(true); return; }
+    const io = new IntersectionObserver(([e]) => setChatSeen(!!e?.isIntersecting), { threshold: 0.15 });
+    io.observe(el); return () => io.disconnect();
+  }, [phone, show]);
+  const toChat = (text?: string) => {
+    setTab("chat"); if (!show) setOpen(true);
+    if (text != null) setInject((p) => ({ text, n: (p?.n ?? 0) + 1 }));
+    requestAnimationFrame(() => aside.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }));
+  };
   const mood = fableMood(d, now), who = useMemo(() => whoIs(d, people), [d, people]);
   const empty = !o.loading && !d.runs.length && !d.chat.length && !d.events.length;
   const rep = { copy: o.copyReport, json: o.reportJson };
@@ -73,10 +103,14 @@ export function OfficePage() {
       <div className={cn("min-w-0", phone ? "flex flex-col gap-3" : "relative")}>
         <div className="min-w-0">
           <div className="relative">
-          <div className={cn("glass overflow-hidden rounded-3xl", phone ? "max-h-[55dvh]" : "h-[calc(100dvh-8.5rem)]", o.loading && "animate-pulse")}>
-            <div ref={box} data-scroll-ok {...(phone ? {} : { "data-fit-h": "" })} aria-label="Сцена офиса"
-              className={cn("overflow-x-auto overflow-y-hidden transition-[margin] duration-(--dur-base) ease-(--ease-out)", phone ? "max-h-[55dvh]" : "h-full", !phone && show && "mr-[352px]")}>
+          <div className={cn("glass relative overflow-hidden rounded-3xl", phone ? "h-[min(55dvh,26rem)]" : "h-[calc(100dvh-8.5rem)]", o.loading && "animate-pulse")}>
+            <div ref={box} aria-label="Сцена офиса"
+              className={cn("h-full overflow-hidden transition-[margin] duration-(--dur-base) ease-(--ease-out)", !phone && show && "mr-[352px]")}>
               <canvas ref={cv} role="img" aria-label="Офис: комнаты, помощники и задачи" />
+            </div>
+            <div className={cn("pointer-events-none absolute inset-y-0 left-0 flex flex-col justify-between p-2.5 transition-[right] duration-(--dur-base) ease-(--ease-out)", !phone && show ? "right-[352px]" : "right-0")}>
+              <button type="button" onClick={() => scene.current?.fit()} className="pointer-events-auto inline-flex h-9 w-fit items-center gap-1.5 rounded-full bg-background/80 px-3.5 text-[13px] font-semibold shadow-md backdrop-blur hover:bg-background max-sm:h-10"><LocateFixed className="size-4" />В центр</button>
+              <p className="ml-auto w-fit rounded-full bg-background/70 px-3 py-1 text-[12px] text-muted-foreground backdrop-blur">{phone ? "пальцем — двигать · щипок — масштаб" : "перетащите — двигать · колесо — масштаб"}</p>
             </div>
           </div>
           {empty && <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-sm font-medium text-muted-foreground">Напишите первую задачу</p>}
@@ -89,18 +123,17 @@ export function OfficePage() {
             </div>
           )}
           </div>
-          {phone && <section className="glass mt-3 rounded-3xl p-3"><h2 className="mb-1 text-sm font-bold">Кто где</h2><WhoList rows={who} /></section>}
         </div>
         {!show ? (
           <button type="button" aria-label="Развернуть чат и панели" onClick={() => setOpen(true)} className="glass z-20 flex w-11 shrink-0 flex-col items-center gap-2 rounded-3xl py-3 text-sm font-semibold [writing-mode:vertical-rl] sm:absolute sm:top-2 sm:right-2"><ChevronLeft className="size-4" />Чат и панели</button>
         ) : (
-          <aside className={cn("glass flex min-w-0 shrink-0 flex-col gap-2.5 rounded-3xl p-2", phone ? "w-full" : "absolute top-2 right-2 bottom-2 z-20 w-[340px] bg-background/65 shadow-xl backdrop-blur-xl")} aria-label="Чат и панели">
+          <aside ref={aside} className={cn("glass flex min-w-0 shrink-0 flex-col gap-2.5 rounded-3xl p-2", phone ? "w-full" : "absolute top-2 right-2 bottom-2 z-20 w-[340px] bg-background/65 shadow-xl backdrop-blur-xl")} aria-label="Чат и панели">
             <div className="flex items-center gap-2">
-              <Segments items={TABS} value={tab} onChange={setTab} size="sm" dense aria-label="Панели" className="min-w-0 flex-1" />
+              <div className="min-w-0 flex-1"><PanelTabs items={TABS} value={tab} onChange={setTab} /></div>
             </div>
             <div className={cn("flex min-h-0 flex-1 flex-col", tab !== "chat" && "overflow-y-auto pr-1", phone && tab === "chat" && "h-[28rem]")}>
-              {tab === "chat" && <OfficeChat o={o} />}
-              {tab === "disp" && <Dispatcher d={d} now={now} />}
+              {tab === "chat" && <OfficeChat o={o} inject={inject} onInjected={() => setInject(null)} />}
+              {tab === "disp" && <Dispatcher d={d} now={now} onReply={(t) => toChat(t)} />}
               {tab === "scribe" && <Scribe d={d} />}
               {tab === "feed" && <Feed d={d} rep={rep} />}
               {tab === "who" && <WhoList rows={who} />}
@@ -108,7 +141,9 @@ export function OfficePage() {
             </div>
           </aside>
         )}
+        {phone && <section className="glass rounded-3xl p-3"><h2 className="mb-1 text-sm font-bold">Кто где</h2><WhoList rows={who} /></section>}
       </div>
+      {phone && !chatSeen && show && <button type="button" onClick={() => toChat()} className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 inline-flex h-11 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg"><MessageSquare className="size-4" />К чату</button>}
     </div>
   );
 }

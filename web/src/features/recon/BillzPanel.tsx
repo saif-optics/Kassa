@@ -91,7 +91,7 @@ export function BillzPanel({ d, i = 0 }: { d: Data; i?: number }) {
         {from && <div className="mt-1"><RowCards dense columns={xCols} rows={xd} rowKey={(x) => x.d} /></div>}
         {isAdmin && <details className="mt-2 rounded-2xl border border-input px-3 py-2">
           <summary className="cursor-pointer text-[13.5px] font-semibold">Статьи Billz → категории Кассы</summary>
-          <div className="mt-2 grid gap-2">
+          <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
             {cats.length === 0 && <p className="text-[13px] text-muted-foreground">Статей из Billz пока нет.</p>}
             {cats.map((c) => (
               <div key={c.name} className="flex items-center justify-between gap-3">

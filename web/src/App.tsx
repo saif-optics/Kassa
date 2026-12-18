@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { QueryClient, QueryClientProvider, useIsFetching, useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { ChevronsLeft, ChevronsRight, LogOut, MoreHorizontal, Moon, Sun, type LucideIcon } from "lucide-react";
+import { Check, ChevronsLeft, ChevronsRight, LogOut, MoreHorizontal, Moon, RotateCcw, Sun, type LucideIcon } from "lucide-react";
 import { Toaster } from "sonner";
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -53,7 +53,31 @@ type Size = (typeof SIZES)[number];
 function useSize() {
   const [size, setSize] = useState<Size>(() => { const v = document.documentElement.dataset.size; return v === "s" || v === "l" ? v : "m"; });
   useEffect(() => { document.documentElement.dataset.size = size; window.dispatchEvent(new Event("resize")); }, [size]); // страницы пересчитывают высоты рядов от окна
-  return { size, next: () => setSize((s) => { const n = SIZES[(SIZES.indexOf(s) + 1) % 3]; try { localStorage.setItem("kassa-web.size", n); } catch { /* нет хранилища */ } return n; }) };
+  return { size, set: (n: Size) => { try { localStorage.setItem("kassa-web.size", n); } catch { /* нет хранилища */ } setSize(n); } };
+}
+// кнопка «Аа»: открывает короткий список размеров с отметкой текущего и пунктом «Сбросить» (обычный)
+function SizeMenu({ sz }: { sz: ReturnType<typeof useSize> }) {
+  const [open, setOpen] = useState(false), ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); }, esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", away); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <Button variant="secondary" size="icon-lg" className="glass rounded-full" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} aria-label={"Размер текста: " + SIZE_NAME[sz.size] + ". Нажмите, чтобы выбрать"} title={"Размер текста: " + SIZE_NAME[sz.size]}>
+        <span className="relative font-semibold leading-none tracking-tight">А<span className={cn("align-baseline", sz.size === "s" ? "text-[0.7em]" : sz.size === "l" ? "text-[1.2em]" : "text-[0.85em]")}>а</span>
+          <span aria-hidden className="absolute -bottom-1.5 left-1/2 flex -translate-x-1/2 gap-[3px]">{SIZES.map((k) => <i key={k} className={cn("size-[3px] rounded-full", k === sz.size ? "bg-primary" : "bg-foreground/25")} />)}</span>
+        </span>
+      </Button>
+      {open && <div role="menu" aria-label="Размер текста" className="glass absolute top-full right-0 z-40 mt-2 flex min-w-44 flex-col gap-0.5 rounded-2xl p-1.5 text-[14px]">
+        {SIZES.map((k) => <button key={k} type="button" role="menuitemradio" aria-checked={k === sz.size} onClick={() => { sz.set(k); setOpen(false); }}
+          className={cn("flex h-10 items-center justify-between gap-3 rounded-full px-3 text-left capitalize outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40", k === sz.size && "font-semibold text-primary")}>{SIZE_NAME[k]}{k === sz.size && <Check className="size-4" />}</button>)}
+        <button type="button" role="menuitem" disabled={sz.size === "m"} onClick={() => { sz.set("m"); setOpen(false); }} className="mt-0.5 flex h-10 items-center gap-2 rounded-full border-t border-foreground/8 px-3 text-left text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-40"><RotateCcw className="size-4" />Сбросить</button>
+      </div>}
+    </div>
+  );
 }
 // сайдбар: свёрнут/развёрнут; без выбора пользователя на 640–1279px свёрнут
 function useSidebar(forceMin = false) {
@@ -108,7 +132,27 @@ function SideBtn({ min, label, icon: Icon, on, current, expanded, k, badge = 0, 
   );
 }
 
+// усечённый текст («…») получает подсказку с полным текстом при наведении: один обработчик на весь сайт
+function useAutoTitle() {
+  useEffect(() => {
+    const over = (e: Event) => {
+      let el = e.target as HTMLElement | null;
+      for (let i = 0; el && el !== document.body && i < 5; i++, el = el.parentElement) {
+        // свой title (не наш) — не трогаем; наш (data-auto-title) обновляем, если текст сменился
+        if (el.title && !el.hasAttribute("data-auto-title")) return;
+        const cut = (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) && (() => { const cs = getComputedStyle(el!); return cs.textOverflow === "ellipsis" || (cs.webkitLineClamp !== "none" && cs.webkitLineClamp !== ""); })();
+        if (!cut) continue;
+        const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (t) { if (el.title !== t) { el.title = t; el.setAttribute("data-auto-title", "1"); } return; }
+      }
+    };
+    document.addEventListener("pointerover", over, true);
+    return () => document.removeEventListener("pointerover", over, true);
+  }, []);
+}
+
 function Shell({ email }: { email: string }) {
+  useAutoTitle();
   const { dark, toggle } = useTheme();
   const sz = useSize();
   const q = useData();
@@ -178,15 +222,15 @@ function Shell({ email }: { email: string }) {
       <div className={cn("transition-[padding] duration-(--dur-base) ease-(--ease-out)", sb.min ? "sm:pl-16" : "sm:pl-64")}>
       <div data-main="" className="px-4 @container/main pt-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-10 xl:px-8">
         <div className="mb-6 flex min-h-11 items-center gap-2.5">
-          <span className="glass flex items-center rounded-full px-4 py-2 sm:hidden"><Brand sub={false} /></span>
+          <span className="glass flex min-w-0 shrink items-center overflow-hidden rounded-full px-4 py-2 sm:hidden"><Brand sub={false} /></span>
           <span className="glass hidden items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] sm:flex"><b>Saif-Optics</b><span className="text-muted-foreground">›</span><span className="text-muted-foreground">{NAV.find((n) => n.id === tab)?.label}</span></span>
           {role && <span className="glass hidden items-center rounded-full px-3 py-2.5 text-[12.5px] text-muted-foreground md:flex">{role}
             {/* точки просмотра — маленькой подписью, только где хватает места */}
             {access.viewPoints.length > 0 && <span className="ml-1.5 hidden text-[11.5px] lg:inline">+ просмотр: {access.viewPoints.join(", ")}</span>}</span>}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <Bell />
             <Clock />
-            <Button variant="secondary" size="icon-lg" className="glass rounded-full" onClick={sz.next} aria-label={"Размер текста: " + SIZE_NAME[sz.size] + ". Нажмите, чтобы сменить"} title={"Размер текста: " + SIZE_NAME[sz.size]}><span className="font-semibold leading-none tracking-tight">А<span className={cn("align-baseline", sz.size === "s" ? "text-[0.7em]" : sz.size === "l" ? "text-[1.2em]" : "text-[0.85em]")}>а</span></span></Button>
+            <SizeMenu sz={sz} />
             <Button variant="secondary" size="icon-lg" className="glass rounded-full" onClick={toggle} aria-label="Сменить тему">{dark ? <Sun /> : <Moon />}</Button>
             <span className="glass hidden items-center gap-2 rounded-full py-1 pr-1 pl-4 text-[13px] sm:flex"><i className="size-2 rounded-full bg-plus" />{email}
               <Button variant="ghost" size="sm" className="rounded-full" onClick={() => { signOut(); qc.clear(); }}><LogOut />Выйти</Button></span>

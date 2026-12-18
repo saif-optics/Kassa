@@ -94,7 +94,7 @@ function Top({ w, two }: { w: NonNullable<ReturnType<typeof wOf<"top">>>; two?: 
   if (!w.rows.length) return <p className="pz-s">Нет данных за период</p>;
   const byR = w.by === "r", mx = Math.max(1, ...w.rows.map((o) => o[w.by]));
   const row = (o: (typeof w.rows)[number], i: number) => (
-    <div key={o.k} title={`${o.k}${o.cat ? " · " + o.cat : ""}: ${fmt(o.r)} сум, ${fmt(o.u)} шт, ср. цена ${fmt(o.u ? o.r / o.u : 0)}, доля ${pctF(w.tot ? o[w.by] / w.tot : 0)}`}
+    <div key={o.k} data-fit="" title={`${o.k}${o.cat ? " · " + o.cat : ""}: ${fmt(o.r)} сум, ${fmt(o.u)} шт, ср. цена ${fmt(o.u ? o.r / o.u : 0)}, доля ${pctF(w.tot ? o[w.by] / w.tot : 0)}`}
       {...(to ? goProps(to, "продажи за период") : {})}
       className={cn("grid min-h-9 max-h-[52px] flex-1 grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-3 border-t border-border text-[14.5px] first:border-t-0", !two && "min-h-10", to && "max-sm:min-h-11", to && "cursor-pointer outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-primary/40")}>
       <span className="num grid size-[26px] place-items-center rounded-full bg-muted text-[12.5px] font-bold" style={i === 0 && !two ? { background: "var(--chart-4)", color: "#2a2000" } : undefined}>{i + 1}</span>
@@ -102,10 +102,10 @@ function Top({ w, two }: { w: NonNullable<ReturnType<typeof wOf<"top">>>; two?: 
       <b className="num text-[15.5px]">{byR ? mln(o.r) : fmt(o.u)}</b>
     </div>
   );
-  if (!two) return <Scroll><div className="flex min-h-full flex-col">{w.rows.map(row)}</div></Scroll>;
+  if (!two) return <Scroll fit="Топ-10 по выручке"><div className="flex min-h-full flex-col">{w.rows.map(row)}</div></Scroll>;
   const half = Math.ceil(w.rows.length / 2);
   return (
-    <Scroll>
+    <Scroll fit="Топ-10 по количеству">
       <div className="grid min-h-full grid-cols-1 gap-x-[22px] @min-[1500px]/main:grid-cols-2">
         <div className="flex flex-col">{w.rows.slice(0, half).map((o, i) => row(o, i))}</div>
         <div className="flex flex-col">{w.rows.slice(half).map((o, i) => row(o, i + half))}</div>

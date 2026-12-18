@@ -52,13 +52,13 @@ export function Strip({ T }: { T: TabIn }) {
     const ch = /(▲ \d+%|▼ \d+%|≈ 0%)/.exec(c9.d)?.[1];
     tiles.push({ key: "avg", def: 2, icon: Calculator, accent: "brand", hint: H(c9.label), to: { tab: "analytics", params: { tab: "chk" } }, label: "чеки", node: () => (
       <><span className="pz-lbl">Средний чек</span>
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><span className="pz-v" title={c9.v}>{c9.v.replace(/ сум$/, "")}</span>{ch && <Chip tone={growthTone(ch)} title={c9.d}>{ch.replace(" ", "")}</Chip>}</div></>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5"><span className="pz-v" title={c9.v}>{c9.v.replace(/ сум$/, "")}</span>{ch && <Chip tone={growthTone(ch)} title={c9.d}>{ch.replace(" ", "")}</Chip>}</div></>
     ) });
   }
   if (c36) {
     tiles.push({ key: "gp", def: 2, icon: TrendingUp, accent: "plus", hint: H(c36.label), to: { tab: "analytics", params: { tab: "profit" } }, label: "прибыль и скидки", node: () => (
       <><span className="pz-lbl">Валовая прибыль</span>
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><span className="pz-v" title={c36.d}>{digits(c36.v) ? mln(digits(c36.v)) : c36.v}</span>{c37 && c37.v !== "—" && <Chip tone="up" title="Маржа">{c37.v}</Chip>}</div></>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5"><span className="pz-v" title={c36.d}>{digits(c36.v) ? mln(digits(c36.v)) : c36.v}</span>{c37 && c37.v !== "—" && <Chip tone="up" title="Маржа">{c37.v}</Chip>}</div></>
     ) });
   }
   if (c5) {

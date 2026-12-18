@@ -29,7 +29,7 @@ export function RowName({ title, sub, dot }: { title: React.ReactNode; sub?: Rea
   return (
     <span className="flex min-w-0 items-center gap-2">
       {dot && <i className="size-[9px] shrink-0 rounded-full" style={{ background: dot }} />}
-      <span className="min-w-0 leading-tight"><span className="block truncate">{title}</span>{sub && <span className="block truncate text-[13px] text-muted-foreground">{sub}</span>}</span>
+      <span className="min-w-0 leading-tight"><span className="block truncate" title={typeof title === "string" ? title : undefined}>{title}</span>{sub && <span className="block truncate text-[13px] text-muted-foreground" title={typeof sub === "string" ? sub : undefined}>{sub}</span>}</span>
     </span>
   );
 }

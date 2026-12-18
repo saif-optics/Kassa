@@ -120,7 +120,7 @@ export function MonthList({ foldKey, d, M, T, rows, open, setOpen, onPlan, onPai
           <CatIcon cat="salary" size="sm" />
           <span className="flex min-w-0 flex-1 flex-col leading-snug"><b className="truncate text-[13.5px] font-semibold">Зарплаты — {group.n} {pl(group.n, "сотрудник", "сотрудника", "сотрудников")}</b>
             <small className="truncate text-xs text-muted-foreground">{group.late ? `просрочено ${group.late} · ` : ""}подробности в блоке «Зарплаты»</small></span>
-          <span className="num shrink-0 text-[13.5px] font-semibold whitespace-nowrap">{group.left ? <>осталось {fmt(group.left)}</> : <span className="text-plus">выплачено</span>}</span>
+          <span className="num shrink-0 text-[13.5px] font-semibold whitespace-nowrap max-sm:max-w-[38%] max-sm:text-right max-sm:leading-tight max-sm:whitespace-normal">{group.left ? <>осталось {fmt(group.left)}</> : <span className="text-plus">выплачено</span>}</span>
           <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         </button>
       )}

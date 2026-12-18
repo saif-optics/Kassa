@@ -20,6 +20,7 @@ export interface ScenePerson {
   council?: boolean;         // советник
   agent?: string;            // имя помощника (kassa-dev…), если не задан personId у helper
   fixed?: boolean;           // не уходит в зону отдыха
+  script?: boolean;          // не модель, а скрипт (Страж): без каски, на табличке «скрипт»
 }
 export interface SceneHelper { id: string; runId: string; personId?: string; agent: string; model: ModelId; status: "work" | "ok" | "fail"; startedAt: number; note?: string; stale?: boolean }
 export interface SceneRun { id: string; title: string; stage: Stage; status: "active" | "waiting_owner" | "done" | "cancelled"; stageAt: number; verdict?: string }
@@ -31,14 +32,24 @@ export interface SceneState {
 }
 export interface SceneHit { kind: "person" | "room" | "token"; id: string }
 
-export const MODEL_COLOR: Record<ModelId, string> = { haiku: "#3fae4a", sonnet: "#3b82f6", opus: "#8b5cf6", fable: "#f5b301" };
+export const MODEL_COLOR: Record<ModelId, string> = { haiku: "#34c176", sonnet: "#3b82f6", opus: "#8b5cf6", fable: "#f5b80f" };
+export const MODEL_LABEL: Record<ModelId, string> = { haiku: "Haiku 5.5", sonnet: "Sonnet 5.5", opus: "Opus 5.5", fable: "Fable 5.1" };
+
+/** три строки таблички: имя / должность / модель (у вакансий «вакансия» и «—», у Стража «скрипт», у владельца «человек») */
+export function plateLines(p: Pick<ScenePerson, "name" | "role" | "vacancy" | "human" | "script" | "council">, model?: ModelId): [string, string, string] {
+  if (p.vacancy) return [p.name, "вакансия", "—"];
+  const role = (p.council ? p.role.replace(/^совет:/, "советник:") : p.role).replace(/\s*\(вакансия\)/, "").toLowerCase();
+  if (p.human) return [p.name, role, "человек"];
+  if (p.script) return [p.name, role, "скрипт"];
+  return [p.name, role, model ? MODEL_LABEL[model] : "—"];
+}
 export const HELPER_STALE_MS = 2 * 3600_000; // helper в work старше 2 ч — «завис»
 
 const P = (id: string, name: string, role: string, home: string, o: Partial<ScenePerson> = {}): ScenePerson => ({ id, name, role, home, ...o });
 export const DEFAULT_PEOPLE: ScenePerson[] = [
   P("fable", "Фейбл", "управляющая", "fable-desk", { model: "fable", fixed: true }),
-  P("aziz", "Азиз", "Диспетчер", "recept-desk", { fixed: true }),
-  P("malika", "Малика", "Писарь", "scribe-desk", { fixed: true }),
+  P("aziz", "Азиз", "Диспетчер", "recept-desk", { model: "fable", fixed: true }),
+  P("malika", "Малика", "Писарь", "scribe-desk", { model: "fable", fixed: true }),
   P("kira", "Кира", "критик задания", "qc-critic", { model: "sonnet", agent: "kassa-critic" }),
   P("rustam", "Рустам", "ревьюер", "qc-review", { model: "sonnet", agent: "kassa-review" }),
   P("timur", "Тимур", "разведчик кода", "ws-scout", { model: "haiku", agent: "kassa-scout" }),
@@ -47,7 +58,7 @@ export const DEFAULT_PEOPLE: ScenePerson[] = [
   P("kamila", "Камила", "исполнитель", "ws-dev2", { model: "sonnet", agent: "kassa-dev" }),
   P("bobur", "Бобур", "аналитик", "ws-analyst", { model: "sonnet", agent: "kassa-analyst" }),
   P("sardor", "Сардор", "сборщик", "lab-build", { model: "haiku", agent: "kassa-build" }),
-  P("guard", "Страж", "проверка перед выкладкой", "guard-post", { fixed: true }),
+  P("guard", "Страж", "проверка перед выкладкой", "guard-post", { fixed: true, script: true }),
   P("c-dilshod", "Дилшод", "совет: деньги", "council-1", { model: "sonnet", council: true, fixed: true }),
   P("c-lola", "Лола", "совет: доступ", "council-2", { model: "sonnet", council: true, fixed: true }),
   P("c-umid", "Умид", "совет: кассир точки", "council-3", { model: "sonnet", council: true, fixed: true }),

@@ -21,7 +21,8 @@ export function FlowPill({ containerRef, activeKey, axis, className }: { contain
     if (axis === "y") return { a: (r.top - cr.top) / z, b: (cr.bottom - r.bottom) / z };
     // ось x: если кнопки перенеслись на несколько рядов, пилюля занимает ряд своей кнопки
     const wrapped = c.clientHeight - el.offsetHeight > 14;
-    return { a: (r.left - cr.left) / z, b: (cr.right - r.right) / z, ...(wrapped ? { t: (r.top - cr.top - c.clientTop) / z, u: (cr.bottom - r.bottom - c.clientTop) / z } : {}) };
+    const sl = c.scrollLeft; // контейнер может быть прокручен: позиция внутри содержимого
+    return { a: (r.left - cr.left + sl) / z, b: (cr.right - r.right - sl) / z, ...(wrapped ? { t: (r.top - cr.top - c.clientTop) / z, u: (cr.bottom - r.bottom - c.clientTop) / z } : {}) };
   };
   useLayoutEffect(() => {
     const p = measure();
@@ -38,12 +39,13 @@ export function FlowPill({ containerRef, activeKey, axis, className }: { contain
     if (!c) return;
     const ro = new ResizeObserver(() => { const p = measure(); if (p) { setAnim(false); prev.current = p.a; setPos(p); } });
     ro.observe(c);
-    const onRes = () => { const p = measure(); if (p) { setAnim(false); prev.current = p.a; setPos(p); } };
+    const onRes = () => { const p = measure(); if (p) { setPos((o) => { if (o && o.a === p.a && o.b === p.b && o.t === p.t && o.u === p.u) return o; setAnim(false); prev.current = p.a; return p; }); } };
+    c.addEventListener("scroll", onRes, { passive: true });
     window.addEventListener("resize", onRes); // смена размера текста шлёт resize
     // число кнопок изменилось — пересчитать положение
     const mo = new MutationObserver(() => { const p = measure(); if (p) { setAnim(false); prev.current = p.a; setPos(p); } });
     mo.observe(c, { childList: true });
-    return () => { ro.disconnect(); mo.disconnect(); window.removeEventListener("resize", onRes); };
+    return () => { ro.disconnect(); mo.disconnect(); window.removeEventListener("resize", onRes); c.removeEventListener("scroll", onRes); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeKey, axis]);
 

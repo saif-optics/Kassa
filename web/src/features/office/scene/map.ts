@@ -31,8 +31,20 @@ export const ROOMS: Room[] = [
 export const ROOM_BY_ID = Object.fromEntries(ROOMS.map(r => [r.id, r])) as Record<RoomId, Room>;
 export const DECOR_DOORS: Cell[] = [{ x: 39, y: 13 }]; // дверь «main» в стене Выхода (наружу не ведёт)
 export const WINDOWS: Cell[] = [{ x: 34, y: 23 }, { x: 36, y: 23 }, { x: 25, y: 23 }];
+// большие окна на дальних (высоких) стенах: свет ложится на пол полосой в глубь комнаты
+export interface BigWindow { room: RoomId; side: "n" | "w"; at: number; len: number }
+export const BIG_WINDOWS: BigWindow[] = [
+  { room: "director", side: "w", at: 2, len: 3 },    // стена x=0, клетки y 2..4
+  { room: "workshop", side: "n", at: 13, len: 3 },   // стена y=10, клетки x 13..15
+  { room: "rest", side: "n", at: 25, len: 4 },       // стена y=19, клетки x 25..28
+];
+// покрытие пола: доски или плитка
+export const FLOOR_KIND: Record<RoomId, "wood" | "tile"> = {
+  director: "wood", fable: "wood", council: "wood", qc: "tile", reception: "wood", workshop: "tile", lab: "tile", polygon: "tile", exit: "tile", archive: "wood", rest: "wood",
+};
 
-const I = (room: RoomId, kind: ItemKind, x: number, y: number, w: number, h: number, z: number, color: string, blocks = true, front = false): Item => ({ room, kind, x, y, w, h, z, color, blocks, front });
+export const ZF = 1.45; // высоты мебели относительно прежней сцены: фигурки стали выше, стол — на уровне пояса
+const I = (room: RoomId, kind: ItemKind, x: number, y: number, w: number, h: number, z: number, color: string, blocks = true, front = false): Item => ({ room, kind, x, y, w, h, z: z * ZF, color, blocks, front });
 const desk = (room: RoomId, x: number, y: number, w = 2, front = false, color = "#a47148") => I(room, "desk", x, y, w, 1, 0.55, color, true, front);
 const chair = (room: RoomId, x: number, y: number, color = "#5a5f6a") => I(room, "chair", x, y, 1, 1, 0.3, color, false);
 
@@ -99,7 +111,7 @@ export const TALK_PAIRS: [Cell, Cell][] = [
 export const TOKEN_CELLS: Record<RoomId, TokenCell[]> = {
   director: [{ x: 4, y: 8 }, { x: 5, y: 8 }, { x: 3, y: 8 }, { x: 6, y: 8 }],
   fable: [{ x: 14, y: 3 }, { x: 15, y: 3 }, { x: 14, y: 5 }, { x: 15, y: 5 }, { x: 12, y: 5 }],
-  council: [{ x: 22, y: 3, z: 0.55 }, { x: 21, y: 3, z: 0.55 }, { x: 23, y: 3, z: 0.55 }, { x: 22, y: 2, z: 0.55 }],
+  council: [{ x: 22, y: 3, z: 0.8 }, { x: 21, y: 3, z: 0.8 }, { x: 23, y: 3, z: 0.8 }, { x: 22, y: 2, z: 0.8 }],
   qc: [{ x: 32, y: 4 }, { x: 36, y: 4 }, { x: 37, y: 5 }, { x: 31, y: 5 }],
   reception: [{ x: 6, y: 13 }, { x: 6, y: 14 }, { x: 4, y: 14 }],
   workshop: [{ x: 15, y: 13 }, { x: 18, y: 13 }, { x: 21, y: 13 }, { x: 21, y: 14 }, { x: 18, y: 14 }],
@@ -188,3 +200,12 @@ export function floorCells(room: RoomId): Cell[] {
   return out;
 }
 export const roomOfCell = (x: number, y: number): RoomId | null => (inb(x, y) ? roomAt[idx(x, y)] : null);
+
+// картины на дальних стенах (side: n — стена вдоль x, w — вдоль y; at — начало, len — ширина в клетках)
+export interface Picture { room: RoomId; side: "n" | "w"; at: number; len: number; art: 0 | 1 | 2 }
+export const PICTURES: Picture[] = [
+  { room: "council", side: "n", at: 24.2, len: 1.6, art: 0 }, { room: "qc", side: "n", at: 31.5, len: 1.6, art: 1 },
+  { room: "archive", side: "w", at: 21, len: 1.6, art: 2 }, { room: "rest", side: "n", at: 16.2, len: 1.6, art: 0 },
+  { room: "reception", side: "w", at: 13.5, len: 1.4, art: 1 }, { room: "lab", side: "n", at: 29, len: 1.6, art: 2 },
+  { room: "fable", side: "w", at: 3.2, len: 1.4, art: 1 },
+];
