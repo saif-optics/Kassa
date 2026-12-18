@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797598456.2289746,
-    "seen": 1797600942.1463318,
-    "ast_hash": "c2422207990ad8fbf55b37efb9e50c20",
+    "mtime": 1797605455.5537558,
+    "seen": 1797605490.3620496,
+    "ast_hash": "5236995100decb21117b6fb91e4738ed",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1746,9 +1746,9 @@
     "semantic_hash": ""
   },
   "web/src/features/office/scene/model.ts": {
-    "mtime": 1797600361.7245023,
-    "seen": 1797600942.1418126,
-    "ast_hash": "4ac2471ea999d3d8d188506770506e5d",
+    "mtime": 1797605455.5525434,
+    "seen": 1797605490.359156,
+    "ast_hash": "20bd561e3f5a5c5c207533e39e21f1d8",
     "semantic_hash": ""
   },
   "web/src/features/office/scene/preview.ts": {

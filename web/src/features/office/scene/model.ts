@@ -64,8 +64,8 @@ export const DEFAULT_PEOPLE: ScenePerson[] = [
   P("c-umid", "Умид", "совет: кассир точки", "council-3", { model: "sonnet", council: true, fixed: true }),
   P("c-zarina", "Зарина", "совет: инженер", "council-4", { model: "sonnet", council: true, fixed: true }),
   P("c-otabek", "Отабек", "совет: выгода", "council-5", { model: "sonnet", council: true, fixed: true }),
-  P("v-nilufar", "Нилуфар", "дизайнер (вакансия)", "ws-vac", { vacancy: true, fixed: true }),
-  P("v-sherzod", "Шерзод", "тестировщик (вакансия)", "poly-vac", { vacancy: true, fixed: true }),
-  P("v-gulnora", "Гульнора", "бухгалтер (вакансия)", "arch-vac", { vacancy: true, fixed: true }),
+  P("nilufar", "Нилуфар", "дизайнер снимков", "ws-vac", { model: "sonnet", agent: "kassa-design" }),
+  P("sherzod", "Шерзод", "тестировщик", "poly-vac", { model: "sonnet", agent: "kassa-test" }),
+  P("gulnora", "Гульнора", "бухгалтер листов", "arch-vac", { model: "sonnet", agent: "kassa-acct" }),
   P("owner", "Владелец", "хозяин сети", "dir-chair", { human: true, fixed: true }),
 ];
