@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Офис — превью сцены</title>
+<style>
+  html,body{margin:0;height:100%}
+  body{background:#f4f1ea;color:#222;font:13px system-ui,sans-serif}
+  html.dark body{background:#14161b;color:#e6e8ee}
+  #bar{display:flex;gap:8px;align-items:center;padding:6px 10px}
+  #wrap{width:100%}
+  button{font:inherit;padding:3px 10px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="bar"><b>Офис Кассы · превью сцены</b><button id="th">Тема</button><button id="rm">Без движения</button><span id="info"></span></div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<script type="module">
+  import { createScene, demoSceneState } from "/src/features/office/scene/index.ts";
+  const q = new URLSearchParams(location.search);
+  if (q.has("dark")) document.documentElement.classList.add("dark");
+  let reduced = q.has("reduced");
+  const scene = createScene(document.getElementById("cv"), document.getElementById("wrap"));
+  const push = () => scene.update(demoSceneState(Date.now(), document.documentElement.classList.contains("dark") ? "dark" : "light", reduced));
+  scene.onClick(h => { document.getElementById("info").textContent = h.kind + ": " + h.id; });
+  document.getElementById("th").onclick = () => { document.documentElement.classList.toggle("dark"); push(); };
+  document.getElementById("rm").onclick = () => { reduced = !reduced; push(); };
+  push();
+  window.__scene = scene;
+</script>
+</body>
+</html>

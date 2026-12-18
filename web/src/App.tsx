@@ -56,12 +56,16 @@ function useSize() {
   return { size, next: () => setSize((s) => { const n = SIZES[(SIZES.indexOf(s) + 1) % 3]; try { localStorage.setItem("kassa-web.size", n); } catch { /* нет хранилища */ } return n; }) };
 }
 // сайдбар: свёрнут/развёрнут; без выбора пользователя на 640–1279px свёрнут
-function useSidebar() {
+function useSidebar(forceMin = false) {
   const narrow = () => matchMedia("(max-width: 1279px)").matches;
   const [pref, setPref] = useState<string | null>(() => { try { return localStorage.getItem("kassa-web.sidebar"); } catch { return null; } });
   const [nar, setNar] = useState(narrow);
   useEffect(() => { const m = matchMedia("(max-width: 1279px)"), f = () => setNar(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
-  const min = pref ? pref === "min" : nar;
+  // раздел «Офис» держит меню свёрнутым (сцене нужна ширина); выбор пользователя в localStorage не трогаем и вернётся при уходе
+  const [peek, setPeek] = useState(false);
+  useEffect(() => { if (!forceMin) setPeek(false); }, [forceMin]);
+  const min = forceMin ? !peek : pref ? pref === "min" : nar;
+  if (forceMin) return { min, toggle: () => setPeek((v) => !v) };
   return { min, toggle: () => { const v = min ? "max" : "min"; setPref(v); try { localStorage.setItem("kassa-web.sidebar", v); } catch { /* нет хранилища */ } } };
 }
 function Clock() {
@@ -113,7 +117,7 @@ function Shell({ email }: { email: string }) {
   const [tab, go] = useTab(nav.map((n) => n.id));
   const chatN = useChatBadge(access, canTab(access, "chat"), tab === "chat"), badgeOf = (id: string) => (id === "chat" ? chatN : 0);
   const chatAt = useChatMentions(canTab(access, "chat")), atOf = (id: string) => (id === "chat" ? chatAt : 0);
-  const sb = useSidebar(), phone = useIsPhone(), reduceMotion = useReducedMotion();
+  const sb = useSidebar(tab === "office"), phone = useIsPhone(), reduceMotion = useReducedMotion();
   const [more, setMore] = useState(false);
   const sideRef = useRef<HTMLElement>(null), botRef = useRef<HTMLElement>(null);
   // части остальных разделов — по очереди в простое, когда данные уже показаны; наведение на пункт меню — сразу

@@ -9,7 +9,7 @@ ap = argparse.ArgumentParser(); ap.add_argument("base"); ap.add_argument("--widt
 args = ap.parse_args(); BASE = args.base
 try: WS = [(int(x), "light" if int(x) < 600 else "dark") for x in args.widths.split(",") if x.strip()]
 except ValueError: ap.error("--widths: нужны числа через запятую, например 1280,1920,390")
-tabs = ["home","kassa","report","pay","sales","recon","analytics","plan","lens","batch"]
+tabs = ["home","kassa","report","pay","sales","recon","analytics","plan","lens","batch","office"]
 res = {}
 with sync_playwright() as pw:
     b = pw.chromium.launch()

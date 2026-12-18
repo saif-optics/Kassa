@@ -20,6 +20,7 @@ const L: Record<string, () => Promise<Mod>> = {
   tasks: () => import("@/features/tasks/TasksPage").then((m) => ({ default: m.TasksPage as Page })),
   chat: () => import("@/features/chat/ChatPage").then((m) => ({ default: m.ChatPage as Page })),
   users: () => import("@/features/users/UsersPage").then((m) => ({ default: m.UsersPage as unknown as Page })),
+  office: () => import("@/features/office/OfficePage").then((m) => ({ default: m.OfficePage as unknown as Page })),
   kit: () => import("@/features/home/KitDemo").then((m) => ({ default: m.KitDemo as unknown as Page })),
 };
 const lazies: Record<string, Page> = {}, done: Record<string, Page> = {}, wait: Record<string, Promise<Mod>> = {};

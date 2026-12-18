@@ -20,8 +20,8 @@ ap.add_argument("--preview", default="", help="адрес vite preview (сбор
 args = ap.parse_args()
 BASE = args.base.rstrip("/")
 OUT = args.out
-SECTIONS = ["home", "kassa", "sales", "report", "pay", "tasks", "chat", "analytics", "plan", "lens", "recon", "batch", "users"]
-LABEL = {"home": "Главная", "kassa": "Касса", "sales": "Продажи", "report": "Отчёт р/с", "pay": "Платежи", "tasks": "Задания", "chat": "Чат", "analytics": "Аналитика", "plan": "План", "lens": "Линзы", "recon": "Сверка", "batch": "Склад", "users": "Пользователи"}
+SECTIONS = ["home", "kassa", "sales", "report", "pay", "tasks", "chat", "analytics", "plan", "lens", "recon", "batch", "users", "office"]
+LABEL = {"home": "Главная", "kassa": "Касса", "sales": "Продажи", "report": "Отчёт р/с", "pay": "Платежи", "tasks": "Задания", "chat": "Чат", "analytics": "Аналитика", "plan": "План", "lens": "Линзы", "recon": "Сверка", "batch": "Склад", "users": "Пользователи", "office": "Офис"}
 SIZES = [(2000, 1048), (1440, 900), (1024, 768), (768, 1024), (390, 844)]
 if args.mid: SIZES = [(1310, 818), (930, 700), (698, 931), (354, 767)]
 

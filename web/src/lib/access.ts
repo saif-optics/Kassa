@@ -74,8 +74,10 @@ const demoNoFin = isDemo && typeof location !== "undefined" && (new URLSearchPar
 /** «Финансы» (группа показателей 60–68 в «Аналитике»): владелец — всегда; админ — только с perms.fin === true; остальные роли — никогда,
  *  даже если в perms стоит fin. canPerm для этого не годится: у любого админа он возвращает true. */
 export const canFin = (a: Pick<Access, "role" | "perms">, noFin = demoNoFin) => (a.role === "owner" ? !noFin : a.role === "admin" && a.perms.fin === true);
-/** можно ли открыть раздел: «Главная» — всем, «Пользователи» — owner/admin, остальные по правам */
+/** можно ли открыть раздел: «Главная» — всем, «Офис» — только владельцу (не по правам, админу — нет),
+ *  «Пользователи» и прочие — owner/admin, остальные по правам */
 export function canTab(a: Access, id: string) {
+  if (id === "office") return a.role === "owner";
   if (a.isAdmin || id === "home") return true;
   return !!TABP[id] && !!a.perms[TABP[id]];
 }

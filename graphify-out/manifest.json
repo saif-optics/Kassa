@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "web/package.json": {
-    "mtime": 1797540543.851903,
-    "seen": 1797542645.8426757,
-    "ast_hash": "7659b4f946e9eac5330eb2b0cd6f7781",
+    "mtime": 1797598071.1358607,
+    "seen": 1797598218.4249918,
+    "ast_hash": "dc104f4d173d5224f4ae1c26e00dbb6b",
     "semantic_hash": ""
   },
   "web/scripts/analytics-harness/demoAll.ts": {
@@ -138,15 +138,15 @@
     "semantic_hash": ""
   },
   "web/scripts/shots.py": {
-    "mtime": 1796988624.8250887,
-    "seen": 1797001179.1458263,
-    "ast_hash": "050b89b0172b83f03129e2edf13cfa5e",
+    "mtime": 1797598071.136563,
+    "seen": 1797598218.4258575,
+    "ast_hash": "bbf981cc6a724fb68cf3bbe964205be4",
     "semantic_hash": ""
   },
   "web/src/App.tsx": {
-    "mtime": 1797408671.5023289,
-    "seen": 1797410876.0926533,
-    "ast_hash": "c27f5a3b3b640f85df46f848cfa990db",
+    "mtime": 1797597848.2977626,
+    "seen": 1797598218.425893,
+    "ast_hash": "5819da1ba06d9bc560cc512221cb2ca6",
     "semantic_hash": ""
   },
   "web/src/components/Card.tsx": {
@@ -834,9 +834,9 @@
     "semantic_hash": ""
   },
   "web/src/lib/access.ts": {
-    "mtime": 1797542473.5928125,
-    "seen": 1797542645.847564,
-    "ast_hash": "73c2ae30fbca42c02870023a7ca0292c",
+    "mtime": 1797596525.3171375,
+    "seen": 1797598218.4338992,
+    "ast_hash": "056ff3ad31c6c39d91b39bc0fd7a668f",
     "semantic_hash": ""
   },
   "web/src/lib/demo.ts": {
@@ -858,15 +858,15 @@
     "semantic_hash": ""
   },
   "web/src/lib/nav.ts": {
-    "mtime": 1797358239.3533573,
-    "seen": 1797375006.9513664,
-    "ast_hash": "ead42e192bb3d236aee47812fd77e7fd",
+    "mtime": 1797596525.3175669,
+    "seen": 1797598218.434133,
+    "ast_hash": "a7fca8fe4a308ee4e8dcc4b388462653",
     "semantic_hash": ""
   },
   "web/src/lib/source.ts": {
-    "mtime": 1797536540.108152,
-    "seen": 1797538052.3644774,
-    "ast_hash": "2e53577b4c3d9eef6054754e26893fef",
+    "mtime": 1797598053.2643764,
+    "seen": 1797598218.4342012,
+    "ast_hash": "02dcc0c11e5243553c466ff90ed610c9",
     "semantic_hash": ""
   },
   "web/src/lib/types.ts": {
@@ -1302,15 +1302,15 @@
     "semantic_hash": ""
   },
   "web/scripts/stress.py": {
-    "mtime": 1797452413.8817756,
-    "seen": 1797452459.882025,
-    "ast_hash": "20b73e265fffdc2fc3e8b855e862a19c",
+    "mtime": 1797596525.3181767,
+    "seen": 1797598218.42589,
+    "ast_hash": "41f1289e127110b3e1d3c15a46669597",
     "semantic_hash": ""
   },
   ".github/workflows/deploy.yml": {
-    "mtime": 1797540543.8523576,
-    "seen": 1797542645.8424385,
-    "ast_hash": "a1cfe34c20b70b44d3a70eb5842da103",
+    "mtime": 1797598071.136877,
+    "seen": 1797598218.424559,
+    "ast_hash": "a4cec20cc6b7913b2e2630338e0e7c82",
     "semantic_hash": ""
   },
   "web/scripts/freeze.ts": {
@@ -1350,9 +1350,9 @@
     "semantic_hash": ""
   },
   "web/src/lib/sections.tsx": {
-    "mtime": 1797358239.3536272,
-    "seen": 1797375006.9513974,
-    "ast_hash": "5988654b3b36bc954bbed76aa6547a33",
+    "mtime": 1797596525.3177552,
+    "seen": 1797598218.434199,
+    "ast_hash": "ab0a98fd55c47aca31b6a18ae818a77f",
     "semantic_hash": ""
   },
   "web/src/features/pay/PayCalendar.tsx": {
@@ -1695,6 +1695,108 @@
     "mtime": 1797542473.5925252,
     "seen": 1797542645.844263,
     "ast_hash": "ae61765ffa113b659411066fb796db20",
+    "semantic_hash": ""
+  },
+  "web/scripts/office-scene-check.ts": {
+    "mtime": 1797596603.767681,
+    "seen": 1797598218.4255025,
+    "ast_hash": "ed684ca1a7412f1ce8ee3dc27692eb32",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/OfficeChat.tsx": {
+    "mtime": 1797596860.8776042,
+    "seen": 1797598218.430161,
+    "ast_hash": "85aa4b307413fd341d724de0be4bd340",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/OfficePage.tsx": {
+    "mtime": 1797597925.2177918,
+    "seen": 1797598218.4301648,
+    "ast_hash": "2d24a47947fc68a193f03f45b6c9b624",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/OfficePanels.tsx": {
+    "mtime": 1797596995.9338307,
+    "seen": 1797598218.4301672,
+    "ast_hash": "75f157070b4bcc3b656997f21ee8f4d0",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/demo.ts": {
+    "mtime": 1797596441.6103609,
+    "seen": 1797598218.4301693,
+    "ast_hash": "cba1012cdf15b0e0cf70e3220df555ef",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/logic.ts": {
+    "mtime": 1797596517.329713,
+    "seen": 1797598218.4301717,
+    "ast_hash": "3d8dd38a7eef8985e1d75a49d903aecb",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/scene/index.ts": {
+    "mtime": 1797596562.5806484,
+    "seen": 1797598218.4301744,
+    "ast_hash": "dc1d77e28e4333687ebe8728e6d2420d",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/scene/map.ts": {
+    "mtime": 1797596433.169969,
+    "seen": 1797598218.4301765,
+    "ast_hash": "6752027c9f26d182734e9d1a5b9863e1",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/scene/model.ts": {
+    "mtime": 1797597776.269865,
+    "seen": 1797598218.430179,
+    "ast_hash": "e4514ef18a9fd114f1e3ffd1822e7f4b",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/scene/preview.ts": {
+    "mtime": 1797596562.5823162,
+    "seen": 1797598218.4301813,
+    "ast_hash": "f71e755fbcd54771a8def2639e4e609d",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/scene/render.ts": {
+    "mtime": 1797597776.269391,
+    "seen": 1797598218.4301832,
+    "ast_hash": "03a754937bbe5a69c45e6dfc6885dc0f",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/scene/sim.ts": {
+    "mtime": 1797598053.264771,
+    "seen": 1797598218.4301858,
+    "ast_hash": "f0f8511273a22e4832d774773d1ef1f9",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/sceneAdapter.ts": {
+    "mtime": 1797597786.1109161,
+    "seen": 1797598218.430188,
+    "ast_hash": "eed3af45d043dc3f38f28802f7cc17b8",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/types.ts": {
+    "mtime": 1797596345.6936803,
+    "seen": 1797598218.4301903,
+    "ast_hash": "4d35bb1dc21f4ba79e8e9d7ce1553082",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/useOffice.ts": {
+    "mtime": 1797598071.135425,
+    "seen": 1797598218.4301922,
+    "ast_hash": "4809de44d767508fd38a635abedce0ce",
+    "semantic_hash": ""
+  },
+  "web/src/features/office/view.ts": {
+    "mtime": 1797597786.1112156,
+    "seen": 1797598218.4301941,
+    "ast_hash": "d94e235124b8427083629ee1c76ff83f",
+    "semantic_hash": ""
+  },
+  "web/office-preview.html": {
+    "mtime": 1797596613.4183712,
+    "seen": 1797598218.4348774,
+    "ast_hash": "cce30173f0b1c7c9845d673a88d5ce2c",
     "semantic_hash": ""
   },
   "web/package-lock.json": {

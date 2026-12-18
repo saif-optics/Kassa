@@ -213,9 +213,11 @@ export async function bzSelect<T = Record<string, unknown>>(table: string, build
 // вход
 export async function getSession(): Promise<Session | null> { if (isDemo) return { user: { email: "demo@saif-optics" } } as unknown as Session; return (await client().auth.getSession()).data.session; }
 export async function signIn(email: string, password: string) { const { error } = await client().auth.signInWithPassword({ email, password }); if (error) throw error; }
-export async function signOut() { if (!isDemo) await client().auth.signOut(); }
+/** личное на устройстве: черновик чата «Офиса» не должен пережить выход из аккаунта */
+const wipeLocal = () => { try { localStorage.removeItem("kassa-web.office.draft"); } catch { /* нет хранилища */ } };
+export async function signOut() { wipeLocal(); if (!isDemo) await client().auth.signOut(); }
 /** выйти на всех устройствах, включая это (после — обычный выход на экран входа); в демо ничего не делает */
-export async function signOutEverywhere() { if (isDemo) return; const { error } = await client().auth.signOut({ scope: "global" }); if (error) throw error; }
+export async function signOutEverywhere() { wipeLocal(); if (isDemo) return; const { error } = await client().auth.signOut({ scope: "global" }); if (error) throw error; }
 /** погасить все сеансы чужой учётной записи (RPC admin_kill_sessions, права проверяет сервер); возвращает число сеансов, в демо — 1 */
 export async function killSessions(email: string): Promise<number> {
   if (isDemo) return 1;

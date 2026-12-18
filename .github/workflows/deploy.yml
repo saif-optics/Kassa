@@ -45,6 +45,9 @@ jobs:
       - name: Проверка группы «Финансы» в Аналитике
         working-directory: web
         run: npm run fin-check
+      - name: Проверка сцены «Офиса»
+        working-directory: web
+        run: npm run office-scene-check
       - name: Папка сайта — сайт, киоск отметок, карта кода
         run: |
           cp -r smena web/dist/smena

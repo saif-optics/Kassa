@@ -1,0 +1,60 @@
+// Входные типы сцены «Офис» — свои, без зависимости от хука данных.
+export type Stage = "inbox" | "owner" | "council" | "map" | "critic" | "scout" | "dev" | "analyst" | "build" | "stress" | "review" | "accept" | "release" | "archive";
+export const STAGES: Stage[] = ["inbox", "owner", "council", "map", "critic", "scout", "dev", "analyst", "build", "stress", "review", "accept", "release", "archive"];
+
+export type RoomId = "director" | "fable" | "council" | "qc" | "reception" | "workshop" | "lab" | "polygon" | "exit" | "archive" | "rest";
+export type ModelId = "haiku" | "sonnet" | "opus" | "fable";
+
+// этап конвейера → комната, где стоит фишка задачи
+export const STAGE_ROOM: Record<Stage, RoomId> = {
+  inbox: "fable", owner: "director", council: "council", map: "fable", critic: "qc", scout: "workshop", dev: "workshop",
+  analyst: "workshop", build: "lab", stress: "polygon", review: "qc", accept: "fable", release: "exit", archive: "archive",
+};
+
+export interface ScenePerson {
+  id: string; name: string; role: string;
+  home: string;              // id места (map.ts PLACES)
+  model?: ModelId;           // цвет каски в покое
+  vacancy?: boolean;         // серый силуэт за пустым столом
+  human?: boolean;           // владелец
+  council?: boolean;         // советник
+  agent?: string;            // имя помощника (kassa-dev…), если не задан personId у helper
+  fixed?: boolean;           // не уходит в зону отдыха
+}
+export interface SceneHelper { id: string; runId: string; personId?: string; agent: string; model: ModelId; status: "work" | "ok" | "fail"; startedAt: number; note?: string; stale?: boolean }
+export interface SceneRun { id: string; title: string; stage: Stage; status: "active" | "waiting_owner" | "done" | "cancelled"; stageAt: number; verdict?: string }
+export interface SceneBoard { queue?: number; commit?: string; pages?: string; lamps?: Partial<Record<"tsc" | "build" | "parity" | "checks" | "shots", "ok" | "fail">> }
+export interface SceneState {
+  people: ScenePerson[]; runs: SceneRun[]; helpers: SceneHelper[];
+  waiting: { runId: string; title: string; sinceMs: number }[];  // sinceMs — время (epoch мс), с которого ждём; небольшое значение читается как длительность
+  now: number; theme: "light" | "dark"; reduced: boolean; board?: SceneBoard;
+}
+export interface SceneHit { kind: "person" | "room" | "token"; id: string }
+
+export const MODEL_COLOR: Record<ModelId, string> = { haiku: "#3fae4a", sonnet: "#3b82f6", opus: "#8b5cf6", fable: "#f5b301" };
+export const HELPER_STALE_MS = 2 * 3600_000; // helper в work старше 2 ч — «завис»
+
+const P = (id: string, name: string, role: string, home: string, o: Partial<ScenePerson> = {}): ScenePerson => ({ id, name, role, home, ...o });
+export const DEFAULT_PEOPLE: ScenePerson[] = [
+  P("fable", "Фейбл", "управляющая", "fable-desk", { model: "fable", fixed: true }),
+  P("aziz", "Азиз", "Диспетчер", "recept-desk", { fixed: true }),
+  P("malika", "Малика", "Писарь", "scribe-desk", { fixed: true }),
+  P("kira", "Кира", "критик задания", "qc-critic", { model: "sonnet", agent: "kassa-critic" }),
+  P("rustam", "Рустам", "ревьюер", "qc-review", { model: "sonnet", agent: "kassa-review" }),
+  P("timur", "Тимур", "разведчик кода", "ws-scout", { model: "haiku", agent: "kassa-scout" }),
+  P("nigora", "Нигора", "справочник базы", "ws-sql", { model: "haiku", agent: "kassa-sql" }),
+  P("zhasur", "Жасур", "исполнитель", "ws-dev1", { model: "sonnet", agent: "kassa-dev" }),
+  P("kamila", "Камила", "исполнитель", "ws-dev2", { model: "sonnet", agent: "kassa-dev" }),
+  P("bobur", "Бобур", "аналитик", "ws-analyst", { model: "sonnet", agent: "kassa-analyst" }),
+  P("sardor", "Сардор", "сборщик", "lab-build", { model: "haiku", agent: "kassa-build" }),
+  P("guard", "Страж", "проверка перед выкладкой", "guard-post", { fixed: true }),
+  P("c-dilshod", "Дилшод", "совет: деньги", "council-1", { model: "sonnet", council: true, fixed: true }),
+  P("c-lola", "Лола", "совет: доступ", "council-2", { model: "sonnet", council: true, fixed: true }),
+  P("c-umid", "Умид", "совет: кассир точки", "council-3", { model: "sonnet", council: true, fixed: true }),
+  P("c-zarina", "Зарина", "совет: инженер", "council-4", { model: "sonnet", council: true, fixed: true }),
+  P("c-otabek", "Отабек", "совет: выгода", "council-5", { model: "sonnet", council: true, fixed: true }),
+  P("v-nilufar", "Нилуфар", "дизайнер (вакансия)", "ws-vac", { vacancy: true, fixed: true }),
+  P("v-sherzod", "Шерзод", "тестировщик (вакансия)", "poly-vac", { vacancy: true, fixed: true }),
+  P("v-gulnora", "Гульнора", "бухгалтер (вакансия)", "arch-vac", { vacancy: true, fixed: true }),
+  P("owner", "Владелец", "хозяин сети", "dir-chair", { human: true, fixed: true }),
+];
