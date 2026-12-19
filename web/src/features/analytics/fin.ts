@@ -422,7 +422,7 @@ export function histSteps(h: FinHist): FinStep[] {
     { label: "Налог с оборота", value: -h.tax, type: "minus" },
   ];
   let run = gp - op - h.tax;
-  if (interest) { steps.push({ label: "Проценты по кредиту", value: -interest, type: "minus" }); run -= interest; }
+  if (interest) { steps.push({ label: cr && cr.body > 0 ? "Проценты по кредиту" : "Кредит", value: -interest, type: "minus" }); run -= interest; }
   if (h.mgr) { steps.push({ label: "Менеджеру", value: -h.mgr, type: "minus" }); run -= h.mgr; }
   // копейки округления отчёта (до HIST_TOL сумов) шагом не показываем: итог лесенки — расчётный, заголовок блока — цифра отчёта
   if (Math.abs(h.owner - run) > HIST_TOL) steps.push({ label: "Разница отчёта", value: h.owner - run, type: "minus" });

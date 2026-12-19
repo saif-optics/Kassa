@@ -504,6 +504,11 @@ const CR: Row[] = [
   const cx = makeCtx(withFin({ hist: { [M]: { ...H[M], owner: 1500000 } } }));
   const st = must(finMonth(cx, M, T)).pl.hist!.steps;
   eq([st[st.length - 2].label, st[st.length - 2].value, st[st.length - 1].value], ["Разница отчёта", -40000, 1500000], "hist: не сходится — шаг «Разница отчёта», итог = отчёт");
+  // кредит целым платежом (body 0): шаг «Кредит», лесенка та же и сходится
+  const cz = makeCtx(withFin({ hist: { [M]: { ...H[M], credit: { body: 0, interest: 1000000, inOpex: false } } } }));
+  const sz = must(finMonth(cz, M, T)).pl.hist!.steps;
+  eq([sz.some((x) => x.label === "Кредит"), sz.some((x) => x.label === "Проценты по кредиту"), sz.map((x) => x.value)], [true, false, [9000000, -3000000, 6000000, -2500000, -360000, -1000000, -600000, 1540000]], "hist: body 0 — шаг «Кредит»");
+  ok(walk(sz), "hist: body 0 — лесенка сходится");
 }
 
 // ---------- U4 (19.12.2026): правки после ревью ----------

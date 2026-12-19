@@ -117,7 +117,7 @@ function HistPL({ fm }: { fm: FinMonth }) {
         {per != null && <p className="pz-s">С каждых 100 сум выручки собственнику остаётся <b className={tone(h.owner)}>{per}</b> сум.</p>}
         <p className="pz-s">
           {h.repaid > 0 && <>Выручка — в т.ч. погашения долгов <Nb v={h.repaid} />. </>}
-          {taxTxt(fm.pl.hist!.tp, h.taxBase)}.{cr && cr.interest > 0 && cr.inOpex && <> Проценты по кредиту <Nb v={cr.interest} /> в отчёте — внутри расходов, здесь показаны отдельно.</>}
+          {taxTxt(fm.pl.hist!.tp, h.taxBase)}.{cr && cr.interest > 0 && cr.inOpex && <> {cr.body > 0 ? "Проценты по кредиту" : "Платёж по кредиту"} <Nb v={cr.interest} /> в отчёте — внутри расходов, здесь показан отдельно.</>}
           {h.mgrAdv > 0 && <> Менеджеру выплачено авансом <Nb v={h.mgrAdv} />.</>}
         </p>
         {(x.artsDiff !== 0 || x.opDiff !== 0 || diff !== 0) && <p className="pz-s text-warn">
