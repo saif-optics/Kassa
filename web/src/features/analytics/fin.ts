@@ -124,7 +124,7 @@ export interface FinPLMonth {
 }
 export interface FinPL {
   live: boolean; money: FinPLMoney | null; month: FinPLMonth | null;
-  /** закрытый месяц по отчёту: money и month — null */
+  /** закрытый месяц по отчёту: month — null, money — расчёт сайта «По деньгам» для сравнения с отчётом (null, если продаж нет) */
   hist: FinPLHist | null;
   outside: FinOutside | null;
   /** база налога прошлого месяца другая — «сравнивать осторожно»; null — та же или прошлого месяца нет */
@@ -437,13 +437,6 @@ function plOf(c: Ctx, M: string, K: Core, live: boolean, today: string): FinPL {
   const pm = addM(M, -1), tb = taxUsedOf(c, M, today), tbp = pm >= FIN_FROM ? taxUsedOf(c, pm, today) : null;
   const taxBaseDiff = tbp && tbp !== tb ? `база налога за ${MONTHS_FULL[+pm.slice(5, 7) - 1].toLowerCase()} другая (${TAX_BASE_TXT[tbp]}, сейчас ${TAX_BASE_TXT[tb]}) — сравнивать осторожно` : null;
   const h = histOf(c, M, today);
-  if (h) {
-    // закрытый месяц — ровно утверждённый отчёт; оба расчётных P&L не показываются
-    const arts = h.opexArts.slice().sort((x, y) => y.a - x.a);
-    const tol = (x: number) => (Math.abs(x) > HIST_TOL ? x : 0);
-    const artsDiff = tol(arts.length ? arts.reduce((a, x) => a + x.a, 0) - h.opex : 0), opDiff = tol(h.opProfit - (h.rev - h.cogs - h.opex));
-    return { live, money: null, month: null, hist: { h, steps: histSteps(h), arts, outside: { body: h.credit ? h.credit.body : 0, inv: h.inv }, artsDiff, opDiff, tp: taxPctOf(c.finCfg) }, outside: null, taxBaseDiff };
-  }
   const o = ownerProfit(c, M);
   let money: FinPLMoney | null = null;
   if (o) {
@@ -466,6 +459,13 @@ function plOf(c: Ctx, M: string, K: Core, live: boolean, today: string): FinPL {
       repaid: R(o.repaid), tp: o.tp, taxBase: o.taxBase, taxUsed: o.taxUsed, taxNote: o.taxNote, creditOn: on, creditBody: R(o.creditBody), creditNote: o.creditSplit?.note || "", cogsAdj: R(o.cogsAdj),
       top: o.top.slice(0, 5).map((x) => ({ n: x.n, a: R(x.a), d: x.d, f: x.f })), steps,
     };
+  }
+  if (h) {
+    // закрытый месяц: «По отчёту» — ровно утверждённый отчёт; «По деньгам» — расчёт сайта (ownerProfit без hist) для сравнения; «По месяцу» не нужен
+    const arts = h.opexArts.slice().sort((x, y) => y.a - x.a);
+    const tol = (x: number) => (Math.abs(x) > HIST_TOL ? x : 0);
+    const artsDiff = tol(arts.length ? arts.reduce((a, x) => a + x.a, 0) - h.opex : 0), opDiff = tol(h.opProfit - (h.rev - h.cogs - h.opex));
+    return { live, money, month: null, hist: { h, steps: histSteps(h), arts, outside: { body: h.credit ? h.credit.body : 0, inv: h.inv }, artsDiff, opDiff, tp: taxPctOf(c.finCfg) }, outside: null, taxBaseDiff };
   }
   const has = K.list.length > 0 || K.repaid > 0;
   let month: FinPLMonth | null = null;

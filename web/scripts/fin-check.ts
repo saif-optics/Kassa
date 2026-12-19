@@ -487,7 +487,12 @@ const CR: Row[] = [
     "2026-12": { rev: 1, cogs: 0, opex: 0, tax: 0, mgr: 0, owner: 1 },
   };
   const ch = makeCtx(withFin({ hist: H })), fh = must(finMonth(ch, M, T));
-  eq([fh.pl.money, fh.pl.month, fh.pl.hist!.h.owner, fh.pl.hist!.outside], [null, null, 1540000, { body: 24000000, inv: 5000000 }], "hist: расчёт скрыт, цифры отчёта");
+  eq([fh.pl.month, fh.pl.hist!.h.owner, fh.pl.hist!.outside], [null, 1540000, { body: 24000000, inv: 5000000 }], "hist: «по месяцу» нет, цифры отчёта");
+  // «По деньгам» в закрытом месяце — расчёт сайта (ownerProfit не читает hist), а не цифры отчёта
+  const hm = ownerProfit(ch, M)!;
+  ok(!!fh.pl.hist && !!fh.pl.money, "hist: есть и отчёт, и «по деньгам»");
+  eq([fh.pl.money!.rev, fh.pl.money!.gp, fh.pl.money!.tax, fh.pl.money!.credit, fh.pl.money!.owner], [Math.round(hm.rev), Math.round(hm.gp), Math.round(hm.tax), Math.round(hm.credit), Math.round(hm.owner)], "hist: «по деньгам» = ownerProfit без hist");
+  ok(walk(fh.pl.money!.steps), "hist: лесенка «по деньгам» сходится");
   // лесенка: 9 000 000 − 3 000 000 = 6 000 000 − 2 500 000 − налог 360 000 − проценты 1 000 000 − менеджеру 600 000 = 1 540 000
   eq(fh.pl.hist!.steps.map((x) => x.value), [9000000, -3000000, 6000000, -2500000, -360000, -1000000, -600000, 1540000], "hist: лесенка отчёта");
   ok(walk(fh.pl.hist!.steps), "hist: лесенка сходится");
@@ -569,9 +574,11 @@ const CR: Row[] = [
   const dd = toData(all), cc = makeCtx(dd), today = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
   for (const m of finMonths(cc, today)) {
     const f = must(finMonth(cc, m, today)), o = ownerProfit(cc, m);
-    // прошлый месяц демо — по отчёту (hist): расчётных P&L нет, итог — owner отчёта
-    if (f.pl.hist) eq([f.pl.money, f.pl.month, f.pl.hist.steps[f.pl.hist.steps.length - 1].value, walk(f.pl.hist.steps)], [null, null, f.pl.hist.h.owner, true], "демо " + m + ": по отчёту");
-    else eq(f.pl.money ? f.pl.money.owner : null, o ? Math.round(o.owner) : null, "демо " + m + ": по деньгам = №59");
+    // прошлый месяц демо — по отчёту (hist): «по месяцу» нет, итог — owner отчёта, «по деньгам» — расчёт сайта (= №59)
+    if (f.pl.hist) {
+      eq([f.pl.month, f.pl.hist.steps[f.pl.hist.steps.length - 1].value, walk(f.pl.hist.steps)], [null, f.pl.hist.h.owner, true], "демо " + m + ": по отчёту");
+      eq(f.pl.money ? f.pl.money.owner : null, o ? Math.round(o.owner) : null, "демо " + m + ": по деньгам при отчёте = №59");
+    } else eq(f.pl.money ? f.pl.money.owner : null, o ? Math.round(o.owner) : null, "демо " + m + ": по деньгам = №59");
     if (f.pl.month) {
       eq(f.pl.month.cur.bonus, Math.round(Object.values(kpiMonthOf(dd, m, today).sellers).reduce((a, s) => a + s.total, 0)), "демо " + m + ": бонусы = Σ KPI продавцов");
       if (f.pay) eq(f.pay.rows.reduce((a, r) => a + r.bonus, 0), f.pl.month.cur.bonus, "демо " + m + ": №65 — Σ бонусов строк (с «Общее») = Σ KPI");

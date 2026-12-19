@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797662250.072301,
-    "seen": 1797662943.4515405,
-    "ast_hash": "2a45d644fccca82ea6a8c68683b43e57",
+    "mtime": 1797673603.544798,
+    "seen": 1797675005.4014297,
+    "ast_hash": "5f1f294a7e4b4db81ef7d2986350a6fe",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1674,27 +1674,27 @@
     "semantic_hash": ""
   },
   "web/scripts/fin-check.ts": {
-    "mtime": 1797673545.5391388,
-    "seen": 1797673569.3570075,
-    "ast_hash": "d319717bec31b6ac44d944b27b3ae1df",
+    "mtime": 1797674849.2286859,
+    "seen": 1797675005.3961055,
+    "ast_hash": "96ec7ea922e9a5720689938690f00cb3",
     "semantic_hash": ""
   },
   "web/src/features/analytics/FinBlocks.tsx": {
-    "mtime": 1797673545.5384066,
-    "seen": 1797673569.3583357,
-    "ast_hash": "ea0bbb2b2ae24b6b27d2490e107d2938",
+    "mtime": 1797674823.227771,
+    "seen": 1797675005.3972447,
+    "ast_hash": "235061c82621cba641ffcf1b578282dc",
     "semantic_hash": ""
   },
   "web/src/features/analytics/TabFin.tsx": {
-    "mtime": 1797670580.3876164,
-    "seen": 1797671057.5529613,
-    "ast_hash": "530edaa50465239b3ece93f20a3aca09",
+    "mtime": 1797674823.2283075,
+    "seen": 1797675005.3972886,
+    "ast_hash": "cb6848856f8251e0023dca77a59eff27",
     "semantic_hash": ""
   },
   "web/src/features/analytics/fin.ts": {
-    "mtime": 1797673545.537641,
-    "seen": 1797673569.358589,
-    "ast_hash": "dfea74b4df560c527032819d4209928f",
+    "mtime": 1797674823.2267802,
+    "seen": 1797675005.3974705,
+    "ast_hash": "4bfef56a2f94a3b628d495ba3864ff5b",
     "semantic_hash": ""
   },
   "web/scripts/office-scene-check.ts": {

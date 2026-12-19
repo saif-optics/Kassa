@@ -107,11 +107,11 @@ const monthFull = (M: string) => MONTHS_FULL[+M.slice(5, 7) - 1].toLowerCase() +
 const taxTxt = (tp: number, base: TaxBase, note?: string) => `Налог${tp ? ` ${tp}\u00a0%` : ""} ${TAX_BASE_TXT[base]}${note ? ` (${note})` : ""}`;
 /** №60 за закрытый месяц: цифры утверждённого отчёта */
 function HistPL({ fm }: { fm: FinMonth }) {
-  const x = fm.pl.hist!, h = x.h, cr = h.credit, per = h.rev > 0 ? Math.round((h.owner / h.rev) * 100) : null;
+  const money = fm.pl.money, x = fm.pl.hist!, h = x.h, cr = h.credit, per = h.rev > 0 ? Math.round((h.owner / h.rev) * 100) : null;
   const diff = x.steps.find((s) => s.label === "Разница отчёта")?.value || 0;
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <Sec title="По отчёту" sub={`утверждённый отчёт за ${monthFull(fm.M)}: цифры как в отчёте, расчёт сайта за этот месяц не показывается`}
+      <Sec title="По отчёту" sub={`утверждённый отчёт за ${monthFull(fm.M)}: цифры как в отчёте`}
         big={<Big label="Остаётся собственнику" v={sg(h.owner)} cls={tone(h.owner)} sub={h.ownerEst ? "в отчёте — оценка" : undefined} />}
         chart={<Ladder steps={x.steps} fill />}>
         {per != null && <p className="pz-s">С каждых 100 сум выручки собственнику остаётся <b className={tone(h.owner)}>{per}</b> сум.</p>}
@@ -134,6 +134,16 @@ function HistPL({ fm }: { fm: FinMonth }) {
         </details>}
         <Outside rows={[["Тело кредита", x.outside.body, cr?.rate ? `по отчёту, курс ${rateTxt(cr.rate)}` : "по отчёту"], ["Вложения", x.outside.inv]]} />
       </div>
+      {money && <Sec title="По деньгам" sub="расчёт сайта по кассе и выписке — для сравнения с отчётом"
+        big={<Big label="Остаётся собственнику" v={sg(money.owner)} cls={tone(money.owner)} sub={`в отчёте ${sg(h.owner)}; разница ${sgn(money.owner - h.owner)}`} />}
+        chart={<Ladder steps={money.steps} fill />}>
+        <p className="pz-s">
+          {money.repaid > 0 && <>Выручка — в т.ч. погашения долгов <Nb v={money.repaid} />. </>}
+          {taxTxt(money.tp, money.taxUsed, money.taxNote)}.
+          {money.creditOn && <> Кредит — только проценты{money.creditBody ? <>; тело <Nb v={money.creditBody} /> — по строке выписки, вне P&L</> : ""}{money.creditNote ? ` (${money.creditNote})` : ""}.</>}
+          {money.cogsAdj !== 0 && <> Товар с поправкой <Nb v={money.cogsAdj} s />.</>}
+        </p>
+      </Sec>}
       <p className="pz-s">Цифры точек и остальные блоки за этот месяц — расчёт сайта, не отчёта.</p>
     </div>
   );
