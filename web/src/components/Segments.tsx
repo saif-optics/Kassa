@@ -7,8 +7,9 @@ import { Shades, useScrollShade } from "@/components/ScrollShade";
 
 export type SegmentItem = { key: string; label: ReactNode; badge?: number };
 
-export function Segments({ items, value, onChange, size = "md", dense, className, "aria-label": aria }: {
-  items: SegmentItem[]; value: string; onChange: (key: string) => void; size?: "sm" | "md"; dense?: boolean; className?: string; "aria-label"?: string;
+/** scroll — на телефоне одна строка с прокруткой вбок (тени по краям), а не перенос на несколько рядов */
+export function Segments({ items, value, onChange, size = "md", dense, scroll, className, "aria-label": aria }: {
+  items: SegmentItem[]; value: string; onChange: (key: string) => void; size?: "sm" | "md"; dense?: boolean; scroll?: boolean; className?: string; "aria-label"?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion(), prev = useRef(value), sh = useScrollShade(ref);
@@ -33,7 +34,7 @@ export function Segments({ items, value, onChange, size = "md", dense, className
   return (
     <div className={cn("relative inline-flex w-fit max-w-full min-w-[min(100%,12rem)] rounded-full @max-[639px]/main:w-full! @max-[639px]/main:basis-full!", className)}>
     <div ref={ref} role="tablist" aria-label={aria} onKeyDown={onKey}
-      data-scroll-ok className="relative inline-flex w-fit max-w-full min-w-0 gap-1 overflow-x-auto rounded-full border border-border bg-muted/60 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden @max-[639px]/main:w-full @max-[639px]/main:flex-wrap @max-[639px]/main:overflow-visible @max-[639px]/main:rounded-3xl">
+      data-scroll-ok className={cn("relative inline-flex w-fit max-w-full min-w-0 gap-1 overflow-x-auto rounded-full border border-border bg-muted/60 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden @max-[639px]/main:w-full", !scroll && "@max-[639px]/main:flex-wrap @max-[639px]/main:overflow-visible @max-[639px]/main:rounded-3xl")}>
       <FlowPill containerRef={ref} activeKey={value} axis="x" className="bg-popover shadow-sm ring-1 ring-border dark:bg-white/12 dark:ring-primary/30" />
       {items.map((it) => {
         const on = it.key === value;

@@ -160,8 +160,14 @@ export function HBars({ items, rank, dot, cols, pts }: { items: HBar[]; rank?: b
   );
 }
 
-export function WaterfallC({ steps, h }: { steps: { label: string; value: number; type: "start" | "minus" | "total" }[]; h?: "fill" }) {
-  const phone = useIsPhone();
+/** подпись столбика в две строки: длинная (больше 7 знаков) делится по первому пробелу — «Наличные / продажи» */
+function Tick2({ x, y, payload }: { x?: number; y?: number; payload?: { value?: unknown } }) {
+  const t = String(payload?.value ?? ""), i = t.indexOf(" "), lines = t.length > 7 && i > 0 ? [t.slice(0, i), t.slice(i + 1)] : [t];
+  return <text x={x} y={(y || 0) + 10} textAnchor="middle" fill={TICK.fill} fontSize={11.5}>{lines.map((l, k) => <tspan key={k} x={x} dy={k ? 13 : 0}>{l}</tspan>)}</text>;
+}
+/** all — подписи всех столбиков (без пропуска налезающих): ширину под них даёт родитель (лесенки «Финансов» с прокруткой вбок) */
+export function WaterfallC({ steps, h, all }: { steps: { label: string; value: number; type: "start" | "minus" | "total" }[]; h?: "fill"; all?: boolean }) {
+  const phone = useIsPhone(), yw = phone ? 46 : 60;
   let run = 0;
   const data = steps.map((s) => {
     let lo: number, hi: number, col: string;
@@ -175,8 +181,8 @@ export function WaterfallC({ steps, h }: { steps: { label: string; value: number
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 22, right: 6, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={GRID} vertical={false} />
-          <XAxis dataKey="l" tick={{ ...TICK, fontSize: 11.5 }} tickLine={false} axisLine={false} />
-          <YAxis tick={TICK} tickLine={false} axisLine={false} width={phone ? 46 : 60} tickFormatter={(v: number) => fmtM(v)} />
+          <XAxis dataKey="l" tick={{ ...TICK, fontSize: 11.5 }} tickLine={false} axisLine={false} {...(all ? { interval: 0, height: 36, tick: <Tick2 /> } : {})} />
+          <YAxis tick={TICK} tickLine={false} axisLine={false} width={yw} tickFormatter={(v: number) => fmtM(v)} />
           <Tooltip {...TT} cursor={{ fill: "var(--muted)" }} formatter={(_: unknown, __: unknown, p: { payload?: { v: number } }) => [fmt(p.payload?.v || 0), ""]} separator="" />
           <Bar dataKey="base" stackId="w" fill="transparent" isAnimationActive={false} />
           <Bar dataKey="d" stackId="w" radius={[5, 5, 0, 0]} maxBarSize={70} minPointSize={4} isAnimationActive={false} label={{ position: "top", fontSize: 10.5, fill: "var(--foreground)", formatter: (_: unknown) => "" }}>
@@ -185,7 +191,8 @@ export function WaterfallC({ steps, h }: { steps: { label: string; value: number
         </BarChart>
       </ResponsiveContainer>
       </div>
-      <div className="-mt-1 flex justify-around text-[12px] font-semibold num">{steps.map((s) => <span key={s.label}>{s.value < 0 ? "−" : ""}{fmtM(Math.abs(s.value))}</span>)}</div>
+      {/* суммы — ровно под своими столбиками: отступ слева = ширина оси Y, справа = поле графика */}
+      <div className="-mt-1 grid text-center text-[12px] font-semibold whitespace-nowrap num" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`, paddingLeft: yw, paddingRight: 6 }}>{steps.map((s, i) => <span key={s.label + i}>{s.value < 0 ? "−" : ""}{fmtM(Math.abs(s.value))}</span>)}</div>
     </div>
   );
 }

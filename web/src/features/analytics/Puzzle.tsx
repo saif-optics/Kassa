@@ -96,13 +96,15 @@ export interface PieceProps {
   info?: string;
   /** nh — на телефоне заметку справа не показывать (узкий блок) */
   nh?: boolean;
+  /** stack — на телефоне заметка под заголовком целиком (без многоточия), заголовок во всю ширину */
+  stack?: boolean;
   /** значение внизу, подпись вверху */
   spread?: boolean;
   /** вся плитка — ссылка в другой раздел (подпись «Открыть …» — в label или title) */
   to?: Dest; className?: string; children?: ReactNode;
 }
 
-export function Piece({ d, dn, p, m, f, tone = "n", join, bridge, label, title, note, hint, info, right, spread, nh, to, className, children }: PieceProps) {
+export function Piece({ d, dn, p, m, f, tone = "n", join, bridge, label, title, note, hint, info, right, spread, nh, stack, to, className, children }: PieceProps) {
   const hintsOn = useContext(HintCtx), [open, setOpen] = useState(false);
   const h = hintsOn ? [hintOf(hint || title || (typeof label === "string" ? label : "")), info].filter(Boolean).join("\n") : "";
   const st = {
@@ -114,12 +116,12 @@ export function Piece({ d, dn, p, m, f, tone = "n", join, bridge, label, title, 
     <section {...(to ? goProps(to, (title || (typeof label === "string" ? label : "") || "раздел").toLowerCase()) : {})} className={cn("pz-i", spread && "pz-t", f?.[1] === 0 && "pz-hug", to && "cursor-pointer outline-none transition-[translate,box-shadow] hover:-translate-y-0.5 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-primary/50", className)} data-tone={tone === "n" ? undefined : tone} data-j={join} style={st}>
       <div className="pz-in">
         {(label || title || note || right) && (
-          <div className="flex min-w-0 items-baseline justify-between gap-3">
+          <div className={cn("flex min-w-0 items-baseline justify-between gap-3", stack && "@max-[639px]/main:flex-col @max-[639px]/main:items-start @max-[639px]/main:gap-0.5")}>
             <div className="flex min-w-0 items-center gap-1.5">
               {label ? <span className="pz-lbl">{label}</span> : title ? <h3 className="pz-h line-clamp-2">{title}</h3> : null}
               {h && <button type="button" aria-label="Что это?" aria-expanded={open} title={h} onClick={() => setOpen((x) => !x)} className="grid size-5 max-sm:-m-2.5 max-sm:size-10 shrink-0 place-items-center rounded-full text-muted-foreground opacity-70 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-primary/50">{open ? <X className="size-3.5" /> : <Info className="size-3.5" />}</button>}
             </div>
-            {right ?? (note ? <span className={cn("pz-s min-w-0 truncate text-right", nh && "@max-[1499px]/main:hidden")}>{note}</span> : null)}
+            {right ?? (note ? <span className={cn("pz-s min-w-0 truncate text-right", nh && "@max-[1499px]/main:hidden", stack && "@max-[639px]/main:text-left @max-[639px]/main:whitespace-normal @max-[639px]/main:overflow-visible")}>{note}</span> : null)}
           </div>
         )}
         {children}

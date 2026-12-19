@@ -1,27 +1,66 @@
-// Группа «Финансы» в «Аналитике» (показатели 60–68): P&L месяца, движение денег, экономика чека, выход в ноль, кассовый разрыв,
-// зарплаты в выручке, долги покупателей, наши долги, окупаемость вложений. Чистые функции без React; «сегодня» передаётся снаружи.
+// Группа «Финансы» в «Аналитике» (показатели 60–69): P&L месяца, движение денег, экономика чека, выход в ноль, кассовый разрыв,
+// зарплаты в выручке, долги покупателей, наши долги, окупаемость вложений, рекомендации по данным группы. Чистые функции без React; «сегодня» передаётся снаружи.
 // Формулы не повторяются: прибыль «по деньгам» — ownerProfit (№59), пороги и статьи — beMonthOf («План»), бонусы — kpiMonthOf,
 // касса — compute/recFor/cashState («Касса»), прогноз — forecast («Платежи»), долги — debtsOf («Продажи») и debtOf/debtTotals («Платежи»).
 // buildAnalytics эту группу не строит (сверка parity показателей 1–59 не меняется): экран считает finMonth отдельно.
 // Все суммы — целые сумы. Шаги лесенок — формат WaterfallC: start/total — уровень, minus — изменение со знаком (расход < 0, приход > 0).
 import type { Data, Entry, PayItem } from "../../lib/types";
-import { checkKey, payOf, type Ctx, type S } from "./cost";
+import { checkKey, isFrame, isLens, payOf, type Ctx, type S } from "./cost";
 import { ownerProfit } from "./logic";
-import { FIN_MOVE } from "./finWords";
+import { FIN_MOVE_CUR } from "./finWords";
 import { BE_ARTS, beDaySkipWord, beMonthOf, beRates, beCfgOf, dayArt, type BeMonth, type BeStatus } from "../plan/beLogic";
 import { plCalc, planEnv, plPoints, monthEnd } from "../plan/logic";
-import { kpiCfgOf, kpiMonthOf, periodsOf, type KpiMonth } from "../pay/kpiLogic";
+import { kpiCfgOf, kpiMonthOf, modeOf, periodsOf, shiftSeller, type KpiMonth } from "../pay/kpiLogic";
 import { addM, debtOf, debtTotals, dueOf, inRange, isOn, list, matcher, todayTash, type DebtLine } from "../pay/logic";
 import { forecast, startBalances } from "../pay/forecast";
 import { cashState, compute, recFor, reserve, val } from "../kassa/logic";
 import { repDocs } from "../report/logic";
 import { debtsOf, isRepay } from "../sales/debts";
 import type { SaleX } from "../sales/logic";
+import { addD, fmtM, pl, wdIdx, WD } from "./util";
 
 /** первый месяц группы (решение владельца: с сентября 2026) */
 export const FIN_FROM = "2026-09";
 /** показатели группы «Финансы»: в общую настройку settings/analytics3.off не пишутся */
-export const FIN_IDS = [60, 61, 62, 63, 64, 65, 66, 67, 68];
+export const FIN_IDS = [60, 61, 62, 63, 64, 65, 66, 67, 68, 69];
+
+// ---------- пороги №62 и №69 (решение владельца 19.12.2026; в настройки не выносим — меняются здесь, с проверкой fin-check) ----------
+/** №62: средний чек по дню недели показываем от 5 чеков в такой день за месяц — меньше это случайность, а не закономерность */
+export const UNIT_WD_MIN = 5;
+/** №62 и №69: сравнение с прошлым месяцем — только если там у точки (у сети — всего) не меньше 10 чеков */
+export const UNIT_PREV_MIN = 10;
+/** №62 и №69: разница маржи с нормативом — только если ценой покупки покрыто не меньше 60 % выручки: иначе «факт» — догадка */
+export const UNIT_COVER_MIN = 0.6;
+/** №62: диапазоны чеков, верхняя граница включительно (ровно 300 000 — «до 300 тыс.», ровно 3 000 000 — «1–3 млн») */
+export const UNIT_BANDS: { key: string; label: string; max: number }[] = [
+  { key: "b1", label: "до 300 тыс.", max: 300000 }, { key: "b2", label: "300 тыс. – 1 млн", max: 1000000 },
+  { key: "b3", label: "1–3 млн", max: 3000000 }, { key: "b4", label: "выше 3 млн", max: Infinity },
+];
+/** №62: чек с задатком, предоплатой, авансом или долгом в названии в состав чека не входит — это часть покупки, а не покупка */
+const PART_CHECK = /задат|предоплат|аванс|долг/i;
+/** №62: то же по пометке строки — «долг N не записан» (формат блока «Долги», как RE_DEBT в sales/debts.ts), задаток, предоплата */
+const PART_NOTE = /долг\s+\d[\d\s\u00a0\u202f]*\s*не\s+записан|задат|предоплат/i;
+/** №69: пороги правил */
+export const REC = {
+  /** 1. доля чеков с линзами у точки ниже сети на 10 п.п. и больше (ровно 10 — срабатывает) */
+  lensPP: 10,
+  /** 2. средний чек точки ниже сети на 20 % и больше */
+  avgPct: 20,
+  /** 1–2. у точки за месяц не меньше 10 чеков: на меньшем числе доли и средние скачут */
+  minChecks: 10,
+  /** 3. не меньше 10 рабочих дней точки в месяце (от её первой продажи): раньше темп ещё не ясен */
+  minDays: 10,
+  /** 3. серьёзность 3, если сейчас меньше 70 % нужного числа чеков */
+  hardShare: 0.7,
+  /** 5. маржа по факту ниже норматива на 5 п.п. и больше */
+  marginPP: 5,
+  /** 6. прочие расходы «Общее» выросли на 30 % и больше, и не меньше чем на 2 000 000 */
+  otherPct: 30, otherMin: 2000000,
+  /** 7. рабочих дней подряд без чеков; последний проверяемый день — позавчера (вчерашние листы могут быть ещё не внесены) */
+  gapDays: 2, lag: 2,
+  /** на экран — не больше 12 рекомендаций, текст до 140 знаков */
+  max: 12, textMax: 140,
+} as const;
 
 const R = Math.round;
 const round1 = (x: number) => Math.round(x * 10) / 10;
@@ -95,6 +134,18 @@ export interface FinCash {
 }
 
 /** №62 экономика чека; ставки — те же, что у «Окупаемости» (k = 1 − (товар + налог + бонус) %) */
+/** группа чеков: число и средний чек (null — чеков нет) */
+export interface FinMix { n: number; avg: number | null }
+/** состав чека: только чеки без погашений, задатков/предоплат/авансов/долгов в названии и нулевой суммы.
+ *  С линзами — в чеке есть очковая линза с суммой > 0; «оправа + линзы» — есть и оправа, и такая линза */
+export interface FinUnitComp { n: number; lensShare: number | null; frameLens: FinMix; lensOnly: FinMix; noLens: FinMix; items: number | null }
+export interface FinBand { key: string; label: string; n: number; share: number | null }
+/** день недели: n чеков за месяц и средний чек; few — меньше UNIT_WD_MIN чеков (средний не показываем) */
+export interface FinWd { label: string; n: number; avg: number | null; few: boolean }
+/** продавец дня по графику смен (settings/kpi): sid "" — продавец дня не определён */
+export interface FinSeller { sid: string; name: string; n: number; avg: number | null }
+/** те же показатели прошлого месяца (для ▲/▼) */
+export interface FinUnitPrev { M: string; checks: number; avg: number; median: number | null; lensShare: number | null; items: number | null; keep: number; factDay: number }
 export interface FinUnitRow {
   checks: number; rev: number; avg: number;
   /** остаётся с чека = avg × k */
@@ -107,8 +158,27 @@ export interface FinUnitRow {
   factDay: number;
   /** справочно: фактическая маржа (0–1, по себестоимости) и прибыль с чека по ней; null — нет цен покупки */
   margin: number | null; gpCheck: number | null;
+  /** доля выручки с ценой покупки (0–1); норматив маржи = 1 − товар %; diff — gpCheck − средний чек × норматив, сум на чек;
+   *  null — нет цен покупки или покрыто меньше UNIT_COVER_MIN */
+  cover: number; normM: number; diff: number | null;
+  comp: FinUnitComp;
+  /** медиана чека (null — чеков нет); распределение по UNIT_BANDS */
+  median: number | null; bands: FinBand[];
+  /** Пн…Вс */
+  wd: FinWd[];
+  /** по продавцам — только точка с режимом «по сменам» в settings/kpi; null — точка без графика смен (и строка «Все точки») */
+  sellers: FinSeller[] | null;
+  /** прошлый месяц: только при ≥ UNIT_PREV_MIN чеков там и не раньше FIN_FROM; у точки, закрытой в месяце, — null */
+  prev: FinUnitPrev | null;
+  /** закрыта внутри месяца (последний рабочий день) */
+  closedIn?: string;
 }
 export interface FinUnit { k: number; rates: { cogs: number; tax: number; bonus: number }; workDays: number; elapsed: number; all: FinUnitRow; pts: Record<string, FinUnitRow>; order: string[] }
+
+/** №69 рекомендация: point — точка или «Сеть»; severity 3 — срочно, 2 — важно, 1 — к сведению; text ≤ 140 знаков; why — цифры.
+ *  k — правило: lens (1), avg (2), checks (3), fixed (4), margin (5), other (6), gap (7) */
+export type FinRecKey = "lens" | "avg" | "checks" | "fixed" | "margin" | "other" | "gap";
+export interface FinRec { k: FinRecKey; point: string; severity: 1 | 2 | 3; text: string; why: string }
 
 /** №63 выход в ноль по точкам (вариант «с кредитом») */
 export interface FinBeRow { p: string; need: number; fact: number; forecast: number; st: BeStatus; left: number; over: number; short: number; pct: number; needDay: number }
@@ -163,6 +233,7 @@ export interface FinMonth {
   cust: FinCust;        // 66
   ours: FinOurs;        // 67
   back: FinBack;        // 68
+  rec: FinRec[];        // 69
 }
 
 // ---------- общая часть месяца: прибыль «по месяцу» сети и точек ----------
@@ -174,6 +245,8 @@ interface Core {
   work: number; elapsed: number;
   points: Record<string, FinPointPL>; bonusBy: Record<string, number>; salaryBy: Record<string, number>;
   arts: { key: string; name: string; a: number }[]; commonArts: { key: string; name: string; a: number }[];
+  /** строки «Прочих расходов (Общее)» по убыванию суммы (для №69) */
+  otherRows: { d: string; n: string; a: number }[];
 }
 
 const sumS = (l: S[]) => l.reduce((a, s) => a + (+s.sum || 0), 0);
@@ -224,20 +297,22 @@ function core(c: Ctx, M: string, today: string): Core {
   // прочие расходы Кассы с точкой «Общее» (или без точки): то, что «Прибыль собственнику» считает расходами, а платежи не подхватили
   // (те же слова-исключения, что у расходов дня: товар, переводы, кредит, налог, зарплаты, аренда…; резерв входит — это тоже расход)
   let other = 0;
+  const otherRows: Core["otherRows"] = [];
   for (const e of d.entries) {
     const br = String(e.branch || "").trim();
     if ((br && br !== "Общее") || e.type !== "exp" || e.kind === "bc" || !(e.date || "").startsWith(M)) continue;
     if (beDaySkipWord(e.name) || catch_(e, M)) continue;
-    other += typeof e.fact === "number" ? e.fact : +(e.amount || 0);
+    const a = typeof e.fact === "number" ? e.fact : +(e.amount || 0);
+    other += a; otherRows.push({ d: e.date, n: String(e.name || "").trim() || "Без названия", a: R(a) });
   }
-  other = R(other);
+  other = R(other); otherRows.sort((x, y) => y.a - x.a);
   arts.push({ key: "other_common", name: "Прочие расходы (Общее)", a: other });
   const P = plCalc(planEnv(d, today), M), work = P.work.length, elapsed = P.past ? work : P.future ? 0 : P.work.filter((x) => x <= today).length;
   const r: Core = {
     M, be, kpi, pts, list: lst, repaid, cover: g.cover,
     rev, goods: rev - gp, gp, fixed, day, common: be ? be.common.total : 0, other, tax: taxOf(lst), work, elapsed,
     bonus: R(Object.values(kpi.sellers).reduce((x, s) => x + s.total, 0)), credit: be ? be.credit.total : 0,
-    points, bonusBy, salaryBy, arts, commonArts: be ? be.common.arts.map((a) => ({ key: a.key as string, name: a.name, a: a.value })) : [],
+    points, bonusBy, salaryBy, arts, commonArts: be ? be.common.arts.map((a) => ({ key: a.key as string, name: a.name, a: a.value })) : [], otherRows,
   };
   mc.set(key, r);
   return r;
@@ -311,7 +386,7 @@ function cashOf(c: Ctx, M: string): FinCash {
   const d = c.d, K = compute(d, M);
   const carry = K.inc.filter((e) => CARRY.test(String(e.name || "")));
   const start = carry.length ? R(carry.reduce((a, e) => a + val(e), 0)) : null;
-  const movers = [...K.op, ...K.oth].filter((e) => FIN_MOVE.test(String(e.name || "")));
+  const movers = [...K.op, ...K.oth].filter((e) => FIN_MOVE_CUR.test(String(e.name || "")));
   const move = R(movers.reduce((a, e) => a + val(e), 0));
   const cashIn = R(K.bcT), otherIn = R(K.sInc) - (start ?? 0), expenses = R(K.sOp + K.sOth) - move, toReserve = R(K.sRsvMove);
   const expected = (start ?? 0) + cashIn + otherIn - expenses - move - toReserve;
@@ -324,7 +399,7 @@ function cashOf(c: Ctx, M: string): FinCash {
   }
   const steps: FinStep[] = [
     { label: "Начало месяца", value: start ?? 0, type: "start" },
-    { label: "Наличные продаж", value: cashIn, type: "minus" },
+    { label: "Наличные продажи", value: cashIn, type: "minus" },
     { label: "Другие приходы", value: otherIn, type: "minus" },
     { label: "Расходы кассы", value: -expenses, type: "minus" },
     { label: "Сдача и размен", value: -move, type: "minus" },
@@ -339,7 +414,7 @@ function cashOf(c: Ctx, M: string): FinCash {
   let out = 0, bmove = 0;
   for (const day of Object.keys(d.report)) {
     if (!day.startsWith(M)) continue;
-    for (const x of d.report[day].bank || []) { const a = +x.a || 0; out += a; if (FIN_MOVE.test(String(x.n || ""))) bmove += a; }
+    for (const x of d.report[day].bank || []) { const a = +x.a || 0; out += a; if (FIN_MOVE_CUR.test(String(x.n || ""))) bmove += a; }
   }
   out = R(out); bmove = R(bmove);
   const inn = bStart != null && bEnd != null ? bEnd - bStart + out : null;
@@ -357,32 +432,176 @@ function cashOf(c: Ctx, M: string): FinCash {
 }
 
 // ---------- №62 ----------
-function unitOf(c: Ctx, M: string, today: string, K: Core): FinUnit | null {
-  if (!K.list.length) return null;
-  const d = c.d, R0 = K.be ? { rates: K.be.rates, k: K.be.k } : beRates(d, beCfgOf(d));
-  const P = plCalc(planEnv(d, today), M), workDays = P.work.length;
-  const elapsed = P.past ? workDays : Math.max(1, P.work.filter((x) => x <= today).length);
-  const row = (l: S[], need: number): FinUnitRow => {
-    const by = new Map<string, number>();
-    for (const s of l) { const k = checkKey(s); by.set(k, (by.get(k) || 0) + (+s.sum || 0)); }
-    const checks = [...by.values()].filter((v) => v > 0).length, rev = R(sumS(l)), avg = checks ? R(rev / checks) : 0;
-    const keep = R(avg * R0.k), m = c.marginOf(l).m;
-    // нет постоянных расходов (need ≤ 0) — «чеков до нуля» не считаем: экран покажет «—»
-    const exact = keep > 0 && need > 0 && K.be ? need / keep : null;
-    return {
-      checks, rev, avg, keep, need,
-      perMonth: exact == null ? null : Math.ceil(exact), perDay: exact == null || !workDays ? null : round1(exact / workDays),
-      factDay: round1(checks / elapsed), margin: m, gpCheck: m == null ? null : R(avg * m),
-    };
+const median = (xs: number[]) => { if (!xs.length) return null; const a = xs.slice().sort((x, y) => x - y), h = a.length >> 1; return R(a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2); };
+interface Chk { key: string; date: string; sum: number; rows: S[] }
+/** чеки списка (без погашений — их нет в K.list): ключ checkKey, сумма строк, строки */
+function checksOf(l: S[]): Chk[] {
+  const by = new Map<string, Chk>();
+  for (const s of l) { const k = checkKey(s); let x = by.get(k); if (!x) by.set(k, (x = { key: k, date: s.date, sum: 0, rows: [] })); x.sum += +s.sum || 0; x.rows.push(s); }
+  return [...by.values()];
+}
+const mix = (l: Chk[]): FinMix => ({ n: l.length, avg: l.length ? R(l.reduce((a, x) => a + x.sum, 0) / l.length) : null });
+function compOf(all: Chk[]): FinUnitComp {
+  const l = all.filter((x) => x.sum > 0 && !x.rows.some((s) => PART_CHECK.test(String(s.product || "")) || PART_NOTE.test(String((s as SaleX).note || ""))));
+  const lens = (x: Chk) => x.rows.some((s) => isLens(s) && (+s.sum || 0) > 0), frame = (x: Chk) => x.rows.some((s) => isFrame(s));
+  const fl = l.filter((x) => lens(x) && frame(x)), lo = l.filter((x) => lens(x) && !frame(x)), no = l.filter((x) => !lens(x));
+  return {
+    n: l.length, lensShare: l.length ? (fl.length + lo.length) / l.length : null, frameLens: mix(fl), lensOnly: mix(lo), noLens: mix(no),
+    items: l.length ? round1(l.reduce((a, x) => a + x.rows.length, 0) / l.length) : null,
   };
-  const pts: Record<string, FinUnitRow> = {}, order: string[] = [];
-  for (const p of K.pts) {
-    const l = K.list.filter((s) => s.point === p); if (!l.length) continue;
-    const bp = K.be?.points[p];
-    pts[p] = row(l, bp ? bp.fixed + bp.common + bp.credit : 0); order.push(p);
+}
+type UnitBase = Omit<FinUnit, "all" | "pts"> & { all: FinUnitRow; pts: Record<string, FinUnitRow> };
+const unitCache = new WeakMap<Data, Map<string, UnitBase | null>>();
+/** №62 без сравнения с прошлым месяцем; кэш на (d, M, сегодня) — его же берёт сравнение следующего месяца */
+function unitBase(c: Ctx, M: string, today: string): UnitBase | null {
+  let mc = unitCache.get(c.d);
+  if (!mc) { mc = new Map(); unitCache.set(c.d, mc); }
+  const key = M + "|" + today;
+  if (mc.has(key)) return mc.get(key)!;
+  const K = core(c, M, today);
+  let out: UnitBase | null = null;
+  if (K.list.length) {
+    const d = c.d, R0 = K.be ? { rates: K.be.rates, k: K.be.k } : beRates(d, beCfgOf(d));
+    const P = plCalc(planEnv(d, today), M), workDays = P.work.length;
+    const elapsed = P.past ? workDays : Math.max(1, P.work.filter((x) => x <= today).length);
+    const normM = 1 - R0.rates.cogs / 100, kc = kpiCfgOf(d);
+    const nameOf = (sid: string) => { const sl = kc?.sellers.find((x) => x.sid === sid); return (sl?.pay && d.items[sl.pay]?.name) || sid; };
+    const row = (l: S[], need: number, pt: string | null): FinUnitRow => {
+      const ch = checksOf(l), pos = ch.filter((x) => x.sum > 0);
+      const checks = pos.length, rev = R(sumS(l)), avg = checks ? R(rev / checks) : 0;
+      const keep = R(avg * R0.k), mg = c.marginOf(l), m = mg.m;
+      // нет постоянных расходов (need ≤ 0) — «чеков до нуля» не считаем: экран покажет «—»
+      const exact = keep > 0 && need > 0 && K.be ? need / keep : null;
+      const gpCheck = m == null ? null : R(avg * m);
+      const bands = UNIT_BANDS.map((b, i) => {
+        const n = pos.filter((x) => x.sum <= b.max && (i === 0 || x.sum > UNIT_BANDS[i - 1].max)).length;
+        return { key: b.key, label: b.label, n, share: checks ? n / checks : null };
+      });
+      const wd = WD.map((label, i) => { const l2 = pos.filter((x) => wdIdx(x.date) === i), n = l2.length; return { label, n, avg: n >= UNIT_WD_MIN ? R(l2.reduce((a, x) => a + x.sum, 0) / n) : null, few: n < UNIT_WD_MIN }; });
+      let sellers: FinSeller[] | null = null;
+      if (pt && kc && modeOf(kc, pt) === "shift") {
+        const by = new Map<string, Chk[]>();
+        for (const x of pos) {
+          const sid = shiftSeller(kc, pt, x.date), k = sid && kc.sellers.some((y) => y.sid === sid) ? sid : "";
+          const l2 = by.get(k); if (l2) l2.push(x); else by.set(k, [x]);
+        }
+        sellers = [...by.entries()].map(([sid, l2]) => ({ sid, name: sid ? nameOf(sid) : "Не определён по графику", ...mix(l2) }) as FinSeller)
+          .sort((a, b) => (a.sid ? 0 : 1) - (b.sid ? 0 : 1) || b.n - a.n || a.name.localeCompare(b.name));
+      }
+      return {
+        checks, rev, avg, keep, need,
+        perMonth: exact == null ? null : Math.ceil(exact), perDay: exact == null || !workDays ? null : round1(exact / workDays),
+        factDay: round1(checks / elapsed), margin: m, gpCheck,
+        cover: mg.cover, normM, diff: gpCheck != null && mg.cover >= UNIT_COVER_MIN ? gpCheck - R(avg * normM) : null,
+        comp: compOf(ch), median: median(pos.map((x) => x.sum)), bands, wd, sellers, prev: null,
+      };
+    };
+    const pts: Record<string, FinUnitRow> = {}, order: string[] = [];
+    for (const p of K.pts) {
+      const l = K.list.filter((s) => s.point === p); if (!l.length) continue;
+      const bp = K.be?.points[p];
+      pts[p] = row(l, bp ? bp.fixed + bp.common + bp.credit : 0, p); order.push(p);
+      if (bp?.closedIn) pts[p].closedIn = bp.closedIn;
+    }
+    const net = K.be ? K.be.net.fixed + K.be.net.common + K.be.net.credit : 0;
+    out = { k: R0.k, rates: { ...R0.rates }, workDays, elapsed, all: row(K.list, net, null), pts, order };
   }
-  const net = K.be ? K.be.net.fixed + K.be.net.common + K.be.net.credit : 0;
-  return { k: R0.k, rates: { ...R0.rates }, workDays, elapsed, all: row(K.list, net), pts, order };
+  mc.set(key, out);
+  return out;
+}
+const prevOf = (M: string, r: FinUnitRow | undefined): FinUnitPrev | null =>
+  r && r.checks >= UNIT_PREV_MIN ? { M, checks: r.checks, avg: r.avg, median: r.median, lensShare: r.comp.lensShare, items: r.comp.items, keep: r.keep, factDay: r.factDay } : null;
+function unitOf(c: Ctx, M: string, today: string): FinUnit | null {
+  const u = unitBase(c, M, today); if (!u) return null;
+  const pm = addM(M, -1), pu = pm >= FIN_FROM ? unitBase(c, pm, today) : null;
+  const pts: Record<string, FinUnitRow> = {};
+  for (const p of u.order) { const r = u.pts[p]; pts[p] = { ...r, prev: r.closedIn ? null : prevOf(pm, pu?.pts[p]) }; }
+  return { ...u, all: { ...u.all, prev: prevOf(pm, pu?.all) }, pts };
+}
+
+// ---------- №69 рекомендации ----------
+const pp = (x: number) => Math.round(x * 1000) / 10; // доля 0–1 → проценты с десятыми (без хвостов 9,999…)
+const pct0 = (x: number) => Math.round(x * 100) + " %";
+const n1 = (x: number) => String(round1(x)).replace(".", ",");
+const cut = (t: string, n: number) => (t.length <= n ? t : t.slice(0, n - 1).trimEnd() + "…");
+function recOf(c: Ctx, M: string, today: string, K: Core, u: FinUnit | null): FinRec[] {
+  const out: FinRec[] = [], be = K.be, live = M === today.slice(0, 7);
+  const add = (k: FinRecKey, point: string, severity: 1 | 2 | 3, text: string, why: string) => out.push({ k, point, severity, text: cut(text, REC.textMax), why });
+  // точка, закрытая внутри месяца (settings/sales.closed в пределах M): правила по ней молчат
+  const m1 = M + "-01", mEnd = monthEnd(M), shut = (p: string) => { const x = c.d.closed?.[p]; return !!x && x >= m1 && x <= mEnd; };
+  // правила 1–3: экономика чека точек против сети
+  if (u) {
+    const net = u.all;
+    for (const p of u.order) {
+      const r = u.pts[p]; if (shut(p)) continue;
+      if (r.checks >= REC.minChecks && u.order.length > 1) {
+        if (r.comp.lensShare != null && net.comp.lensShare != null && pp(net.comp.lensShare - r.comp.lensShare) >= REC.lensPP)
+          add("lens", p, 2, `${p}: поднять продажу линз к оправе — линзы в ${pct0(r.comp.lensShare)} чеков против ${pct0(net.comp.lensShare)} по сети`,
+            `чеков ${r.comp.n}, с линзами ${r.comp.frameLens.n + r.comp.lensOnly.n}; по сети ${pct0(net.comp.lensShare)} из ${net.comp.n}`);
+        if (net.avg > 0 && r.avg > 0 && pp(1 - r.avg / net.avg) >= REC.avgPct)
+          add("avg", p, 2, `${p}: средний чек на ${Math.round((1 - r.avg / net.avg) * 100)} % ниже сети — проверить ассортимент и скидки`,
+            `средний чек ${fmtM(r.avg)} против ${fmtM(net.avg)} по сети, чеков ${r.checks}`);
+      }
+      // 3. чеков в день меньше нужного до нуля: только при ≥ REC.minDays рабочих днях точки в месяце (от её первой продажи)
+      if (r.perDay != null && r.factDay < r.perDay) {
+        // первая продажа точки — без погашений долгов и нулевых строк (подарок, служебная строка)
+        let first = ""; for (const s of c.sales) if (s.point === p && s.date && (+s.sum || 0) > 0 && !isRepay(s as SaleX) && (!first || s.date < first)) first = s.date;
+        const P = plCalc(planEnv(c.d, today), M), days = P.work.filter((x) => x >= first && (P.past || x <= today)).length;
+        if (days >= REC.minDays) {
+          const cutBy = Math.max(0, R(r.need - r.keep * r.factDay * u.workDays));
+          add("checks", p, r.factDay < r.perDay * REC.hardShare ? 3 : 2, `${p}: нужно +${n1(r.perDay - r.factDay)} чека в день или сократить постоянные на ${fmtM(cutBy)}`,
+            `до нуля нужно ${n1(r.perDay)} чека в день, сейчас ${n1(r.factDay)}; с чека остаётся ${fmtM(r.keep)}, расходы месяца ${fmtM(r.need)}`);
+        }
+      }
+      // 5. маржа по факту ниже норматива (только при покрытии ценами покупки ≥ UNIT_COVER_MIN)
+      if (r.margin != null && r.cover >= UNIT_COVER_MIN && pp(r.normM - r.margin) >= REC.marginPP)
+        add("margin", p, 2, `${p}: себестоимость выше нормы — проверить закуп и скидки`,
+          `маржа ${pct0(r.margin)} при норме ${pct0(r.normM)}; цены покупки у ${pct0(r.cover)} выручки`);
+    }
+  }
+  // 4. платежи точки (без расходов дня) выше валовой прибыли по прогнозу: прогноз выручки × маржа по факту (прошедший месяц — факт)
+  if (be) for (const p of K.pts) {
+    const x = K.points[p], bp = be.points[p]; if (!x || !bp || shut(p) || be.future) continue;
+    // маржа — только при покрытии ценами покупки ≥ UNIT_COVER_MIN (как правило 5): иначе «факт» — догадка
+    const mg = c.marginOf(K.list.filter((s) => s.point === p)), m = mg.m; if (m == null || mg.cover < UNIT_COVER_MIN) continue;
+    const rev = K.M < today.slice(0, 7) ? x.rev : R(bp.forecast), gpf = R(rev * m);
+    if (x.fixed > gpf) {
+      const top = bp.arts.filter((a) => a.key !== "day" && a.value > 0).sort((a, b) => b.value - a.value).slice(0, 2);
+      add("fixed", p, 3, `${p} не окупает постоянные: крупнейшие — ${top.map((a) => a.name).join(", ")}`,
+        `платежи точки ${fmtM(x.fixed)}, валовая прибыль ${live ? "по прогнозу " : ""}${fmtM(gpf)} (выручка ${fmtM(rev)} × маржа ${pct0(m)}); ${top.map((a) => a.name + " " + fmtM(a.value)).join(", ")}`);
+    }
+  }
+  // 6. прочие расходы «Общее» выросли к прошлому месяцу; идущий месяц — против доли прошлого по прошедшим рабочим дням
+  {
+    const pm = addM(M, -1);
+    if (pm >= FIN_FROM) {
+      const Kp = core(c, pm, today), base = live && K.work > 0 ? R((Kp.other * K.elapsed) / K.work) : Kp.other;
+      if (base > 0 && K.other - base >= REC.otherMin && pp(K.other / base - 1) >= REC.otherPct) {
+        const top = K.otherRows.slice(0, 5);
+        add("other", "Сеть", 1, `Прочие расходы «Общее» выросли на ${Math.round((K.other / base - 1) * 100)} % — разовые траты, проверить`,
+          `${fmtM(K.other)} против ${fmtM(base)}${live ? " (прошлый месяц на эти же рабочие дни)" : " в прошлом месяце"}; крупные: ${top.map((t) => cut(t.n, 30) + " " + fmtM(t.a)).join(", ")}`);
+      }
+    }
+  }
+  // 7. рабочих дней подряд без чеков у точки: только прошедшие дни до позавчера, после первой продажи точки в месяце
+  {
+    const P = plCalc(planEnv(c.d, today), M), lastDay = addD(today, -REC.lag);
+    for (const p of K.pts) {
+      if (shut(p)) continue;
+      const dates = new Set(K.list.filter((s) => s.point === p && (+s.sum || 0) > 0).map((s) => s.date));
+      if (!dates.size) continue;
+      const first = [...dates].sort()[0], days = P.work.filter((x) => x > first && x <= lastDay);
+      let run: string[] = [], best: string[] = [];
+      // самый длинный отрезок рабочих дней без чеков (при равной длине — более ранний)
+      for (const x of days) { if (dates.has(x)) run = []; else { run.push(x); if (run.length > best.length) best = run.slice(); } }
+      if (best.length >= REC.gapDays) {
+        const f = best[0], l = best[best.length - 1];
+        add("gap", p, live ? 3 : 1, `${p}: ${best.length} ${pl(best.length, "рабочий день", "рабочих дня", "рабочих дней")} подряд без чеков (самый долгий перерыв) — проверить выгрузку и работу точки`,
+          `нет чеков ${f.slice(8, 10)}.${f.slice(5, 7)}–${l.slice(8, 10)}.${l.slice(5, 7)}; первая продажа месяца ${first.slice(8, 10)}.${first.slice(5, 7)}`);
+      }
+    }
+  }
+  return out.map((x, i) => ({ x, i })).sort((a, b) => b.x.severity - a.x.severity || a.i - b.i).slice(0, REC.max).map((o) => o.x);
 }
 
 // ---------- №63 ----------
@@ -498,7 +717,7 @@ function backOf(c: Ctx, M: string, today: string): FinBack {
 
 // ---------- месяц целиком ----------
 const cache = new WeakMap<Data, Map<string, FinMonth | null>>();
-/** все 9 блоков группы «Финансы» за месяц M (null — месяц в будущем или раньше FIN_FROM); кэш на (c.d, M, сегодня) */
+/** все 10 блоков группы «Финансы» за месяц M (null — месяц в будущем или раньше FIN_FROM); кэш на (c.d, M, сегодня) */
 export function finMonth(c: Ctx, M: string, today = todayTash()): FinMonth | null {
   let mc = cache.get(c.d);
   if (!mc) { mc = new Map(); cache.set(c.d, mc); }
@@ -510,9 +729,11 @@ export function finMonth(c: Ctx, M: string, today = todayTash()): FinMonth | nul
     const K = core(c, M, today), live = M === cm;
     r = {
       M, today, live, past: M < cm,
-      pl: plOf(c, M, K, live), cash: cashOf(c, M), unit: unitOf(c, M, today, K), be: beOf(K), gap: gapOf(c.d, M, today),
-      pay: payOfPts(c.d, M, K), cust: custOf(c, M, today), ours: oursOf(c.d, M, today), back: backOf(c, M, today),
+      pl: plOf(c, M, K, live), cash: cashOf(c, M), unit: null, be: beOf(K), gap: gapOf(c.d, M, today),
+      pay: payOfPts(c.d, M, K), cust: custOf(c, M, today), ours: oursOf(c.d, M, today), back: backOf(c, M, today), rec: [],
     };
+    r.unit = unitOf(c, M, today);
+    r.rec = recOf(c, M, today, K, r.unit);
   }
   mc.set(key, r);
   return r;

@@ -1,13 +1,15 @@
-// Девять блоков группы «Финансы» (показатели 60–68): тело плиток. Расчёты — в fin.ts, здесь только показ простыми словами.
-import { useState, type ReactNode } from "react";
+// Десять блоков группы «Финансы» (показатели 60–69): тело плиток. Расчёты — в fin.ts, здесь только показ простыми словами.
+import { useRef, useState, type ReactNode } from "react";
 import { Segments } from "@/components/Segments";
 import { RowCards, type RowColumn } from "@/components/RowCards";
+import { Shades, useScrollShade } from "@/components/ScrollShade";
+import { useIsPhone } from "@/lib/useMedia";
 import { go } from "@/lib/go";
 import { cn } from "@/lib/utils";
 import { WaterfallC } from "./charts";
 import { Dim, Sw } from "./parts";
 import { pointColor } from "./base";
-import type { FinBackRow, FinBeRow, FinMonth, FinStep } from "./fin";
+import { UNIT_COVER_MIN, UNIT_WD_MIN, type FinBackRow, type FinBeRow, type FinMix, type FinMonth, type FinRec, type FinStep, type FinUnitRow } from "./fin";
 import { dLong, dShort, fmt, fmtM, MONTHS, pl } from "./util";
 
 /** сумма со знаком и «сум» не добавляем: подпись колонки или текста говорит сама */
@@ -15,12 +17,14 @@ const sg = (n: number) => (n < 0 ? "−" : "") + fmt(Math.abs(n));
 const tone = (n: number) => (n < 0 ? "text-minus" : n > 0 ? "text-plus" : "");
 const monthName = (M: string) => MONTHS[+M.slice(5, 7) - 1] + " " + M.slice(0, 4);
 
-/** короткие подписи столбиков лесенки (полные длинные подписи не помещаются под столбиком) */
+/** короткие подписи столбиков лесенки (полные длинные подписи не помещаются под столбиком; длинные делятся на две строки) */
 const SHORT: Record<string, string> = {
   "Валовая прибыль": "Валовая", "Платежи точек": "Точки", "Расходы дня": "Расх. дня", "Общие расходы": "Общие", "Прочие расходы (Общее)": "Прочие", "Налог с оборота": "Налог", "Бонусы продавцам": "Бонусы",
-  "Чистая прибыль": "Чистая", "Наличные продаж": "Нал. продаж", "Другие приходы": "Прочее", "Расходы кассы": "Расходы", "Сдача и размен": "Размен", "До менеджера": "До менедж.", "Менеджеру": "Менедж.", "До кредита": "До кред.",
+  "Чистая прибыль": "Чистая", "Другие приходы": "Прочее", "Расходы кассы": "Расходы", "Сдача и размен": "Размен", "До менеджера": "До менедж.", "Менеджеру": "Менедж.", "До кредита": "До кред.",
 };
-const short = (s: FinStep[]) => s.map((x) => ({ ...x, label: SHORT[x.label] || x.label }));
+/** на телефоне — ещё короче, одним словом: столбики узкие */
+const PHONE: Record<string, string> = { "Начало месяца": "Начало", "Наличные продажи": "Продажи", "В резерв": "Резерв", "Должно быть": "Итог", "Средний чек": "Чек", "Собственнику": "Итог" };
+const short = (s: FinStep[], phone: boolean) => s.map((x) => ({ ...x, label: (phone && PHONE[x.label]) || SHORT[x.label] || x.label }));
 
 /** пустая карточка: что не посчиталось и почему */
 export const Soft = ({ children }: { children: ReactNode }) => <p className="py-2 text-[13px] leading-snug text-muted-foreground">{children}</p>;
@@ -36,11 +40,21 @@ function Big({ label, v, cls, sub }: { label: string; v: ReactNode; cls?: string
   );
 }
 
-/** лесенка: на узком экране прокручивается вбок внутри блока, страница не шире экрана */
+/** лесенка: на узком экране прокручивается вбок внутри блока (тени по краям), страница не шире экрана;
+ *  ширина столбика — по самому длинному слову подписи, чтобы все подписи и суммы были видны */
 function Ladder({ steps, fill }: { steps: FinStep[]; fill?: boolean }) {
+  const phone = useIsPhone(), ref = useRef<HTMLDivElement>(null), sh = useScrollShade(ref), st = short(steps, phone);
+  // ширина столбика: самое длинное слово подписи (11,5 px ≈ 6,2 px на букву) и самая длинная сумма под столбиком (12 px жирным ≈ 6,4 px);
+  // на компьютере — только нижняя граница 48 px: график сам растягивается на всю ширину блока, прокрутка лишь если места совсем нет
+  const word = Math.max(...st.map((x) => Math.max(...x.label.split(" ").map((w) => w.length))));
+  const num = Math.max(...st.map((x) => (x.value < 0 ? 1 : 0) + fmtM(Math.abs(x.value)).length));
+  const need = Math.max(Math.ceil(word * 6.2) + 8, Math.ceil(num * 6.4) + 6), col = phone ? Math.max(46, need) : 48;
   return (
-    <div data-scroll-ok className="-mx-1 overflow-x-auto px-1">
-      <div style={{ minWidth: steps.length * 56 }}><WaterfallC steps={short(steps)} h={fill ? "fill" : undefined} /></div>
+    <div className="relative -mx-1">
+      <div ref={ref} data-scroll-ok className="overflow-x-auto px-1">
+        <div style={{ minWidth: (phone ? 52 : 66) + st.length * col }}><WaterfallC steps={st} h={fill ? "fill" : undefined} all /></div>
+      </div>
+      <Shades l={sh.l} r={sh.r} />
     </div>
   );
 }
@@ -119,35 +133,116 @@ export function BlockCash({ fm }: { fm: FinMonth }) {
             <Kv k="Поступило на счёт" v={"+" + fmt(b.inn ?? 0)} cls="text-plus" hint="выведено из выписки" />
             <Kv k="Списано со счёта" v={"−" + fmt(b.out)} cls="text-minus" />
             <Kv k="Стало на конец" hint={b.to ? "на " + dShort(b.to) : undefined} v={fmt(b.end)} b />
-            <Kv k="Безнал с продаж" v={fmt(b.sales.total)} hint="терминал, QR/Payme, перечисления" />
-            {b.gap != null && <Kv k="Разница с поступлением" v={sg(b.gap)} cls={b.gap > 0 ? "text-warn" : ""} hint={b.gap > 0 ? "часть безнала ещё в пути или удержана банком" : "поступило больше, чем безнал с продаж"} />}
+            <Kv k="Безналичные продажи" v={fmt(b.sales.total)} hint="терминал, QR/Payme, перечисления" />
+            {b.gap != null && <Kv k="Разница с поступлением" v={sg(b.gap)} cls={b.gap > 0 ? "text-warn" : ""} hint={b.gap > 0 ? "часть безналичных ещё в пути или удержана банком" : "поступило больше, чем безналичных продаж"} />}
           </div>
         )}
-        <Kv k="Резерв" v={fmt(r.bal)} hint={r.mIn || r.mOut ? `за месяц: +${fmtM(r.mIn)} −${fmtM(r.mOut)}` : undefined} b />
+        <Kv k="Резерв (отложено)" v={fmt(r.bal)} hint={r.mIn || r.mOut ? `за месяц: +${fmtM(r.mIn)} −${fmtM(r.mOut)}` : undefined} b />
       </div>
     </div>
   );
 }
 
 // ============ 62. Экономика чека ============
-export function BlockUnit({ fm }: { fm: FinMonth }) {
-  const u = fm.unit, [sel, setSel] = useState("all");
-  if (!u) return <Soft>За {monthName(fm.M)} нет продаж: чек не посчитать.</Soft>;
-  const key = sel === "all" || !u.pts[sel] ? "all" : sel, r = key === "all" ? u.all : u.pts[key];
+const n1 = (x: number) => String(x).replace(".", ",");
+/** проценты везде в одном виде: «40 %» (с неразрывным пробелом) */
+const pc = (x: number | null) => (x == null ? "—" : Math.round(x * 100) + "\u00a0%");
+const pcN = (x: number) => n1(x) + "\u00a0%";
+/** ▲/▼ к прошлому месяцу: проценты (pts — в процентных пунктах для долей); нет прошлого месяца — ничего;
+ *  разница меньше 1 % — «без изменений». Что с чем сравнивается — в подсказке при наведении (what) и в подписи под разрезом */
+function Delta({ cur, prev, pts, what }: { cur: number | null; prev: number | null | undefined; pts?: boolean; what?: string }) {
+  if (cur == null || prev == null || (!pts && !prev)) return null;
+  const v = pts ? Math.round((cur - prev) * 100) : Math.round(((cur - prev) / prev) * 100), t = `${what || "к прошлому месяцу"}: было ${pts ? pc(prev) : Math.abs(prev) >= 1000 ? fmt(prev) : n1(prev)}`;
+  if (!v) return <small title={t} className="ml-1 text-[11.5px] font-normal whitespace-nowrap text-muted-foreground">без изменений</small>;
+  return <small title={t} className={cn("ml-1 text-[11.5px] font-semibold whitespace-nowrap", v > 0 ? "text-plus" : "text-minus")}>{v > 0 ? "▲" : "▼"}{"\u00a0"}{Math.abs(v)}{pts ? "\u00a0п.п." : "\u00a0%"}</small>;
+}
+/** подпись под разрезом: с каким месяцем сравниваем */
+const Vs = ({ pv }: { pv: FinUnitRow["prev"] }) => (pv ? <p className="pz-s">▲/▼ — к прошлому месяцу ({monthName(pv.M)}); «без изменений» — разница меньше 1 %.</p> : null);
+const mixV = (x: FinMix) => (x.n ? <>{x.n} · {x.avg == null ? "—" : fmtM(x.avg)}</> : <Dim />);
+const VIEWS = [{ key: "chk", label: "Чек" }, { key: "mix", label: "Состав" }, { key: "band", label: "Диапазоны" }, { key: "who", label: "Дни и продавцы" }];
+function UnitMain({ fm, r }: { fm: FinMonth; r: FinUnitRow }) {
+  const u = fm.unit!, pv = r.prev;
   const goods = Math.round((r.avg * u.rates.cogs) / 100), tax = Math.round((r.avg * u.rates.tax) / 100), bonus = r.avg - goods - tax - r.keep;
   const steps: FinStep[] = [{ label: "Средний чек", value: r.avg, type: "start" }, { label: "Товар", value: -goods, type: "minus" }, { label: "Налог", value: -tax, type: "minus" }, { label: "Бонус", value: -bonus, type: "minus" }, { label: "Остаётся", value: r.keep, type: "total" }];
   const over = r.perDay != null && r.factDay >= r.perDay;
+  // идущий месяц: число чеков ещё растёт — сравниваем чеки в рабочий день, а не за месяц
+  const chk = fm.live ? <Delta cur={r.factDay} prev={pv?.factDay} what="чеков в день к прошлому месяцу" /> : <Delta cur={r.checks} prev={pv?.checks} what="чеков к прошлому месяцу" />;
   return (
-    <div className="flex min-w-0 flex-col gap-2.5">
-      {u.order.length > 1 && <Segments size="sm" dense aria-label="Точка" items={[{ key: "all", label: "Все точки" }, ...u.order.map((p) => ({ key: p, label: p }))]} value={key} onChange={setSel} />}
+    <>
       <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-2">
-        <Big label="С одного чека остаётся" v={fmt(r.keep) + " сум"} cls={tone(r.keep)} sub={`из среднего чека ${fmt(r.avg)} · ${r.checks} ${pl(r.checks, "чек", "чека", "чеков")} за месяц`} />
+        <Big label="С одного чека остаётся" v={fmt(r.keep) + "\u00a0сум"} cls={tone(r.keep)} sub={<>из среднего чека {fmt(r.avg)}<Delta cur={r.avg} prev={pv?.avg} what="средний чек к прошлому месяцу" /> · {r.checks} {pl(r.checks, "чек", "чека", "чеков")}{chk}</>} />
         {r.perDay != null
-          ? <Big label="Чтобы выйти в ноль, нужно чеков в день" v={<>{String(r.perDay).replace(".", ",")} <small className="text-[14px] font-semibold text-muted-foreground">сейчас {String(r.factDay).replace(".", ",")}</small></>} cls={over ? "text-plus" : "text-warn"} sub={over ? "уже больше нужного: точка в плюсе" : r.perMonth != null ? `за месяц — ${r.perMonth} ${pl(r.perMonth, "чек", "чека", "чеков")}` : undefined} />
+          ? <Big label="Чтобы выйти в ноль, нужно чеков в день" v={<>{n1(r.perDay)} <small className="text-[14px] font-semibold text-muted-foreground">сейчас {n1(r.factDay)}</small></>} cls={over ? "text-plus" : "text-warn"} sub={over ? "уже больше нужного: точка в плюсе" : r.perMonth != null ? `за месяц — ${r.perMonth} ${pl(r.perMonth, "чек", "чека", "чеков")}` : undefined} />
           : <Big label="Чеков в день до нуля" v="—" sub="нет постоянных расходов" />}
       </div>
       <Ladder steps={steps} />
-      <p className="pz-s">Ставки как в «Плане»: товар {String(u.rates.cogs).replace(".", ",")}%, налог {String(u.rates.tax).replace(".", ",")}%, бонус {String(u.rates.bonus).replace(".", ",")}%. Расходы точки за месяц {fmt(r.need)}, рабочих дней {u.workDays}.{r.margin != null && r.gpCheck != null && <> По факту маржа чека {Math.round(r.margin * 100)}% — {fmt(r.gpCheck)} сум до налога и бонуса.</>}</p>
+      <p className="pz-s">Ставки как в «Плане»: товар {pcN(u.rates.cogs)}, налог {pcN(u.rates.tax)}, бонус {pcN(u.rates.bonus)}. Расходы точки за месяц {fmt(r.need)}, рабочих дней {u.workDays}.</p>
+      {r.margin != null && (r.diff != null
+        ? <p className="pz-s">Маржа по факту {pc(r.margin)} против нормы {pc(r.normM)}: <b className={cn("num whitespace-nowrap", tone(r.diff))}>{r.diff > 0 ? "+" : ""}{sg(r.diff)}{"\u00a0"}сум</b> на чек к нормативу.</p>
+        : <p className="pz-s">Маржа по факту {pc(r.margin)}, но цены покупки только у {pc(r.cover)} выручки (нужно от {pc(UNIT_COVER_MIN)}): с нормой не сравниваем.</p>)}
+      {pv && <p className="pz-s">▲/▼ — к прошлому месяцу ({monthName(pv.M)}): средний чек {fmtM(pv.avg)}, {fm.live ? `чеков в день ${n1(pv.factDay)}` : `чеков ${pv.checks}`}; «без изменений» — разница меньше 1 %.</p>}
+    </>
+  );
+}
+function UnitMix({ r }: { r: FinUnitRow }) {
+  const c = r.comp, pv = r.prev;
+  if (!c.n) return <Soft>Нет чеков для разбора состава (задатки, долги и погашения не считаются).</Soft>;
+  return (
+    <div className="flex flex-col">
+      <Kv k="Чеков с очковыми линзами" hint={`из ${c.n} ${pl(c.n, "чека", "чеков", "чеков")}; задатки, долги и погашения не считаются`} v={<>{pc(c.lensShare)}<Delta cur={c.lensShare} prev={pv?.lensShare} pts what="доля к прошлому месяцу" /></>} b />
+      <Kv k="Оправа + линзы" hint="чеков · средний чек" v={mixV(c.frameLens)} />
+      <Kv k="Только линзы" hint="без оправы в чеке" v={mixV(c.lensOnly)} />
+      <Kv k="Без линз" hint="оправы, солнцезащитные, контактные, услуги" v={mixV(c.noLens)} />
+      <Kv k="Позиций в чеке" hint="в среднем строк товара" v={<>{c.items == null ? "—" : n1(c.items)}<Delta cur={c.items} prev={pv?.items} what="позиций в чеке к прошлому месяцу" /></>} />
+      <Vs pv={pv} />
+    </div>
+  );
+}
+function UnitBands({ r }: { r: FinUnitRow }) {
+  if (!r.checks) return <Soft>Чеков нет.</Soft>;
+  return (
+    <div className="flex flex-col gap-2">
+      <Big label="Медиана чека" v={r.median == null ? "—" : fmt(r.median) + "\u00a0сум"} sub={<>половина чеков меньше, половина больше{r.prev?.median != null && <> ·<Delta cur={r.median} prev={r.prev.median} what="медиана к прошлому месяцу" /></>}</>} />
+      <div className="flex flex-col">
+        {r.bands.map((b) => (
+          <div key={b.key} className="flex flex-col gap-1 border-b border-border/60 py-1.5 text-[13px] last:border-0">
+            <div className="flex items-baseline justify-between gap-3"><span className="min-w-0 text-muted-foreground">{b.label}</span><span className="num shrink-0 whitespace-nowrap">{b.n} · {pc(b.share)}</span></div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((b.share || 0) * 100)}%` }} /></div>
+          </div>
+        ))}
+      </div>
+      <Vs pv={r.prev} />
+    </div>
+  );
+}
+function UnitWho({ r, all }: { r: FinUnitRow; all: boolean }) {
+  return (
+    <div className="grid min-w-0 gap-x-6 gap-y-3 @min-[640px]/main:grid-cols-2">
+      <div className="flex min-w-0 flex-col">
+        <b className="text-[12.5px] text-muted-foreground">По дням недели</b>
+        {r.wd.map((w) => <Kv key={w.label} k={w.label} hint={`${w.n} ${pl(w.n, "чек", "чека", "чеков")}`} v={w.few ? <Dim>мало чеков</Dim> : fmtM(w.avg!)} />)}
+        <span className="pz-s mt-1">Средний чек — от {UNIT_WD_MIN} чеков в такой день за месяц.</span>
+      </div>
+      <div className="flex min-w-0 flex-col">
+        <b className="text-[12.5px] text-muted-foreground">По продавцам</b>
+        {all ? <Soft>Выберите точку: продавцы считаются по графику смен точки.</Soft>
+          : r.sellers == null ? <Soft>Точка без графика смен: продавца дня не определить.</Soft>
+          : !r.sellers.length ? <Soft>Чеков нет.</Soft>
+          : r.sellers.map((x) => <Kv key={x.sid || "_"} k={x.name} hint={`${x.n} ${pl(x.n, "чек", "чека", "чеков")}`} v={x.avg == null ? <Dim /> : fmtM(x.avg)} />)}
+      </div>
+    </div>
+  );
+}
+export function BlockUnit({ fm }: { fm: FinMonth }) {
+  const u = fm.unit, [sel, setSel] = useState("all"), [view, setView] = useState("chk");
+  if (!u) return <Soft>За {monthName(fm.M)} нет продаж: чек не посчитать.</Soft>;
+  const key = sel === "all" || !u.pts[sel] ? "all" : sel, r = key === "all" ? u.all : u.pts[key];
+  return (
+    <div className="flex min-w-0 flex-col gap-2.5">
+      {u.order.length > 1 && <Segments size="sm" dense scroll aria-label="Точка" items={[{ key: "all", label: "Все точки" }, ...u.order.map((p) => ({ key: p, label: p }))]} value={key} onChange={setSel} />}
+      <Segments size="sm" dense scroll aria-label="Разрез чека" items={VIEWS} value={view} onChange={setView} />
+      {r.closedIn && <p className="pz-s text-warn">Точка закрыта {dShort(r.closedIn)}: доли общих расходов и кредита на неё не делятся, с прошлым месяцем не сравниваем.</p>}
+      {view === "mix" ? <UnitMix r={r} /> : view === "band" ? <UnitBands r={r} /> : view === "who" ? <UnitWho r={r} all={key === "all"} /> : <UnitMain fm={fm} r={r} />}
     </div>
   );
 }
@@ -179,7 +274,7 @@ function Mini({ days }: { days: { d: string; cash: number; bank: number }[] }) {
   const v = days.map((x) => x.cash + x.bank), lo = Math.min(0, ...v), hi = Math.max(0, ...v), W = 300, H = 56, span = hi - lo || 1;
   const X = (i: number) => (v.length > 1 ? (i / (v.length - 1)) * W : 0), Y = (n: number) => 4 + (1 - (n - lo) / span) * (H - 8);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-14 w-full" preserveAspectRatio="none" role="img" aria-label="Остаток денег по дням до конца месяца">
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-full min-h-14 w-full" preserveAspectRatio="none" role="img" aria-label="Остаток денег по дням до конца месяца">
       <line x1="0" x2={W} y1={Y(0)} y2={Y(0)} stroke="var(--border)" strokeDasharray="4 3" />
       <polyline points={v.map((n, i) => `${X(i).toFixed(1)},${Y(n).toFixed(1)}`).join(" ")} fill="none" stroke="var(--primary)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
       {v.map((n, i) => n < 0 && <circle key={i} cx={X(i)} cy={Y(n)} r="2" fill="var(--minus)" />)}
@@ -191,10 +286,10 @@ export function BlockGap({ fm }: { fm: FinMonth }) {
   if (!g) return <Soft>Прогноз денег строится только на идущий месяц. Выберите текущий месяц, чтобы увидеть ближайший разрыв.</Soft>;
   const f = g.first, pocket = f ? (f.pocket === "cash" ? "в кассе" : f.pocket === "bank" ? "на счёте" : "в кассе и на счёте") : "";
   return (
-    <div className="flex min-w-0 flex-col gap-2.5">
+    <div className="flex min-w-0 flex-1 flex-col gap-2.5">
       {f ? <Big label="Деньги закончатся" v={dLong(f.d)} cls="text-minus" sub={`${pocket}: касса ${sg(f.cash)}, счёт ${sg(f.bank)}`} />
         : <Big label="До конца месяца" v="разрыва не видно" cls="text-plus" sub={`денег хватает до ${dShort(g.horizon)}`} />}
-      <Mini days={g.days} />
+      <div className="flex min-h-14 flex-1 flex-col"><Mini days={g.days} /></div>
       <p className="pz-s">Сейчас: касса {fmt(g.cash0)}, счёт {fmt(g.bank0)}{g.bankDay ? ` (на ${dShort(g.bankDay)})` : ""}. Минимум — {dShort(g.minCash.d)}: касса {sg(g.minCash.v)}; {dShort(g.minBank.d)}: счёт {sg(g.minBank.v)}. Прогноз по платежам и среднему приходу за 4 недели, до конца месяца.</p>
     </div>
   );
@@ -205,7 +300,7 @@ type PayR = NonNullable<FinMonth["pay"]>["rows"][number];
 export function BlockPay({ fm, points }: { fm: FinMonth; points: string[] }) {
   const p = fm.pay;
   if (!p || !p.rows.length) return <Soft>Нет платежей-зарплат и бонусов за {monthName(fm.M)}.</Soft>;
-  const pct = (x: number | null) => (x == null ? "—" : Math.round(x * 100) + "%");
+  const pct = pc;
   const cols: RowColumn<PayR>[] = [
     { key: "p", title: "Точка", main: true, cell: (r) => <><Sw color={pointColor(points, r.p)} />{r.p}</> },
     { key: "pct", title: "Доля выручки", align: "right", cell: (r) => <b>{pct(r.pct)}</b> },
@@ -258,17 +353,18 @@ export function BlockOurs({ fm }: { fm: FinMonth }) {
 }
 
 // ============ 68. Окупаемость ============
-function Back({ r, points }: { r: FinBackRow; points: string[] }) {
+function Back({ r, points, wide = 1 }: { r: FinBackRow; points: string[]; wide?: number }) {
   const term = r.months != null ? <>{String(r.months).replace(".", ",")} <small className="text-[14px] font-semibold text-muted-foreground">мес.</small></> : r.loss ? "пока убыток" : r.few ? "мало данных" : "—";
   return (
-    <div className="glass-inner flex min-w-0 flex-col gap-1.5 rounded-2xl px-4 py-3">
+    <div className={cn("glass-inner flex min-w-0 flex-col gap-1.5 rounded-2xl px-3.5 py-3", wide === 2 && "@min-[640px]/main:col-span-2", wide === 3 && "@min-[640px]/main:col-span-3")}>
       <b className="text-[14px]"><Sw color={pointColor(points, r.p)} />{r.p}</b>
       <span className={cn("num text-[24px] leading-tight font-bold whitespace-nowrap", r.loss && "text-minus")}>{term}</span>
       <span className="pz-s">{r.months != null ? "столько месяцев вернётся всё вложенное" : r.loss ? "окупаемость не наступает: точка в минусе" : r.few ? "нет полного месяца торговли" : "нужны вложения и прибыль"}</span>
       <div className="mt-1 flex flex-col text-[12.5px]">
-        <Kv k="Вложено" v={fmt(r.inv)} />
-        {r.left < r.inv && <Kv k="Ещё не возвращено" v={fmt(r.left)} hint={r.leftMonths != null ? `≈ ${String(r.leftMonths).replace(".", ",")} мес.` : undefined} />}
-        {r.avg != null && <Kv k="Прибыль в месяц" v={sg(r.avg)} cls={tone(r.avg)} hint={`в среднем по ${r.n} ${pl(r.n, "мес.", "мес.", "мес.")}, до кредита`} />}
+        {/* карточки узкие (до трёх в ряд): суммы коротко («40 млн»), точная — при наведении */}
+        <Kv k="Вложено" v={<span title={fmt(r.inv)}>{fmtM(r.inv)}</span>} />
+        {r.left < r.inv && <Kv k="Не возвращено" v={<span title={fmt(r.left)}>{fmtM(r.left)}</span>} hint={r.leftMonths != null ? `≈ ${String(r.leftMonths).replace(".", ",")} мес.` : undefined} />}
+        {r.avg != null && <Kv k="Прибыль в мес." v={<span title={sg(r.avg)}>{r.avg < 0 ? "−" : ""}{fmtM(Math.abs(r.avg))}</span>} cls={tone(r.avg)} hint={`среднее за ${r.n} мес., до кредита`} />}
       </div>
     </div>
   );
@@ -277,5 +373,32 @@ export function BlockBack({ fm, points }: { fm: FinMonth; points: string[] }) {
   const b = fm.back;
   if (!b.rows.length) return <Soft>Вложения не заведены: добавьте в «Платежах» долг учредителю точки, и здесь появится срок окупаемости.</Soft>;
   const rows = [...b.rows].sort((x, y) => (x.p === b.main ? -1 : y.p === b.main ? 1 : 0));
-  return <div className="grid min-w-0 gap-3 @min-[640px]/main:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">{rows.map((r) => <Back key={r.p} r={r} points={points} />)}</div>;
+  // колонок столько, чтобы последний ряд не оставался с одной карточкой: 1–3 точки — в один ряд, 4 — 2 × 2, больше — по 3
+  const n = rows.length, cols = n <= 3 ? n : n === 4 ? 2 : 3;
+  const gc = cols === 3 ? "@min-[640px]/main:grid-cols-3" : cols === 2 ? "@min-[640px]/main:grid-cols-2" : "";
+  return <div className={cn("grid min-w-0 flex-1 gap-3", gc)}>{rows.map((r, i) => <Back key={r.p} r={r} points={points} wide={cols === 3 && i === n - 1 && n % 3 !== 0 ? 4 - (n % 3) : 1} />)}</div>;
+}
+
+// ============ 69. Рекомендации ============
+const SEV: Record<FinRec["severity"], [string, string]> = { 3: ["Срочно", "bg-minus-soft text-minus"], 2: ["Важно", "bg-warn-soft text-warn"], 1: ["К сведению", "bg-muted text-muted-foreground"] };
+export function BlockRec({ fm, points }: { fm: FinMonth; points: string[] }) {
+  const l = fm.rec;
+  if (!l.length) return <Soft>Нет рекомендаций: за {monthName(fm.M)} по цифрам слабых мест не видно (или для правил мало данных).</Soft>;
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <ul className="min-w-0 gap-2.5 @min-[1060px]/main:columns-2">
+        {l.map((x, i) => (
+          <li key={x.k + x.point + i} className="glass-inner mb-2.5 flex min-w-0 break-inside-avoid flex-col gap-1 rounded-2xl px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap", SEV[x.severity][1])}>{SEV[x.severity][0]}</span>
+              <span className="text-[12.5px] text-muted-foreground">{x.point === "Сеть" ? "Сеть" : <><Sw color={pointColor(points, x.point)} />{x.point}</>}</span>
+            </div>
+            <b className="text-[14px] leading-snug">{x.text}</b>
+            <span className="text-[12.5px] leading-snug text-foreground/75 dark:text-muted-foreground">{x.why}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="pz-s">Правила по цифрам блоков «Финансов» этого месяца. Если данных для правила нет, рекомендации по нему не показываются.</p>
+    </div>
+  );
 }

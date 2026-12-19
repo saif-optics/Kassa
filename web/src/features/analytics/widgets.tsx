@@ -159,7 +159,7 @@ export function Owner({ w }: { w: Extract<Widget, { kind: "owner" }> }) {
         {ln("Выручка", o.rev, "", "все точки")}
         {ln("Себестоимость проданного", o.gp > 0 ? -(o.rev - o.gp) : null, "", o.gp > 0 ? `посчитано по ${pctF(o.cover)} выручки${o.cover < 0.995 ? ", остальное — по средней марже" : ""}` : "нет цен покупки")}
         {ln("Валовая прибыль", o.gp, S)}
-        {ln("Расходы", -o.op, "", `${o.n} ${pl(o.n, "строка", "строки", "строк")} из Кассы, резерва и р/с; без закупки товара, вложений в C1 и перемещений`)}
+        {ln("Расходы", -o.op, "", `${o.n} ${pl(o.n, "строка", "строки", "строк")} из Кассы, резерва и р/с; без закупки товара и перемещений`)}
         {o.credit ? ln("Платежи по кредиту", -o.credit, "", "по выписке") : null}
         {o.tp ? ln(`Налог с оборота ${o.tp}%`, -o.tax, "", `с безнала месяца, платится в следующем месяце${o.taxPaid ? ` · в этом месяце уплачено ${fmt(o.taxPaid)} за прошлый` : ""}`) : null}
         {ln("Прибыль до доли менеджера", o.before, S)}
@@ -168,7 +168,7 @@ export function Owner({ w }: { w: Extract<Widget, { kind: "owner" }> }) {
       </tbody></Tbl>
       {o.top.length > 0 && <details className="mt-3"><summary className="cursor-pointer text-[13px] font-medium">Самые крупные расходы месяца</summary>
         <div className="mt-2 flex flex-col gap-1.5">{o.top.slice(0, 8).map((x, i) => <div key={i} className="flex justify-between gap-3 text-[13px]"><span className="min-w-0">{dShort(x.d)} · <span className="text-muted-foreground">{x.f}</span> {x.n}</span><b className="num shrink-0">{fmt(x.a)}</b></div>)}</div></details>}
-      <p className="mt-3 text-[12.5px] text-muted-foreground">Не вошло в прибыль: закупка товара {fmt(o.goods)} (уже в себестоимости), вложения в C1 {fmt(o.inv)}. Деньги считаются по дате оплаты.</p>
+      <p className="mt-3 text-[12.5px] text-muted-foreground">Не вошло в прибыль: закупка товара {fmt(o.goods)} (уже в себестоимости). Деньги считаются по дате оплаты.{o.inv ? <> Справочно: вложения по списку {fmt(o.inv)}; оплаченные из кассы и со счёта уже учтены в расходах.</> : null}</p>
     </>
   );
 }

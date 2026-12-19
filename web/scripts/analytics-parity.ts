@@ -46,7 +46,8 @@ const grpPick = (o: { k: string; rev: number; revC: number; cogs: number; gp: nu
     const an = buildAnalytics(c, f, () => true, "Оправы");
     const md = marginData(c, f), ld = lensData(c, f), lv = lensView(c, f), lc = lensCostView(c, lv.rows);
     const kinds: Record<string, number> = {}; ld.rows.forEach((x) => { const k = [x.kind, x.type, x.idx, x.coat, x.brand].join("|"); kinds[k] = (kinds[k] || 0) + 1; });
-    const o = ownerProfit(c, M0);
+    // эталон снят по прежним правилам «по деньгам» (вложения по словам и тегу C1): сверяем режим legacy, сайт считает current
+    const o = ownerProfit(c, M0, "legacy");
     res[name] = {
       an: { empty: an.empty, cards: an.cards.map((x) => [norm(x.label), norm(x.v), normM(x.d)]), titles: an.widgets.map((w) => w.title) },
       margin: { tot: grpPick(md.tot), pts: md.pts.map(grpPick), cats: md.cats.map(grpPick), prods: md.prods.map(grpPick).sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0)), miss: md.miss.map(grpPick), nodet: R(md.nodet) },

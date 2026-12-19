@@ -3,7 +3,7 @@
 // Подхватываются сами только в режиме ?demo (lib/demoAll.ts); сверка parity их не видит — она читает только lib/demo.ts.
 import type { Row } from "@/lib/source";
 
-/** данные группы «Финансы» в «Аналитике» (analytics/fin.ts, показатели 60–68), которых нет в других демо: сдача наличных на счёт
+/** данные группы «Финансы» в «Аналитике» (analytics/fin.ts, показатели 60–69), которых нет в других демо: сдача наличных на счёт
  *  (перевод, не расход) в каждом из трёх месяцев, долг без суммы и крупный разовый платёж со счёта через 3 дня (в прогнозе виден разрыв).
  *  Остальное для группы уже есть: платежи и учредитель (здесь), KPI и долги покупателей (sales/demo), окупаемость (plan/demo),
  *  выписка (lib/demo, report/demo), касса и резерв (lib/demo). Здесь, а не в analytics/demo.ts: тот файл читает сверка parity «Аналитики». */
@@ -16,6 +16,11 @@ export function demoFin(): Row[] {
   }
   const last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
   out.push({ col: "payments", id: "an_pay_batch", data: { name: "Закуп оправ (партия)", kind: "plan", cat: "other", amount: 95000000, date: iso(new Date(Date.UTC(y, mo, Math.min(dd + 3, last)))), src: "bank", point: "Общее", on: true, createdAt: now - 5e5 } });
+  // список вложений (settings/invest, справочно в №60 «по деньгам»): с 19.12.2026 вложения — только по этому списку
+  out.push({ col: "settings", id: "invest", data: { items: [
+    { d: iso(new Date(Date.UTC(y, mo, Math.max(1, dd - 2)))), p: "C1", n: "Витрины и мебель (демо)", a: 12000000, src: "учредитель" },
+    { d: iso(new Date(Date.UTC(y, mo - 1, 12))), p: "C1", n: "Кондиционер (демо)", a: 6500000, src: "р/с" },
+  ] } });
   out.push({ col: "payments", id: "an_pay_nosum", data: { name: "Долг за ремонт (сумма уточняется)", kind: "debt", cat: "debt", src: "cash", point: "Общее", on: true, createdAt: now - 4e5 } });
   return out;
 }

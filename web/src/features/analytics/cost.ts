@@ -16,6 +16,8 @@ export interface LensRuleCfg { k: string; re: string; pair?: number | null; src?
 export interface LensCfg { rules?: LensRuleCfg[]; bands?: { k: string; pair: number; max?: number | null }[]; sergeli?: string; updatedAt?: number }
 export interface ItemRule { cat: string; name: string; cost?: number; ratio?: number; pack?: { from: number; cost: number }; month?: string }
 export interface FinCfg { months?: string[]; taxPct?: number; mgr?: { points?: string[]; share?: number }; extra?: Record<string, { n?: string; a?: number; b?: string; f?: string }[]> }
+/** вложение из списка settings/invest (решение владельца 19.12.2026: вложения — только по списку, не по словам названий) */
+export interface InvItem { d: string; p: string; n: string; a: number; src: "касса" | "р/с" | "учредитель" }
 export interface PlanCfg { months: Record<string, { total?: number; shares?: Record<string, number> }>; sellers: Record<string, string>; off: number[] }
 
 export const DEF_POINTS = ["Премиум", "Яшнабад", "Сергели", "C1"];
@@ -60,6 +62,8 @@ export interface Ctx {
   planCfg: PlanCfg;
   lensCfg: LensCfg | null;
   finCfg: FinCfg;
+  /** settings/invest.items: битые строки (нет даты, суммы ≤ 0) пропускаются; документа нет — пусто */
+  invest: InvItem[];
   analyticsOff: number[] | null;
   stockItems: BItem[];
   stockMeta: StockPart | null;
@@ -76,6 +80,20 @@ export interface Ctx {
 const docs = <T,>(d: Data, col: string): (T & { id: string })[] => Object.entries(d.rows[col] || {}).map(([id, v]) => ({ ...(v as T), id }));
 const one = <T,>(d: Data, id: string): T | null => ((d.rows.settings || {})[id] as T) || null;
 
+const INV_SRC: InvItem["src"][] = ["касса", "р/с", "учредитель"];
+/** settings/invest {items:[{d, p, n, a, src}]} → список; дата YYYY-MM-DD и сумма > 0 обязательны, src по умолчанию «касса» */
+export function readInvest(raw: unknown): InvItem[] {
+  const items = raw && typeof raw === "object" && Array.isArray((raw as { items?: unknown }).items) ? (raw as { items: unknown[] }).items : [];
+  const out: InvItem[] = [];
+  for (const x of items) {
+    if (!x || typeof x !== "object") continue;
+    const o = x as Record<string, unknown>, a = Number(o.a);
+    if (typeof o.d !== "string" || !/^\d{4}-\d\d-\d\d$/.test(o.d) || !isFinite(a) || !(a > 0)) continue;
+    out.push({ d: o.d, p: String(o.p ?? "").trim(), n: String(o.n ?? "").trim(), a: Math.round(a), src: INV_SRC.includes(o.src as InvItem["src"]) ? (o.src as InvItem["src"]) : "касса" });
+  }
+  return out;
+}
+
 const cache = new WeakMap<Data, Ctx>();
 export function makeCtx(d: Data): Ctx {
   const hit = cache.get(d); if (hit) return hit;
@@ -90,6 +108,7 @@ export function makeCtx(d: Data): Ctx {
   const planCfg: PlanCfg = { months: pc?.months || {}, sellers: Object.assign({}, pc?.sellers || {}), off: Array.isArray(pc?.off) ? (pc!.off as number[]) : [0] };
   const lensCfg = one<LensCfg>(d, "lensCost");
   const finCfg = one<FinCfg>(d, "finance") || {};
+  const invest = readInvest((d.rows.settings || {}).invest);
   const an = one<{ off?: number[] }>(d, "analytics3");
   const analyticsOff = an && Array.isArray(an.off) ? an.off : null;
 
@@ -170,7 +189,7 @@ export function makeCtx(d: Data): Ctx {
     return { rev, cogs, gross: rev - cogs, m: rev ? (rev - cogs) / rev : null, cover: all ? rev / all : 0 };
   };
 
-  const ctx: Ctx = { d, sales, dayExp, batches, stockParts, points, cats, planCfg, lensCfg, finCfg, analyticsOff, stockItems, stockMeta, costOf, lensCostOf, lensRule, lensBand, lensRules, hasItemRules: itemMap.size > 0, marginOf, matcher: (a, b, c) => getMatcher()(a, b, c) };
+  const ctx: Ctx = { d, sales, dayExp, batches, stockParts, points, cats, planCfg, lensCfg, finCfg, invest, analyticsOff, stockItems, stockMeta, costOf, lensCostOf, lensRule, lensBand, lensRules, hasItemRules: itemMap.size > 0, marginOf, matcher: (a, b, c) => getMatcher()(a, b, c) };
   cache.set(d, ctx);
   return ctx;
 }

@@ -11,8 +11,8 @@ import type { BeArt, BeCfg, BeManual, BeRates, Data, Entry, PayItem } from "../.
 import { addM, baseAmount, dueOf, inRange, isOn, list, markOf, matcher, todayTash } from "../pay/logic";
 import { isRepay } from "../sales/debts";
 import type { SaleX } from "../sales/logic";
-import { FIN_CARGO, FIN_CREDIT, FIN_GOODS, FIN_MGR, FIN_MOVE, FIN_TAX } from "../analytics/finWords";
-import { plCalc, planEnv, plPoints, plStats, sumOf } from "./logic";
+import { FIN_CARGO, FIN_CREDIT, FIN_GOODS, FIN_MGR, FIN_MOVE_CUR, FIN_TAX } from "../analytics/finWords";
+import { monthEnd, plCalc, planEnv, plPoints, plStats, sumOf } from "./logic";
 
 // ---------- статьи и настройки ----------
 export const BE_DEFAULT_RATES: BeRates = { cogs: 26, tax: 4, bonus: 3.5 };
@@ -142,6 +142,8 @@ export interface BePoint {
   fixed: number;
   /** доля общих расходов сети (сум и %), basis — по чему делили: выручка прошлого месяца, текущего (у точки без прошлого), поровну */
   common: number; commonPct: number; basis: "prev" | "cur" | "equal";
+  /** закрыта внутри месяца (последний рабочий день YYYY-MM-DD): свои платежи и расходы дня остаются, доли общих и общего кредита нет */
+  closedIn?: string;
   /** кредит точки: свой (статья credit) + доля общего кредита */
   credit: number; creditOwn: BeArtRes; creditShared: number;
   own: number; shared: number; full: number;
@@ -205,11 +207,12 @@ function payLines(d: Data, M: string, pts: string[]): PayLine[] {
 }
 
 // ---------- расходы дня ----------
-/** вложения без названия точки (FIN_INV «Аналитики» ловит и «C1», а у точки C1 так подписаны обычные расходы дня) */
-const BE_INV = /мебел|кондиционер|строй|дизайн|обналич|корп карт/i;
 /** то, что платится платежами или идёт в себестоимость: зарплаты, авансы, аренда, налоги, заказы и закупки товара */
 const BE_STOP = /зарплат|(^|[^а-яё])зп([^а-яё]|$)|з\/п|аванс|оклад|бонус|kpi|кпи|аренд|налог|заказ|закуп|оправ/i;
-const DAY_SKIP = [FIN_GOODS, FIN_MOVE, FIN_CARGO, FIN_CREDIT, FIN_TAX, FIN_MGR, BE_INV, BE_STOP];
+// слов вложений (мебель, кондиционер, стройка, дизайн…) здесь нет: решение владельца 19.12.2026 — всё, что оплачено из кассы, расход;
+// вложения ведутся отдельным списком settings/invest, на расходы дня этот список не влияет
+// переводы — с обналичкой (FIN_MOVE_CUR, решение 19.12.2026): деньги со счёта в кассу не расход
+const DAY_SKIP = [FIN_GOODS, FIN_MOVE_CUR, FIN_CARGO, FIN_CREDIT, FIN_TAX, FIN_MGR, BE_STOP];
 export const beDaySkipWord = (name: string) => DAY_SKIP.some((r) => r.test(String(name || "")));
 const entAmt = (e: Entry) => (typeof e.fact === "number" ? e.fact : +(e.amount || 0));
 const median = (xs: number[]) => { if (!xs.length) return 0; const s = xs.slice().sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
@@ -292,15 +295,19 @@ export function beMonth(d: Data, M: string, cfg: BeCfg | null, today = todayTash
   const commonTotal = commonArts.reduce((a, x) => a + x.value, 0);
   const ccl = cl.filter((x) => x.art === "credit"), creditCommon = art("credit", sum(ccl), cfg?.credit.manual ?? undefined, rowsOf(ccl));
 
-  // доли общих: по выручке прошлого месяца; точка без неё — по выручке текущего; у всех ноль или «поровну» — поровну
+  // доли общих: по выручке прошлого месяца; точка без неё — по выручке текущего; у всех ноль или «поровну» — поровну.
+  // Точка, закрытая внутри месяца (решение владельца 19.12.2026), в деление общих и кредита не входит, её выручка — не в весах;
+  // закрыты внутри месяца все точки — делим между всеми, как раньше
+  const m1 = M + "-01", mEnd = monthEnd(M), closedIn = (p: string) => { const x = env.closed?.[p]; return x && x >= m1 && x <= mEnd ? x : ""; };
+  const open = pts.filter((p) => !closedIn(p)), keys = open.length ? open : pts;
   const pm = addM(M, -1), basis: Record<string, BePoint["basis"]> = {}, w: Record<string, number> = {};
-  pts.forEach((p) => {
+  keys.forEach((p) => {
     if (alloc === "equal") { basis[p] = "equal"; w[p] = 1; return; }
     const a = revenue(d, p, pm), b = a > 0 ? 0 : revenue(d, p, M);
     basis[p] = a > 0 ? "prev" : "cur"; w[p] = a > 0 ? a : b;
   });
-  if (alloc !== "equal" && !pts.some((p) => w[p] > 0)) pts.forEach((p) => { basis[p] = "equal"; w[p] = 1; });
-  const h = hundredths(w, pts), commonBy = splitBy(commonTotal, h, pts), creditBy = splitBy(creditCommon.value, h, pts);
+  if (alloc !== "equal" && !keys.some((p) => w[p] > 0)) keys.forEach((p) => { basis[p] = "equal"; w[p] = 1; });
+  const h = hundredths(w, keys), commonBy = splitBy(commonTotal, h, keys), creditBy = splitBy(creditCommon.value, h, keys);
 
   const k = R.k, th = (x: number) => Math.round(x / k), leftDays = K.left.length;
   const points: Record<string, BePoint> = {};
@@ -324,11 +331,12 @@ export function beMonth(d: Data, M: string, cfg: BeCfg | null, today = todayTash
     const l = K.list.filter((s) => s.point === p), fact = sumOf(l), fb = sumOf(l.filter((s) => s.date < K.today));
     const st = plStats(env, full, fact, fb, K.work, K.done, K.left, K.past, p);
     points[p] = {
-      p, closed: false, arts, fixed, common, commonPct: h[p] / 100, basis: basis[p], credit, creditOwn, creditShared, own, shared, full,
+      p, closed: false, arts, fixed, common, commonPct: (h[p] || 0) / 100, basis: basis[p] || "equal", credit, creditOwn, creditShared, own, shared, full,
       fact, forecast: st.forecast, fLo: st.fLo, fHi: st.fHi,
       v: { full: variant(full, fact, st.forecast, K.past, K.future, leftDays), shared: variant(shared, fact, st.forecast, K.past, K.future, leftDays) },
       empty: fixed === 0 && creditOwn.value === 0,
     };
+    if (closedIn(p) && keys !== pts) points[p].closedIn = closedIn(p);
   }
   const act = pts.map((p) => points[p]), S = (f: (x: BePoint) => number) => act.reduce((a, x) => a + f(x), 0);
   const nf = S((x) => x.fact), nfc = S((x) => x.forecast), nShared = S((x) => x.shared), nFull = S((x) => x.full);

@@ -56,7 +56,7 @@ function PointCard({ res, p, v, varKey, col, i }: { res: BeMonth; p: BePoint; v:
   const [open, setOpen] = useState(false), [art, setArt] = useState<string | null>(null), reduce = useReducedMotion();
   const withCredit = varKey === "full", cost = p.fixed + p.common + (withCredit ? p.credit : 0);
   const stc = colorOf(v.st);
-  const basis = p.basis === "equal" ? "поровну между точками" : p.basis === "cur" ? "по выручке этого месяца" : `по выручке ${pc(p.commonPct)} %`;
+  const basis = p.closedIn ? `закрыта ${p.closedIn.slice(8, 10)}.${p.closedIn.slice(5, 7)} — не делятся` : p.basis === "equal" ? "поровну между точками" : p.basis === "cur" ? "по выручке этого месяца" : `по выручке ${pc(p.commonPct)} %`;
   if (p.closed) return (
     <Card i={i} title={p.p}><p className="text-[13.5px] text-muted-foreground">{p.p} закрыта — в расчёт не входит.</p></Card>
   );
