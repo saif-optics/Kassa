@@ -126,12 +126,13 @@ export const GROUPS: Record<string, string> = { founder: "Учредителю" 
 export const groupName = (g: string) => GROUPS[g] || g;
 export interface DebtLine { key: string; name: string; left: number; n: number; rate?: number }
 /** «Должны всего»: остатки действующих долгов (kind debt) по кредиторам — группа одной строкой, без группы — по названию; долг без суммы не складывается */
-export function debtTotals(d: Data, T = todayTash()) {
+/** of — свой расчёт остатка долга (по умолчанию debtOf; «Финансы» №67 подставляет остаток кредита по телу в долларах) */
+export function debtTotals(d: Data, T = todayTash(), of: (it: PayItem) => ReturnType<typeof debtOf> = (it) => debtOf(d, it, T)) {
   let sum = 0, noSum = 0;
   const by = new Map<string, DebtLine>();
   for (const it of list(d)) {
     if (it.kind !== "debt" || !isOn(it)) continue;
-    const x = debtOf(d, it, T);
+    const x = of(it);
     if (x.left == null) { noSum++; continue; }
     sum += x.left;
     const key = it.group ? "g:" + it.group : "i:" + it.id, o = by.get(key) || { key, name: it.group ? groupName(it.group) : it.name, left: 0, n: 0 };

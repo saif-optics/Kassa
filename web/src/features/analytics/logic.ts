@@ -3,7 +3,9 @@
 import type { Data } from "../../lib/types";
 import { isClosed, joinRu } from "../../lib/closed";
 import { agg, CATCOL, dayList, expFiltered, filtered, inRange, matchOf, PAYCOL, pointColor, prevList, rangeOf, type Bar, type Card, type Flt } from "./base";
-import { checkKey, entAmt, isFrame, isLens, KASSA_POINTS, PAYS, payOf, type Ctx, type S } from "./cost";
+import { checkKey, entAmt, isFrame, isLens, KASSA_POINTS, PAYS, payOf, type Ctx, type FinHist, type S, type TaxBase, taxPctOf } from "./cost";
+import { isRepay } from "../sales/debts";
+import type { SaleX } from "../sales/logic";
 import { addD, dLong, dow, dShort, fmt, fmtM, MONTHS, monthEnd, normS, pctF, pl, today, WD, weekStart, wdIdx } from "./util";
 import { cashState, compute, lastM, recFor } from "../kassa/logic";
 import { FIN_CARGO, FIN_CREDIT, FIN_GOODS, FIN_INV, FIN_MGR, FIN_MOVE, FIN_MOVE_CUR, FIN_TAX } from "./finWords";
@@ -59,20 +61,110 @@ export function finLines(c: Ctx, M: string, mode: FinMode = "current"): FinLine[
   out.forEach((x) => { const n = x.n; x.k = FIN_CREDIT.test(n) ? "credit" : FIN_TAX.test(n) ? "tax" : FIN_MGR.test(n) ? "mgr" : mv.test(n) ? "move" : mode === "legacy" && (x.tag === "C1" || FIN_INV.test(n)) ? "inv" : FIN_CARGO.test(n) ? "cargo" : FIN_GOODS.test(n) || x.tag === "Закуп линз" ? "goods" : "op"; });
   return out;
 }
+const nextM = (m: string) => addD(monthEnd(m), 1).slice(0, 7);
+const sumOfS = (l: S[]) => l.reduce((x, s) => x + (+s.sum || 0), 0);
+const cashlessS = (l: S[]) => l.reduce((x, s) => x + Object.entries(payOf(s)).reduce((y, [k, v]) => y + (k === "Наличные" ? 0 : +v || 0), 0), 0);
+
+// ---------- налог с оборота по базе settings/finance.taxBase (с 19.12.2026, только режим current) ----------
+export const TAX_BASE_TXT: Record<TaxBase, string> = { all: "со всей выручки", cashless: "с безнала", fact: "по факту уплаты" };
+/** налог месяца M: all — tp % от всей выручки (с погашениями), cashless — tp % от безнала, fact — строки «налог с оборота» месяца M+1
+ *  (share — доля точки во всей выручке сети; нет такой строки — откат на all с пометкой «факт ещё не уплачен») */
+export function taxOf(c: Ctx, M: string, x: { all: number; cashless: number }, share = 1): { tax: number; base: TaxBase; used: TaxBase; note: string } {
+  const tp = taxPctOf(c.finCfg), base = c.taxBase;
+  if (base === "fact") {
+    const f = finLines(c, nextM(M)).filter((y) => y.k === "tax").reduce((a, y) => a + y.a, 0);
+    if (f > 0) return { tax: Math.round(f * share), base, used: "fact", note: "" };
+    return { tax: Math.round((x.all * tp) / 100), base, used: "all", note: "факт ещё не уплачен — " + tp + " % со всей выручки" };
+  }
+  return { tax: Math.round(((base === "all" ? x.all : x.cashless) * tp) / 100), base, used: base, note: "" };
+}
+
+// ---------- кредит: тело и проценты (settings/finance.credit.bodyUsd, с 19.12.2026) ----------
+/** курс доллара — от 8 000 до 20 000 сум (иначе это сумма в долларах, дата, номер или опечатка) */
+export const RATE_MIN = 8000, RATE_MAX = 20000;
+export const rateOk = (v: number) => isFinite(v) && v >= RATE_MIN && v <= RATE_MAX;
+/** сразу за числом — знак или слово доллара («10 000$», «10 000 usd», «2 000 долл», «500 у.е.»): это сумма в долларах, а не курс */
+const USD_AFTER = /^\s*(?:\$|usd|долл|у\.?\s?е)/i;
+/** курс доллара из текста строки: «по курсу 12 345,60», «по курсу цб 1$=11876.20», «11,765.43». Десятичный знак — последний из «,»/«.», если есть оба;
+ *  один знак с 1–2 цифрами после — десятичный, с 3 — тысячи. Берём только 8 000–20 000 (иначе это сумма в долларах, дата или номер); сначала — после слова «курс».
+ *  Число, за которым сразу «$», «usd», «долл» или «у.е.», — сумма в долларах, не курс (с 19.12.2026: «погашение кредита 10 000$» не курс 10 000) */
+export function parseRate(text: string): number | null {
+  const t = String(text || ""), i = t.search(/курс/i), parts = i >= 0 ? [t.slice(i), t] : [t];
+  for (const part of parts) {
+    for (const m of part.matchAll(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d+(?:[.,]\d+)*/g)) {
+      if (USD_AFTER.test(part.slice((m.index ?? 0) + m[0].length))) continue;
+      let x = m[0].replace(/[ \u00a0\u202f]/g, "");
+      const hc = x.includes(","), hd = x.includes(".");
+      if (hc && hd) { const dec = x.lastIndexOf(",") > x.lastIndexOf(".") ? "," : "."; x = x.split(dec === "," ? "." : ",").join("").replace(dec, "."); }
+      else if (hc || hd) {
+        const ps = x.split(hc ? "," : ".");
+        if (ps.length === 2 && ps[1].length <= 2) x = ps[0] + "." + ps[1];
+        else if (ps.slice(1).every((q) => q.length === 3)) x = ps.join("");
+        else continue;
+      }
+      const v = Number(x); if (rateOk(v)) return v;
+    }
+  }
+  return null;
+}
+/** курс платежа кредита из «Платежей» (cat credit, rate > 0) — запасной, когда в строке курса нет */
+export function creditPayRate(d: Data): number {
+  for (const it of Object.values(d.items || {})) if (it && it.cat === "credit" && +(it.rate || 0) > 0 && it.on !== false) return +(it.rate || 0);
+  return 0;
+}
+export type RateSrc = "текст" | "курс месяца" | "курс платежа";
+export interface CreditLine { d: string; n: string; a: number; rate: number | null; src: RateSrc | null; usd: number | null; body: number; interest: number }
+export interface CreditSplit { on: boolean; bodyUsd: number; lines: CreditLine[]; total: number; body: number; interest: number; rate: number | null; src: RateSrc | null; note: string }
+/** строки кредита месяца (FIN_CREDIT) → тело и проценты: usd = сумма ÷ курс (текст строки → rates[M] → курс платежа); тело = bodyUsd × курс (не больше суммы)
+ *  только с первой строки месяца, где usd ≥ bodyUsd; остальные строки — проценты; курса нет — вся строка проценты. bodyUsd = 0 — деления нет (всё проценты) */
+export function creditSplit(c: Ctx, M: string): CreditSplit {
+  // курс месяца из настроек — только 8 000–20 000 (опечатку в settings/finance.rates не берём)
+  const bodyUsd = c.creditBodyUsd, mr0 = +((c.finCfg.rates || {})[M] || 0), mr = rateOk(mr0) ? mr0 : 0, pr = creditPayRate(c.d);
+  const L = finLines(c, M).filter((x) => x.k === "credit").sort((x, y) => x.d.localeCompare(y.d));
+  let taken = false, rate: number | null = null, src: RateSrc | null = null, miss = false;
+  const lines = L.map((x): CreditLine => {
+    const tr = parseRate(x.n), r = tr || mr || pr || null, sr: RateSrc | null = tr ? "текст" : mr ? "курс месяца" : pr ? "курс платежа" : null;
+    const a = Math.round(x.a), usd = r ? a / r : null;
+    if (!r) miss = true;
+    let body = 0;
+    if (bodyUsd > 0 && r && !taken && usd! >= bodyUsd) { body = Math.min(a, Math.round(bodyUsd * r)); taken = true; rate = r; src = sr; }
+    return { d: x.d, n: x.n, a, rate: r, src: sr, usd: usd == null ? null : Math.round(usd * 100) / 100, body, interest: a - body };
+  });
+  if (rate == null) { const t = lines.find((x) => x.src === "текст") || lines.find((x) => x.rate); if (t) { rate = t.rate; src = t.src; } else if (mr || pr) { rate = mr || pr; src = mr ? "курс месяца" : "курс платежа"; } }
+  const total = lines.reduce((a, x) => a + x.a, 0), body = lines.reduce((a, x) => a + x.body, 0);
+  const note = !bodyUsd ? "" : miss ? "курс не найден — строка целиком в процентах" : lines.length && !taken ? `платёж меньше ${bodyUsd} $ — целиком проценты` : src && src !== "текст" ? src : "";
+  return { on: bodyUsd > 0, bodyUsd, lines, total, body, interest: total - body, rate, src, note };
+}
+
 export function ownerProfit(c: Ctx, M: string, mode: FinMode = "current") {
   const all = c.sales.filter((s) => (s.date || "").startsWith(M)); if (!all.length) return null;
+  const cur = mode === "current";
   const gpOf = (l: S[]) => { const m = c.marginOf(l), rev = l.reduce((x, s) => x + (+s.sum || 0), 0); return { rev, gp: m.m != null ? m.gross + (rev - m.rev) * m.m : 0, cover: m.cover }; };
-  const cl = (l: S[]) => l.reduce((x, s) => x + Object.entries(payOf(s)).reduce((y, [k, v]) => y + (k === "Наличные" ? 0 : +v || 0), 0), 0);
-  const g = gpOf(all), L = finLines(c, M, mode), sm = (k: string) => L.filter((x) => x.k === k).reduce((y, x) => y + x.a, 0);
-  const op = sm("op") + sm("cargo"), credit = sm("credit"), taxPaid = sm("tax"), goods = sm("goods");
+  // current (с 19.12.2026): погашения долгов — в выручку и в валовую без маржи (товар списан в день продажи), поправки себестоимости cogsAdj[M] — снаружи маржи;
+  // legacy — прежний расчёт (погашения с той же маржой, без поправок) для сверки parity
+  const adjL = cur ? c.cogsAdj[M] || [] : [];
+  const gpX = (l: S[], adj: number) => {
+    if (!cur) return gpOf(l);
+    const nr = l.filter((s) => !isRepay(s as SaleX)), rp = sumOfS(l) - sumOfS(nr), g = gpOf(nr);
+    return { rev: g.rev + rp, gp: g.gp + rp - adj, cover: g.cover, repaid: rp };
+  };
+  const cl = cashlessS;
+  const cogsAdj = adjL.reduce((a, x) => a + x.a, 0);
+  const g = gpX(all, cogsAdj), L = finLines(c, M, mode), sm = (k: string) => L.filter((x) => x.k === k).reduce((y, x) => y + x.a, 0);
+  const op = sm("op") + sm("cargo"), taxPaid = sm("tax"), goods = sm("goods");
+  // кредит: legacy — все строки; current — только проценты, тело — ниже черты (creditBody)
+  const cs = cur ? creditSplit(c, M) : null, credit = cs ? cs.interest : sm("credit");
   // вложения справочно, в прибыль не входят: legacy — строки по словам, current — список settings/invest за месяц
   const inv = mode === "legacy" ? sm("inv") : (c.invest || []).filter((x) => x.d.startsWith(M)).reduce((y, x) => y + x.a, 0);
-  const tp = +(c.finCfg.taxPct || 0), tax = Math.round((cl(all) * tp) / 100);
+  const tp = taxPctOf(c.finCfg);
+  const tx = cur ? taxOf(c, M, { all: g.rev, cashless: cl(all) }) : { tax: Math.round((cl(all) * tp) / 100), base: "cashless" as TaxBase, used: "cashless" as TaxBase, note: "" };
+  const tax = tx.tax;
   const before = g.gp - op - credit - tax;
   const mc = c.finCfg.mgr || {}, mp = Array.isArray(mc.points) ? mc.points : [], share = +(mc.share || 0);
   let mgr: { base: number; share: number; pts: string[]; a: number; adv: number } | null = null;
   if (share && mp.length) {
-    const ml = all.filter((s) => mp.includes(s.point)), mg = gpOf(ml);
+    // налог в базе менеджера — всегда tp % с безнала его магазинов (как в отчётах), от taxBase не зависит
+    const ml = all.filter((s) => mp.includes(s.point)), mg = gpX(ml, adjL.filter((x) => x.p && mp.includes(x.p)).reduce((a, x) => a + x.a, 0));
     // current: строка «Общее» с тегом C1 — расход точки C1 (в базу менеджера Премиума/Яшнабада не входит); прочие расходы «Общее» входят
     const brOf = (x: FinLine) => (mode === "current" && x.b === "Общее" && x.tag === "C1" ? "C1" : x.b);
     const mop = L.filter((x) => x.k === "op" && (brOf(x) === "Общее" || mp.includes(brOf(x)))).reduce((y, x) => y + x.a, 0);
@@ -80,8 +172,26 @@ export function ownerProfit(c: Ctx, M: string, mode: FinMode = "current") {
     mgr = { base, share, pts: mp, a: Math.max(0, Math.round((base * share) / 100)), adv: L.filter((x) => x.k === "mgr").reduce((y, x) => y + x.a, 0) };
   }
   const top = L.filter((x) => x.k === "op" || x.k === "cargo").sort((x, y) => y.a - x.a);
-  return { M, rev: g.rev, gp: g.gp, cover: g.cover, op, credit, tax, tp, taxPaid, inv, goods, before, mgr, owner: before - (mgr ? mgr.a : 0), top, n: top.length };
+  return {
+    M, rev: g.rev, gp: g.gp, cover: g.cover, op, credit, tax, tp, taxPaid, inv, goods, before, mgr, owner: before - (mgr ? mgr.a : 0), top, n: top.length,
+    /** с 19.12.2026 (только current): погашения в выручке, база налога, тело кредита и строки кредита, поправка себестоимости, переводы; hist — месяц по отчёту */
+    repaid: "repaid" in g ? g.repaid : 0, taxBase: tx.base, taxUsed: tx.used, taxNote: tx.note,
+    creditBody: cs ? cs.body : 0, creditSplit: cs, cogsAdj, cogsAdjL: adjL, move: sm("move"), hist: null as FinHist | null,
+  };
 }
+/** №59 за месяц по отчёту владельца (hist): те же поля, что у ownerProfit; расходы — opex без процентов, если проценты внутри opex */
+export function histToOwner(c: Ctx, M: string, h: FinHist): Owner {
+  const interest = h.credit ? h.credit.interest : 0, op = h.opex - (h.credit && h.credit.inOpex ? interest : 0), gp = h.rev - h.cogs;
+  const tp = taxPctOf(c.finCfg), mc = c.finCfg.mgr || {}, mp = Array.isArray(mc.points) ? mc.points : [];
+  const before = h.owner + h.mgr;
+  return {
+    M, rev: h.rev, gp, cover: 1, op, credit: interest, tax: h.tax, tp, taxPaid: 0, inv: h.inv, goods: 0, before,
+    mgr: h.mgr ? { base: NaN, share: +(mc.share || 0), pts: mp, a: h.mgr, adv: h.mgrAdv } : null, owner: h.owner, top: [], n: 0,
+    repaid: h.repaid, taxBase: h.taxBase, taxUsed: h.taxBase, taxNote: "", creditBody: h.credit ? h.credit.body : 0, creditSplit: null, cogsAdj: 0, cogsAdjL: [], move: 0, hist: h,
+  };
+}
+/** месяц по отчёту: только закрытый (строго раньше текущего месяца Ташкента) и есть в settings/finance.hist */
+export const histOf = (c: Ctx, M: string, today: string): FinHist | null => (M < today.slice(0, 7) && c.hist[M]) || null;
 export type Owner = NonNullable<ReturnType<typeof ownerProfit>>;
 
 // ---------- подписи сравнения ----------
@@ -268,8 +378,10 @@ export function buildAnalytics(c: Ctx, F: Flt, on: (id: number) => boolean, pgCa
     W([39], "Маржа по точкам", "Прибыль = выручка − цена покупки × количество. Считаются продажи с известной ценой покупки; «покрытие» — какая доля выручки точки посчитана.", { kind: "marginPts", rows, T, has: !!mg.rev }, true);
   }
   if (on(59)) {
-    const M = (r.to || t).slice(0, 7), fm = Array.isArray(c.finCfg.months) ? c.finCfg.months : [], o = fm.includes(M) ? ownerProfit(c, M) : null;
-    W([59], "Прибыль собственнику", o ? `По отчёту за ${MONTHS[+M.slice(5, 7) - 1].toLowerCase()} ${M.slice(0, 4)}${M === t.slice(0, 7) ? " · на сегодня, месяц не закончен" : ""} · оценка: часть себестоимости ещё рассчитывается` : "", { kind: "owner", o, months: fm, live: M === t.slice(0, 7) }, true);
+    // закрытый месяц с цифрами отчёта (settings/finance.hist) — ровно отчёт; иначе расчёт сайта
+    const M = (r.to || t).slice(0, 7), fm = Array.isArray(c.finCfg.months) ? c.finCfg.months : [], h = histOf(c, M, t);
+    const o = h ? histToOwner(c, M, h) : fm.includes(M) ? ownerProfit(c, M) : null, mn = `${MONTHS[+M.slice(5, 7) - 1].toLowerCase()} ${M.slice(0, 4)}`;
+    W([59], "Прибыль собственнику", o ? (h ? `по отчёту за ${mn}` : `По отчёту за ${mn}${M === t.slice(0, 7) ? " · на сегодня, месяц не закончен" : ""} · оценка: часть себестоимости ещё рассчитывается`) : "", { kind: "owner", o, months: fm, live: M === t.slice(0, 7) }, true);
   }
   const wdCount = [0, 0, 0, 0, 0, 0, 0]; days.forEach((d) => wdCount[wdIdx(d)]++);
   const wdSum = [0, 0, 0, 0, 0, 0, 0]; list.forEach((s) => (wdSum[wdIdx(s.date)] += +s.sum || 0));

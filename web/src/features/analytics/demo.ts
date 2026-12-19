@@ -49,7 +49,15 @@ export function demoExtra(): Row[] {
   });
   set("itemCost", { rules: [{ cat: "Растворы и капли", name: "раствор biotrue 120 мл", cost: 62000 }, { cat: "Аксессуары", name: "футляр для очков", cost: 12000 }, { cat: "Ремонт и услуги", name: "ремонт оправы", ratio: 0.3 }] });
   const M0 = iso(today).slice(0, 7);
-  set("finance", { months: [M0], taxPct: 4, mgr: { points: ["Премиум"], share: 10 }, extra: { [M0]: [{ n: "Интернет и связь", a: 450000, b: "Общее", f: "р/с" }] } });
+  // прошлый месяц — «по отчёту» (settings/finance.hist, №59 и №60 показывают цифры отчёта); все суммы выдуманные.
+  // Нарочно не сходится на мелочь, чтобы на экране были видны сверки: итог отчёта на 150 000 меньше суммы строк (шаг «Разница отчёта»),
+  // сумма статей на 100 000 меньше расходов; база налога отчёта — с безнала, а у идущего месяца — со всей выручки (пометка «база налога другая»)
+  const M1 = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+  const hist = { [M1]: { rev: 180000000, repaid: 4000000, cogs: 70000000, opex: 62000000, opProfit: 48000000, tax: 7200000, taxBase: "cashless", mgr: 9000000, mgrAdv: 4000000, owner: 25650000, checks: 300, inv: 6500000, src: "отчёт",
+    opexArts: [{ n: "Аренда", a: 24000000 }, { n: "Зарплата и выплаты персоналу", a: 26000000 }, { n: "Реклама и маркетинг", a: 5000000 }, { n: "Коммунальные и связь", a: 3500000 }, { n: "Прочее", a: 3400000 }],
+    credit: { body: 24000000, interest: 6000000, inOpex: false, rate: 12000 }, note: "Демо: цифры отчёта выдуманы." } };
+  // тело кредита — 2 000 $ в месяц (остальное — проценты); строка выписки с курсом в тексте — в features/pay/demo.ts (demoFin)
+  set("finance", { months: [M0], taxPct: 4, mgr: { points: ["Премиум"], share: 10 }, extra: { [M0]: [{ n: "Интернет и связь", a: 450000, b: "Общее", f: "р/с" }] }, hist, credit: { bodyUsd: 2000, note: "демо" } });
   // расходы Сергели «за линзы» (по журналу дня считается цена пары)
   for (let d = new Date(start); iso(d) < iso(today); d.setUTCDate(d.getUTCDate() + 3)) {
     if (d.getUTCDay() === 0) continue;

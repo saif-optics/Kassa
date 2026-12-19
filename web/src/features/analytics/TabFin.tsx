@@ -7,7 +7,7 @@ import { FIN_IDS, finMonth, finMonths } from "./fin";
 import { Piece, Puzzle } from "./Puzzle";
 import { MHINT } from "./texts";
 import { BlockBack, BlockBe, BlockCash, BlockCust, BlockGap, BlockOurs, BlockPay, BlockPL, BlockRec, BlockUnit } from "./FinBlocks";
-import { MONTHS } from "./util";
+import { MONTHS, MONTHS_FULL } from "./util";
 
 const KEY = "kassa-web.an.finM";
 const readM = (ms: string[]) => { try { const v = localStorage.getItem(KEY); if (v && ms.includes(v)) return v; } catch { /* нет хранилища */ } return ms[ms.length - 1]; };
@@ -39,14 +39,15 @@ export function TabFin({ c, on }: { c: Ctx; on: (id: number) => boolean }) {
     <div className="flex flex-col gap-3.5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {sw}
-        <span className="pz-s">Месяц выбирается здесь; период вверху страницы на эту вкладку не влияет.</span>
+        <span className="pz-s">Месяц выбирается здесь; период вверху страницы на эту вкладку не влияет.{fm.pl.hist ? " P&L — по отчёту; остальные блоки — расчёт сайта." : ""}</span>
       </div>
       <Puzzle flow pf className="@min-[1060px]/main:auto-rows-auto!">
-        <Col span="@min-[1060px]/main:col-span-12">{P(60, "P&L за месяц", fm.live ? "месяц идёт: на сегодня — факт, по прогнозу — до конца месяца" : undefined, <BlockPL fm={fm} />)}</Col>
+        <Col span="@min-[1060px]/main:col-span-12">{P(60, "P&L за месяц", fm.pl.hist ? `по отчёту за ${MONTHS_FULL[+m.slice(5, 7) - 1].toLowerCase()} ${m.slice(0, 4)}` : fm.live ? "месяц идёт: на сегодня — факт, по прогнозу — до конца месяца" : undefined, <BlockPL fm={fm} />)}</Col>
         <Col span="@min-[1060px]/main:col-span-12">{P(69, "Рекомендации", fm.rec.length ? `${fm.rec.length} по цифрам месяца, сначала срочные` : undefined, <BlockRec fm={fm} points={pts} />)}</Col>
         <Col span="@min-[1060px]/main:col-span-12">{P(61, "Движение денег", "сколько пришло, ушло и осталось", <BlockCash fm={fm} />)}</Col>
         <Col span="@min-[1060px]/main:col-span-5">{P(62, "Экономика одного чека", undefined, <BlockUnit fm={fm} />)}</Col>
-        <Col span="@min-[1060px]/main:col-span-7">{[P(63, "Выход в ноль по точкам", undefined, <BlockBe fm={fm} points={pts} />), P(64, "Ближайший кассовый разрыв", undefined, <BlockGap fm={fm} />)]}</Col>
+        {/* кассовый разрыв — только идущий месяц (прогноз до конца месяца); в прошлых месяцах блока нет, «Выход в ноль» занимает всю колонку */}
+        <Col span="@min-[1060px]/main:col-span-7">{[P(63, "Выход в ноль по точкам", undefined, <BlockBe fm={fm} points={pts} />), fm.live && P(64, "Ближайший кассовый разрыв", undefined, <BlockGap fm={fm} />)]}</Col>
         <Col span="@min-[1060px]/main:col-span-7">{P(65, "Зарплаты в выручке", undefined, <BlockPay fm={fm} points={pts} />)}</Col>
         <Col span="@min-[1060px]/main:col-span-5">{P(66, "Долги покупателей", undefined, <BlockCust fm={fm} points={pts} />)}</Col>
         <Col span="@min-[1060px]/main:col-span-5">{P(67, "Наши долги", undefined, <BlockOurs fm={fm} />)}</Col>

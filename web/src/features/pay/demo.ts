@@ -22,6 +22,14 @@ export function demoFin(): Row[] {
     { d: iso(new Date(Date.UTC(y, mo - 1, 12))), p: "C1", n: "Кондиционер (демо)", a: 6500000, src: "р/с" },
   ] } });
   out.push({ col: "payments", id: "an_pay_nosum", data: { name: "Долг за ремонт (сумма уточняется)", kind: "debt", cat: "debt", src: "cash", point: "Общее", on: true, createdAt: now - 4e5 } });
+  // оплата кредита с курсом в тексте (курс выдуманный): 30 000 000 ÷ 12 345,67 ≈ 2 430 $ ≥ тела 2 000 $ (settings/finance.credit в analytics/demo.ts) →
+  // в №60 «по деньгам» тело 2 000 × 12 345,67 — «Вне P&L», остаток — «Проценты по кредиту»; в №67 у «Кредит» (pay_credit, lib/demo) — «тело снято 1 раз».
+  // Ставится на прошедшее воскресенье месяца: у будних дней выписка своя (lib/demo и report/demo пересобирают их, строка бы потерялась)
+  for (let k = dd - 1; k >= 1; k--) {
+    const sun = new Date(Date.UTC(y, mo, k)); if (sun.getUTCDay() !== 0) continue;
+    out.push({ col: "report", id: iso(sun), data: { date: iso(sun), bank: [{ a: 30000000, n: "Оплата кредита (покупка валюты по курсу 12 345,67)" }] } });
+    break;
+  }
   return out;
 }
 

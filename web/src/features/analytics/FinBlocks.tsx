@@ -10,7 +10,9 @@ import { WaterfallC } from "./charts";
 import { Dim, Sw } from "./parts";
 import { pointColor } from "./base";
 import { UNIT_COVER_MIN, UNIT_WD_MIN, type FinBackRow, type FinBeRow, type FinMix, type FinMonth, type FinRec, type FinStep, type FinUnitRow } from "./fin";
-import { dLong, dShort, fmt, fmtM, MONTHS, pl } from "./util";
+import { TAX_BASE_TXT } from "./logic";
+import type { TaxBase } from "./cost";
+import { dLong, dShort, fmt, fmtM, MONTHS, MONTHS_FULL, pl } from "./util";
 
 /** сумма со знаком и «сум» не добавляем: подпись колонки или текста говорит сама */
 const sg = (n: number) => (n < 0 ? "−" : "") + fmt(Math.abs(n));
@@ -20,7 +22,7 @@ const monthName = (M: string) => MONTHS[+M.slice(5, 7) - 1] + " " + M.slice(0, 4
 /** короткие подписи столбиков лесенки (полные длинные подписи не помещаются под столбиком; длинные делятся на две строки) */
 const SHORT: Record<string, string> = {
   "Валовая прибыль": "Валовая", "Платежи точек": "Точки", "Расходы дня": "Расх. дня", "Общие расходы": "Общие", "Прочие расходы (Общее)": "Прочие", "Налог с оборота": "Налог", "Бонусы продавцам": "Бонусы",
-  "Чистая прибыль": "Чистая", "Другие приходы": "Прочее", "Расходы кассы": "Расходы", "Сдача и размен": "Размен", "До менеджера": "До менедж.", "Менеджеру": "Менедж.", "До кредита": "До кред.",
+  "Чистая прибыль": "Чистая", "Проценты по кредиту": "Проценты", "Разница отчёта": "Разница", "Другие приходы": "Прочее", "Расходы кассы": "Расходы", "Сдача и размен": "Размен", "До менеджера": "До менедж.", "Менеджеру": "Менедж.", "До кредита": "До кред.",
 };
 /** на телефоне — ещё короче, одним словом: столбики узкие */
 const PHONE: Record<string, string> = { "Начало месяца": "Начало", "Наличные продажи": "Продажи", "В резерв": "Резерв", "Должно быть": "Итог", "Средний чек": "Чек", "Собственнику": "Итог" };
@@ -41,18 +43,20 @@ function Big({ label, v, cls, sub }: { label: string; v: ReactNode; cls?: string
 }
 
 /** лесенка: на узком экране прокручивается вбок внутри блока (тени по краям), страница не шире экрана;
- *  ширина столбика — по самому длинному слову подписи, чтобы все подписи и суммы были видны */
+ *  ширина столбика — по самому длинному слову подписи и самой длинной сумме, чтобы все подписи и суммы были видны.
+ *  fill — график растягивается по высоте блока (не ниже 260 px), когда текст слева выше графика */
 function Ladder({ steps, fill }: { steps: FinStep[]; fill?: boolean }) {
   const phone = useIsPhone(), ref = useRef<HTMLDivElement>(null), sh = useScrollShade(ref), st = short(steps, phone);
-  // ширина столбика: самое длинное слово подписи (11,5 px ≈ 6,2 px на букву) и самая длинная сумма под столбиком (12 px жирным ≈ 6,4 px);
-  // на компьютере — только нижняя граница 48 px: график сам растягивается на всю ширину блока, прокрутка лишь если места совсем нет
+  // ширина столбика: самое длинное слово подписи (11,5 px ≈ 6,2 px на букву) и самое длинное число суммы (12 px жирным ≈ 6,4 px на компьютере,
+  // 6,8 px на телефоне); сумма под столбиком в две строки — число, ниже «млн»/«тыс» (см. WaterfallC), поэтому считаем только число.
+  // На компьютере столбик не уже 48 px и не уже числа: график растягивается на всю ширину блока, прокрутка лишь если места совсем нет
   const word = Math.max(...st.map((x) => Math.max(...x.label.split(" ").map((w) => w.length))));
-  const num = Math.max(...st.map((x) => (x.value < 0 ? 1 : 0) + fmtM(Math.abs(x.value)).length));
-  const need = Math.max(Math.ceil(word * 6.2) + 8, Math.ceil(num * 6.4) + 6), col = phone ? Math.max(46, need) : 48;
+  const num = Math.max(...st.map((x) => (x.value < 0 ? 1 : 0) + fmtM(Math.abs(x.value)).split(" ")[0].length));
+  const col = phone ? Math.max(46, Math.ceil(word * 6.2) + 8, Math.ceil(num * 6.8) + 12) : Math.max(48, Math.ceil(num * 6.4) + 10);
   return (
-    <div className="relative -mx-1">
-      <div ref={ref} data-scroll-ok className="overflow-x-auto px-1">
-        <div style={{ minWidth: (phone ? 52 : 66) + st.length * col }}><WaterfallC steps={st} h={fill ? "fill" : undefined} all /></div>
+    <div className={cn("relative -mx-1", fill && "flex flex-1 flex-col")}>
+      <div ref={ref} data-scroll-ok className={cn("overflow-x-auto px-1", fill && "flex flex-1 flex-col")}>
+        <div className={cn(fill && "flex flex-1 flex-col")} style={{ minWidth: (phone ? 52 : 66) + st.length * col, minHeight: fill ? 260 : undefined }}><WaterfallC steps={st} h={fill ? "fill" : undefined} all /></div>
       </div>
       <Shades l={sh.l} r={sh.r} />
     </div>
@@ -78,32 +82,105 @@ function Sec({ title, sub, big, children, chart }: { title: string; sub: string;
   return (
     <div className="grid min-w-0 gap-x-6 gap-y-2 @min-[1060px]/main:grid-cols-[250px_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-2"><div><b className="text-[14.5px]">{title}</b><p className="pz-s">{sub}</p></div>{big}{children}</div>
-      <div className="min-w-0">{chart}</div>
+      <div className="flex min-w-0 flex-col">{chart}</div>
+    </div>
+  );
+}
+/** «Вне P&L» под лесенкой: только цифры, в прибыль не входят */
+function Outside({ rows }: { rows: [string, number, string?][] }) {
+  const l = rows.filter((r) => r[1]);
+  if (!l.length) return null;
+  return (
+    <div className="min-w-0">
+      <b className="text-[13.5px]">Вне P&L</b><span className="pz-s"> — справочно, в прибыль не входит</span>
+      <div className="mt-1">{l.map(([k, v, h]) => <Kv key={k} k={k} hint={h} v={fmt(v)} />)}</div>
+    </div>
+  );
+}
+/** курс доллара — с копейками, как в строке выписки: «12 345,67» */
+const rateTxt = (x: number) => x.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+const sgn = (n: number) => (n < 0 ? "−" : "+") + fmt(Math.abs(n));
+/** сумма внутри текста — не рвётся между строками */
+const Nb = ({ v, s }: { v: number; s?: boolean }) => <span className="num whitespace-nowrap">{s ? sgn(v) : fmt(v)}</span>;
+const monthFull = (M: string) => MONTHS_FULL[+M.slice(5, 7) - 1].toLowerCase() + " " + M.slice(0, 4);
+/** подпись налога — одна для обоих P&L и отчёта: «Налог 4 % со всей выручки» (между числом и % — неразрывный пробел) */
+const taxTxt = (tp: number, base: TaxBase, note?: string) => `Налог${tp ? ` ${tp}\u00a0%` : ""} ${TAX_BASE_TXT[base]}${note ? ` (${note})` : ""}`;
+/** №60 за закрытый месяц: цифры утверждённого отчёта */
+function HistPL({ fm }: { fm: FinMonth }) {
+  const x = fm.pl.hist!, h = x.h, cr = h.credit, per = h.rev > 0 ? Math.round((h.owner / h.rev) * 100) : null;
+  const diff = x.steps.find((s) => s.label === "Разница отчёта")?.value || 0;
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <Sec title="По отчёту" sub={`утверждённый отчёт за ${monthFull(fm.M)}: цифры как в отчёте, расчёт сайта за этот месяц не показывается`}
+        big={<Big label="Остаётся собственнику" v={sg(h.owner)} cls={tone(h.owner)} sub={h.ownerEst ? "в отчёте — оценка" : undefined} />}
+        chart={<Ladder steps={x.steps} fill />}>
+        {per != null && <p className="pz-s">С каждых 100 сум выручки собственнику остаётся <b className={tone(h.owner)}>{per}</b> сум.</p>}
+        <p className="pz-s">
+          {h.repaid > 0 && <>Выручка — в т.ч. погашения долгов <Nb v={h.repaid} />. </>}
+          {taxTxt(fm.pl.hist!.tp, h.taxBase)}.{cr && cr.interest > 0 && cr.inOpex && <> Проценты по кредиту <Nb v={cr.interest} /> в отчёте — внутри расходов, здесь показаны отдельно.</>}
+          {h.mgrAdv > 0 && <> Менеджеру выплачено авансом <Nb v={h.mgrAdv} />.</>}
+        </p>
+        {(x.artsDiff !== 0 || x.opDiff !== 0 || diff !== 0) && <p className="pz-s text-warn">
+          {x.artsDiff !== 0 && <>Статьи отчёта не сходятся на <Nb v={x.artsDiff} s /> (сумма статей против расходов <Nb v={h.opex} />). </>}
+          {x.opDiff !== 0 && <>Операционная прибыль отчёта не сходится на <Nb v={x.opDiff} s /> (выручка − товар − расходы). </>}
+          {diff !== 0 && <>Итог отчёта не сходится с суммой строк на <Nb v={diff} s /> — шаг «Разница отчёта».</>}
+        </p>}
+        {h.note && <p className="pz-s">{h.note}</p>}
+      </Sec>
+      <div className="flex min-w-0 flex-col gap-3">
+        {x.arts.length > 0 && <details className="min-w-0">
+          <summary className="cursor-pointer text-[13.5px] font-semibold">Статьи расходов по отчёту · {x.arts.length}</summary>
+          <div className="mt-1">{x.arts.map((a, i) => <Kv key={i} k={a.n} v={fmt(a.a)} />)}<Kv k="Всего расходов" v={fmt(h.opex)} b /></div>
+        </details>}
+        <Outside rows={[["Тело кредита", x.outside.body, cr?.rate ? `по отчёту, курс ${rateTxt(cr.rate)}` : "по отчёту"], ["Вложения", x.outside.inv]]} />
+      </div>
+      <p className="pz-s">Цифры точек и остальные блоки за этот месяц — расчёт сайта, не отчёта.</p>
     </div>
   );
 }
 export function BlockPL({ fm }: { fm: FinMonth }) {
-  const { money, month } = fm.pl, [fc, setFc] = useState(false);
+  const { money, month, outside, taxBaseDiff } = fm.pl, [fc, setFc] = useState(false);
+  if (fm.pl.hist) return <div className="flex min-w-0 flex-col gap-3">{taxBaseDiff && <p className="pz-s text-warn">▲/▼ к прошлому месяцу: {taxBaseDiff}.</p>}<HistPL fm={fm} /></div>;
   if (!money && !month) return <Soft>За {monthName(fm.M)} нет продаж и расходов: считать нечего.</Soft>;
   const col = month ? (fm.live && month.fc && fc ? month.fc : month.cur) : null;
   const per = (net: number, rev: number) => (rev > 0 ? Math.round((net / rev) * 100) : null);
   const p1 = money ? per(money.owner, money.rev) : null, p2 = col ? per(col.net, col.rev) : null;
+  const mc = month?.credit;
   return (
     <div className="flex min-w-0 flex-col gap-6">
+      {taxBaseDiff && <p className="pz-s text-warn">Сравнение с прошлым месяцем: {taxBaseDiff}.</p>}
       <Sec title="По деньгам" sub="как в «Прибыли собственнику»: что реально заплачено и получено"
         big={money ? <Big label="Остаётся собственнику" v={sg(money.owner)} cls={tone(money.owner)} /> : null}
-        chart={money ? <Ladder steps={money.steps} /> : <Soft>Нет цен покупки или выручки: прибыль по деньгам не посчитать.</Soft>}>
+        chart={money ? <Ladder steps={money.steps} fill /> : <Soft>Нет цен покупки или выручки: прибыль по деньгам не посчитать.</Soft>}>
         {p1 != null && <p className="pz-s">С каждых 100 сум выручки собственнику остаётся <b className={tone(money!.owner)}>{p1}</b> сум.</p>}
+        {money && <p className="pz-s">
+          {money.repaid > 0 && <>Выручка — в т.ч. погашения долгов <Nb v={money.repaid} />. </>}
+          {taxTxt(money.tp, money.taxUsed, money.taxNote)}{money.taxPaid ? <>; уплачено по выписке <Nb v={money.taxPaid} /> (за прошлый месяц)</> : ""}.
+          {money.creditOn && <> Кредит — только проценты{money.creditBody ? <>; тело <Nb v={money.creditBody} /> — по строке выписки, вне P&L</> : ""}{money.creditNote ? ` (${money.creditNote})` : ""}.</>}
+          {money.cogsAdj !== 0 && <> Товар с поправкой <Nb v={money.cogsAdj} s />.</>}
+        </p>}
       </Sec>
       <Sec title="По месяцу" sub="все расходы месяца целиком: платежи, налог и бонусы начислены"
         big={col ? <Big label={fm.live && month?.fc && fc ? "Чистая прибыль по прогнозу" : fm.live ? "Чистая прибыль на сегодня" : "Чистая прибыль"} v={sg(col.net)} cls={tone(col.net)} /> : null}
-        chart={month && col ? <Ladder steps={col.steps} /> : <Soft>За месяц нет продаж: прибыль по месяцу не посчитать.</Soft>}>
+        chart={month && col ? <Ladder steps={col.steps} fill /> : <Soft>За месяц нет продаж: прибыль по месяцу не посчитать.</Soft>}>
         {month && col && <>
           {fm.live && month.fc && <Segments size="sm" dense aria-label="Месяц идёт" items={[{ key: "now", label: "На сегодня" }, { key: "fc", label: "По прогнозу" }]} value={fc ? "fc" : "now"} onChange={(k) => setFc(k === "fc")} />}
-          {p2 != null && <p className="pz-s">С каждых 100 сум выручки остаётся <b className={tone(col.net)}>{p2}</b> сум.{month.repaid > 0 && <> Погашения долгов ({fmt(month.repaid)}) в выручку не входят.</>}</p>}
+          {p2 != null && <p className="pz-s">С каждых 100 сум выручки остаётся <b className={tone(col.net)}>{p2}</b> сум.{month.repaid > 0 && <> Выручка — в т.ч. погашения долгов <Nb v={month.repaid} />.</>}</p>}
+          <p className="pz-s">
+            {taxTxt(month.tp, month.taxUsed, month.taxNote)}.
+            {month.cogsAdj !== 0 && <> Товар с поправкой <Nb v={month.cogsAdj} s />.</>}
+            {(month.fines !== 0 || month.raises !== 0) && <> В окладах: {month.fines !== 0 && <>штрафы <Nb v={month.fines} s /></>}{month.fines !== 0 && month.raises !== 0 && " / "}{month.raises !== 0 && <>надбавки <Nb v={month.raises} s /></>}.</>}
+            {mc?.on && mc.full > 0 && <> Проценты по кредиту = платёж <Nb v={mc.full} /> − тело <Nb v={mc.body} />{mc.rate ? <> (плановое: <span className="num whitespace-nowrap">{fmt(mc.bodyUsd)}{"\u00a0"}$</span> × курс <span className="num whitespace-nowrap">{rateTxt(mc.rate)}</span>{mc.src && mc.src !== "текст" ? ", " + mc.src : ""}{mc.body < Math.round(mc.bodyUsd * mc.rate) ? ", не больше платежа" : ""})</> : ""}{mc.note && !mc.rate ? ` — ${mc.note}` : ""}; выход в ноль и окупаемость считают весь платёж.</>}
+          </p>
           {month.noBe && <p className="pz-s text-warn">Постоянные расходы и кредит не заведены: прибыль завышена.</p>}
         </>}
       </Sec>
+      {outside && <Outside rows={[
+        ["Тело кредита", outside.body, "по строке выписки"],
+        ...(outside.taxPaid != null ? [["Налог за прошлый месяц", outside.taxPaid, "уплачен в этом месяце, в P&L прошлого месяца"] as [string, number, string]] : []),
+        ["Вложения по списку", outside.inv],
+        ["Переводы", outside.move, "сдача, размен, межбанк, обналичка"],
+      ]} />}
     </div>
   );
 }
@@ -178,8 +255,8 @@ function UnitMain({ fm, r }: { fm: FinMonth; r: FinUnitRow }) {
       <Ladder steps={steps} />
       <p className="pz-s">Ставки как в «Плане»: товар {pcN(u.rates.cogs)}, налог {pcN(u.rates.tax)}, бонус {pcN(u.rates.bonus)}. Расходы точки за месяц {fmt(r.need)}, рабочих дней {u.workDays}.</p>
       {r.margin != null && (r.diff != null
-        ? <p className="pz-s">Маржа по факту {pc(r.margin)} против нормы {pc(r.normM)}: <b className={cn("num whitespace-nowrap", tone(r.diff))}>{r.diff > 0 ? "+" : ""}{sg(r.diff)}{"\u00a0"}сум</b> на чек к нормативу.</p>
-        : <p className="pz-s">Маржа по факту {pc(r.margin)}, но цены покупки только у {pc(r.cover)} выручки (нужно от {pc(UNIT_COVER_MIN)}): с нормой не сравниваем.</p>)}
+        ? <p className="pz-s">Маржа по факту{r.adj ? ` (с поправкой ${sgn(r.adj)})` : ""} {pc(r.margin)} против нормы {pc(r.normM)}: <b className={cn("num whitespace-nowrap", tone(r.diff))}>{r.diff > 0 ? "+" : ""}{sg(r.diff)}{"\u00a0"}сум</b> на чек к нормативу.</p>
+        : <p className="pz-s">Маржа по факту{r.adj ? ` (с поправкой ${sgn(r.adj)})` : ""} {pc(r.margin)}, но цены покупки только у {pc(r.cover)} выручки (нужно от {pc(UNIT_COVER_MIN)}): с нормой не сравниваем.</p>)}
       {pv && <p className="pz-s">▲/▼ — к прошлому месяцу ({monthName(pv.M)}): средний чек {fmtM(pv.avg)}, {fm.live ? `чеков в день ${n1(pv.factDay)}` : `чеков ${pv.checks}`}; «без изменений» — разница меньше 1 %.</p>}
     </>
   );
@@ -274,7 +351,7 @@ function Mini({ days }: { days: { d: string; cash: number; bank: number }[] }) {
   const v = days.map((x) => x.cash + x.bank), lo = Math.min(0, ...v), hi = Math.max(0, ...v), W = 300, H = 56, span = hi - lo || 1;
   const X = (i: number) => (v.length > 1 ? (i / (v.length - 1)) * W : 0), Y = (n: number) => 4 + (1 - (n - lo) / span) * (H - 8);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-full min-h-14 w-full" preserveAspectRatio="none" role="img" aria-label="Остаток денег по дням до конца месяца">
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-full min-h-28 w-full" preserveAspectRatio="none" role="img" aria-label="Остаток денег по дням до конца месяца">
       <line x1="0" x2={W} y1={Y(0)} y2={Y(0)} stroke="var(--border)" strokeDasharray="4 3" />
       <polyline points={v.map((n, i) => `${X(i).toFixed(1)},${Y(n).toFixed(1)}`).join(" ")} fill="none" stroke="var(--primary)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
       {v.map((n, i) => n < 0 && <circle key={i} cx={X(i)} cy={Y(n)} r="2" fill="var(--minus)" />)}
@@ -289,7 +366,7 @@ export function BlockGap({ fm }: { fm: FinMonth }) {
     <div className="flex min-w-0 flex-1 flex-col gap-2.5">
       {f ? <Big label="Деньги закончатся" v={dLong(f.d)} cls="text-minus" sub={`${pocket}: касса ${sg(f.cash)}, счёт ${sg(f.bank)}`} />
         : <Big label="До конца месяца" v="разрыва не видно" cls="text-plus" sub={`денег хватает до ${dShort(g.horizon)}`} />}
-      <div className="flex min-h-14 flex-1 flex-col"><Mini days={g.days} /></div>
+      <div className="flex min-h-28 flex-1 flex-col"><Mini days={g.days} /></div>
       <p className="pz-s">Сейчас: касса {fmt(g.cash0)}, счёт {fmt(g.bank0)}{g.bankDay ? ` (на ${dShort(g.bankDay)})` : ""}. Минимум — {dShort(g.minCash.d)}: касса {sg(g.minCash.v)}; {dShort(g.minBank.d)}: счёт {sg(g.minBank.v)}. Прогноз по платежам и среднему приходу за 4 недели, до конца месяца.</p>
     </div>
   );
@@ -341,7 +418,10 @@ export function BlockOurs({ fm }: { fm: FinMonth }) {
   const o = fm.ours;
   if (!o.rows.length) return <Soft>Долгов в «Платежах» нет.</Soft>;
   const cols: RowColumn<OurR>[] = [
-    { key: "n", title: "Кому", main: true, cell: (r) => <>{r.name}{r.total > 0 && <small className="block text-[12px] font-normal text-muted-foreground">оплачено {fmtM(r.paid)} из {fmtM(r.total)}</small>}</> },
+    // ячейки таблицы не переносят строки (TableCell nowrap): длинное название и подпись кредита переносим сами, иначе колонка «Осталось» уходит за край блока
+    { key: "n", title: "Кому", main: true, cell: (r) => <span className="block whitespace-normal">{r.name}{r.total > 0 && <small className="block text-[12px] font-normal text-muted-foreground">{r.usd
+      ? <>осталось <Nb v={r.usd.left} />{"\u00a0"}$ из <Nb v={r.usd.total} />{"\u00a0"}$ · тело снято {r.usd.n} {pl(r.usd.n, "раз", "раза", "раз")} · курс <span className="num whitespace-nowrap">{rateTxt(r.usd.rate)}</span></>
+      : <>оплачено {fmtM(r.paid)} из {fmtM(r.total)}</>}</small>}</span> },
     { key: "left", title: "Осталось", align: "right", cell: (r) => r.left == null ? <span className="font-normal text-warn">сумма не задана</span> : fmt(r.left) },
   ];
   return (
@@ -376,7 +456,7 @@ export function BlockBack({ fm, points }: { fm: FinMonth; points: string[] }) {
   // колонок столько, чтобы последний ряд не оставался с одной карточкой: 1–3 точки — в один ряд, 4 — 2 × 2, больше — по 3
   const n = rows.length, cols = n <= 3 ? n : n === 4 ? 2 : 3;
   const gc = cols === 3 ? "@min-[640px]/main:grid-cols-3" : cols === 2 ? "@min-[640px]/main:grid-cols-2" : "";
-  return <div className={cn("grid min-w-0 flex-1 gap-3", gc)}>{rows.map((r, i) => <Back key={r.p} r={r} points={points} wide={cols === 3 && i === n - 1 && n % 3 !== 0 ? 4 - (n % 3) : 1} />)}</div>;
+  return <div className={cn("grid min-w-0 flex-1 items-start gap-3", gc)}>{rows.map((r, i) => <Back key={r.p} r={r} points={points} wide={cols === 3 && i === n - 1 && n % 3 !== 0 ? 4 - (n % 3) : 1} />)}</div>;
 }
 
 // ============ 69. Рекомендации ============

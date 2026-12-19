@@ -3,6 +3,10 @@
 // движение денег (касса как в «Кассе»: остаток прошлого месяца, сдача на счёт, резерв, пересчёт; счёт по выписке), экономика чека
 // (25 чеков за месяц при пороге 10 млн, чеке 1 млн и k = 0,4), выход в ноль, разрыв, зарплаты в выручке, долги покупателей на границе
 // месяца, наши долги на конец месяца, окупаемость (убыток → срока нет, нет месяцев → «мало данных»), право fin (canFin), месяцы и кэш;
+// с 19.12.2026 (U3): закрытые месяцы по отчёту (settings/finance.hist), база налога taxBase (all по умолчанию / cashless / fact), кредит — тело и проценты
+// (курс из текста строки), погашения в выручке и валовой без маржи, поправки себестоимости cogsAdj, штрафы и надбавки окладов в №60, остаток кредита по телу (№67).
+// U4: «10 000$» курсом не считается, курс месяца только 8 000–20 000, ручные оплаты кредита — телом не больше bodyUsd в месяц, сверка цифр отчёта,
+// правило 4 и №65 — погашения без маржи / без погашений.
 // с 19.12.2026: вложения только по списку settings/invest (слова и тег C1 — расход, режим legacy — прежний), расширенная экономика чека
 // (состав, медиана, диапазоны, дни недели, продавцы по графику смен, маржа против норматива, прошлый месяц) и рекомендации №69.
 // Запуск: npx tsx scripts/fin-check.ts — падает с кодом 1 при любом расхождении. Все суммы и названия выдуманные.
@@ -14,7 +18,7 @@ import { demoExtra as planDemo } from "../src/features/plan/demo";
 import { demoExtra as salesDemo } from "../src/features/sales/demo";
 import { demoExtra as anDemo } from "../src/features/analytics/demo";
 import { makeCtx } from "../src/features/analytics/cost";
-import { ownerProfit } from "../src/features/analytics/logic";
+import { creditSplit, histOf, histToOwner, ownerProfit, parseRate } from "../src/features/analytics/logic";
 import { FIN_IDS, finMonth, finMonths, type FinMonth, type FinRec, type FinStep } from "../src/features/analytics/fin";
 import { kpiMonthOf } from "../src/features/pay/kpiLogic";
 import { canFin } from "../src/lib/access";
@@ -67,18 +71,21 @@ const d = toData(ROWS), c = makeCtx(d), F = must(finMonth(c, M, T));
 // ---------- 60. P&L ----------
 {
   const m = F.pl.money!;
-  // ownerProfit: выручка 7 500 000 (с погашением), маржа 5,2 / 7 на непокрытые 500 000 → валовая 5 571 429; расходы 100 000 + 20 000 + 70 000 (из резерва);
-  // кредит по выписке 500 000; налог 4 % × безнал 6 000 000 = 240 000; собственнику 4 641 429
-  eq([m.rev, m.goods, m.gp, m.op, m.tax, m.credit, m.mgr, m.owner], [7500000, 1928571, 5571429, 190000, 240000, 500000, 0, 4641429], "по деньгам: шаги вручную");
+  // ownerProfit (с 19.12.2026): выручка 7 500 000 (с погашением 500 000); валовая продаж 7 000 000 − 1 800 000 = 5 200 000 + погашение без маржи 500 000 = 5 700 000;
+  // расходы 100 000 + 20 000 + 70 000 (из резерва); кредит по выписке 500 000 (тело не задано — всё проценты);
+  // налог: taxBase не задан → «all» = 4 % × 7 500 000 = 300 000; собственнику 5 700 000 − 190 000 − 500 000 − 300 000 = 4 710 000
+  eq([m.rev, m.goods, m.gp, m.op, m.tax, m.credit, m.mgr, m.owner], [7500000, 1800000, 5700000, 190000, 300000, 500000, 0, 4710000], "по деньгам: шаги вручную");
+  eq([m.repaid, m.taxBase, m.taxUsed, m.creditOn, m.creditBody], [500000, "all", "all", false, 0], "по деньгам: погашения, база налога по умолчанию all, кредит без деления");
   eq(m.owner, Math.round(ownerProfit(c, M)!.owner), "по деньгам = «Прибыль собственнику» (№59)");
   ok(walk(m.steps), "по деньгам: лесенка сходится");
   const x = F.pl.month!.cur;
-  // по месяцу: выручка без погашения 7 000 000, товар 1 800 000, платежи точек 9 500 000, расходы дня 120 000 (вода и такси),
-  // прочие (Общее) 70 000 — ремонт из резерва (сдача на счёт — перевод, не входит), налог 4 % × 6 000 000 = 240 000, бонусов нет;
-  // до кредита −4 730 000; кредит 500 000; чистая −5 230 000. Расходы по составу = «по деньгам»: 120 000 + 70 000 = 190 000
-  eq([x.rev, x.goods, x.gp, x.fixed, x.day, x.common, x.other, x.tax, x.bonus, x.before, x.credit, x.mgr, x.net], [7000000, 1800000, 5200000, 9500000, 120000, 0, 70000, 240000, 0, -4730000, 500000, 0, -5230000], "по месяцу: шаги вручную");
+  // по месяцу (с 19.12.2026): выручка с погашением 7 500 000, товар 1 800 000 (погашение без маржи), платежи точек 9 500 000, расходы дня 120 000 (вода и такси),
+  // прочие (Общее) 70 000 — ремонт из резерва (сдача на счёт — перевод, не входит), налог 4 % × 7 500 000 = 300 000, бонусов нет;
+  // до кредита 5 700 000 − 9 500 000 − 120 000 − 70 000 − 300 000 = −4 290 000; кредит 500 000; чистая −4 790 000. Расходы по составу = «по деньгам»: 120 000 + 70 000 = 190 000
+  eq([x.rev, x.goods, x.gp, x.fixed, x.day, x.common, x.other, x.tax, x.bonus, x.before, x.credit, x.mgr, x.net], [7500000, 1800000, 5700000, 9500000, 120000, 0, 70000, 300000, 0, -4290000, 500000, 0, -4790000], "по месяцу: шаги вручную");
+  eq([x.rev, x.gp], [m.rev, m.gp], "оба P&L: одна выручка и валовая (погашения в обоих без маржи)");
   eq(x.day + x.other, m.op, "по месяцу: расходы Кассы те же, что «по деньгам»");
-  eq([F.pl.month!.repaid, F.pl.month!.fc, F.pl.live, F.pl.month!.noBe], [500000, null, false, false], "по месяцу: погашение отдельно, прошлый месяц без прогноза");
+  eq([F.pl.month!.repaid, F.pl.month!.fc, F.pl.live, F.pl.month!.noBe], [500000, null, false, false], "по месяцу: погашение в выручке (показано отдельно), прошлый месяц без прогноза");
   eq(F.pl.month!.arts.filter((a) => a.a).map((a) => [a.key, a.a]), [["salary", 1000000], ["rent", 8500000], ["day", 120000], ["other_common", 70000]], "по месяцу: статьи");
   ok(walk(x.steps), "по месяцу: лесенка сходится");
 }
@@ -170,8 +177,9 @@ const d = toData(ROWS), c = makeCtx(d), F = must(finMonth(c, M, T));
 // ---------- 68. окупаемость ----------
 {
   const b = must(finMonth(c, "2026-12", T)).back, row = (p: string) => b.rows.find((r) => r.p === p)!;
-  // полный месяц один — ноябрь. Премиум до кредита −8 460 000 → убыток; Сергели 5 000 000 − 1 000 000 − налог 200 000 = 3 800 000 → 19 000 000 / 3 800 000 = 5 мес.
-  eq([row("Премиум").avg, row("Премиум").months, row("Премиум").loss], [-8460000, null, true], "Премиум: прибыль ≤ 0 → срока нет");
+  // полный месяц один — ноябрь. Премиум до кредита: 1 200 000 − 9 500 000 − 120 000 − налог 4 % × 2 000 000 (база all) 80 000 = −8 500 000 → убыток;
+  // Сергели 5 000 000 − 1 000 000 − налог 200 000 = 3 800 000 → 19 000 000 / 3 800 000 = 5 мес.
+  eq([row("Премиум").avg, row("Премиум").months, row("Премиум").loss], [-8500000, null, true], "Премиум: прибыль ≤ 0 → срока нет");
   eq([row("Сергели").inv, row("Сергели").n, row("Сергели").avg, row("Сергели").months, row("Сергели").leftMonths], [19000000, 1, 3800000, 5, 5], "Сергели: 5 месяцев");
   eq([row("Яшнабад").few, row("Яшнабад").months], [true, null], "Яшнабад: продаж нет (только погашение) — мало данных");
   eq([row("C1").inv, row("C1").few, b.main], [6000000, true, "C1"], "C1: учредитель по src founder, чужой долг точки не вложение");
@@ -188,11 +196,11 @@ const d = toData(ROWS), c = makeCtx(d), F = must(finMonth(c, M, T));
     ] } },
   ]);
   const cv = makeCtx(dv), cur = ownerProfit(cv, M)!, old = ownerProfit(cv, M, "legacy")!;
-  // current: расходы 190 000 + 1 000 000 + 300 000 = 1 490 000; собственнику 4 641 429 − 1 300 000 = 3 341 429; вложения 7 000 000 (справочно)
-  eq([cur.op, cur.inv, Math.round(cur.owner)], [1490000, 7000000, 3341429], "current: кондиционер и тег C1 — расход, вложения по списку месяца");
+  // current: расходы 190 000 + 1 000 000 + 300 000 = 1 490 000; собственнику 4 710 000 − 1 300 000 = 3 410 000; вложения 7 000 000 (справочно)
+  eq([cur.op, cur.inv, Math.round(cur.owner)], [1490000, 7000000, 3410000], "current: кондиционер и тег C1 — расход, вложения по списку месяца");
   // legacy: как до 19.12 — слова и тег C1 → вложения 1 300 000, расходы 190 000, собственнику 4 641 429
   eq([old.op, old.inv, Math.round(old.owner)], [190000, 1300000, 4641429], "legacy: прежние правила (для сверки parity)");
-  eq([must(finMonth(cv, M, T)).pl.money!.inv, must(finMonth(cv, M, T)).pl.money!.owner], [7000000, 3341429], "№60 по деньгам = current");
+  eq([must(finMonth(cv, M, T)).pl.money!.inv, must(finMonth(cv, M, T)).pl.money!.owner], [7000000, 3410000], "№60 по деньгам = current");
   eq([ownerProfit(c, M)!.inv], [0], "списка нет — вложений 0");
 }
 
@@ -384,13 +392,181 @@ const checks = (p: string, n: number, lens: number, sum = 1000000, x: Record<str
   [true, false, true, false, false, false, false, false], "canFin: владелец всегда (кроме демо &off=fin), админ по fin, остальные никогда");
 }
 
+// ---------- U3 (19.12.2026): точный P&L по методике отчётов ----------
+const finSet = (x: Record<string, unknown>): Row => ({ col: "settings", id: "finance", data: { taxPct: 4, ...x } });
+const withFin = (x: Record<string, unknown>, extra: Row[] = []) => toData([...ROWS.filter((r) => !(r.col === "settings" && r.id === "finance")), finSet(x), ...extra]);
+{
+  // база налога: cashless — 4 % × безнал 6 000 000 = 240 000 (как раньше); fact — строка «Налог с оборота» в декабре 350 000 (за ноябрь);
+  // fact без строки — откат на all: 4 % × 7 500 000 = 300 000 с пометкой
+  const taxRow: Row = { col: "report", id: "2026-12-10", data: { date: "2026-12-10", rsStart: 11000000, rsEnd: 10650000, bank: [{ a: 350000, n: "Налог с оборота за ноябрь" }] } };
+  const oc = ownerProfit(makeCtx(withFin({ taxBase: "cashless" })), M)!, of = ownerProfit(makeCtx(withFin({ taxBase: "fact" }, [taxRow])), M)!;
+  const o0 = ownerProfit(makeCtx(withFin({ taxBase: "fact" })), M)!, ob = ownerProfit(makeCtx(withFin({ taxBase: "мусор" })), M)!;
+  eq([oc.tax, oc.taxUsed, of.tax, of.taxUsed, o0.tax, o0.taxUsed, o0.taxNote !== "", ob.tax, ob.taxBase], [240000, "cashless", 350000, "fact", 300000, "all", true, 300000, "all"], "налог: cashless / fact по строке M+1 / fact без строки → all / неизвестное значение → all");
+  // по месяцу при fact: налог сети = уплаченное в декабре; точкам — по доле выручки (сумма долей = 350 000 с точностью до округления)
+  const ff = must(finMonth(makeCtx(withFin({ taxBase: "fact" }, [taxRow])), M, T));
+  eq([ff.pl.month!.cur.tax, ff.pl.month!.taxUsed, ff.pl.outside!.taxPaid], [350000, "fact", null], "налог fact: по месяцу — уплаченное, «вне P&L» налог не дублируется");
+  // база менеджера: налог всегда 4 % с безнала его магазинов (Премиум: терминал 1 000 000 → 40 000), от taxBase не зависит
+  const mg = (x: Record<string, unknown>) => ownerProfit(makeCtx(withFin({ mgr: { points: ["Премиум"], share: 10 }, ...x }, [taxRow])), M)!.mgr!;
+  eq([mg({ taxBase: "all" }).base, mg({ taxBase: "fact" }).base, mg({ taxBase: "cashless" }).base], [1200000 - 190000 - 40000, 1200000 - 190000 - 40000, 1200000 - 190000 - 40000], "база менеджера: налог с безнала при любой taxBase");
+}
+{
+  // курс из текста: три формы, доллары и даты курсом не считаются
+  eq([parseRate("Оплата кредита (покупка валюты по курсу 12 345,60)"), parseRate("по курсу цб 1$=11876.20"), parseRate("курс 11,765.43"), parseRate("Оплата кредита за март 640$"), parseRate("платёж 10.12.2026 кредит"), parseRate("Платёж по кредиту")],
+    [12345.6, 11876.2, 11765.43, null, null, null], "курс из текста: «12 345,60», «1$=11876.20», «11,765.43»; 640$, дата и пусто — нет");
+}
+// кредит: долг 10 000 $ по курсу платежа 12 000, платёж 30 000 000 в месяц с октября, тело 2 000 $
+const CR: Row[] = [
+  { col: "settings", id: "sales", data: { points: PTS } },
+  finSet({ credit: { bodyUsd: 2000 } }),
+  pay("cr", { kind: "debt", cat: "credit", totalUsd: 10000, rate: 12000, amount: 30000000, from: "2026-10", match: "кредит", day: 10, point: "Общее" }),
+  sale("2026-11-10", "Премиум", 10000000, { cost: 4000000 }),
+  // октябрь: «500$» — курса в тексте нет → курс платежа 12 000 → 6 000 000 / 12 000 = 500 $ < 2 000 $ → вся строка — проценты
+  { col: "report", id: "2026-10-10", data: { date: "2026-10-10", rsStart: 90000000, rsEnd: 84000000, bank: [{ a: 6000000, n: "Оплата кредита за октябрь 500$" }] } },
+  // ноябрь: 30 000 000 по курсу 12 500 → 2 400 $ ≥ 2 000 $ → тело 2 000 × 12 500 = 25 000 000, проценты 5 000 000; вторая строка (100 $) — проценты
+  { col: "report", id: "2026-11-10", data: { date: "2026-11-10", rsStart: 84000000, rsEnd: 54000000, bank: [{ a: 30000000, n: "Оплата кредита (покупка валюты по курсу 12 500,00)" }] } },
+  { col: "report", id: "2026-11-20", data: { date: "2026-11-20", rsStart: 54000000, rsEnd: 52750000, bank: [{ a: 1250000, n: "Кредит проценты по курсу цб 1$=12500.00" }] } },
+];
+{
+  const dc = toData(CR), cc = makeCtx(dc), sp = creditSplit(cc, M), so = creditSplit(cc, "2026-10");
+  eq([sp.total, sp.body, sp.interest, sp.rate, sp.lines.map((x) => [x.body, x.interest, x.src])], [31250000, 25000000, 6250000, 12500, [[25000000, 5000000, "текст"], [0, 1250000, "текст"]]], "кредит ноября: тело с первой строки ≥ 2 000 $, вторая — проценты");
+  eq([so.body, so.interest, so.lines[0].src, so.note !== ""], [0, 6000000, "курс платежа", true], "кредит октября: 500 $ < тела — целиком проценты (курс платежа)");
+  const o = ownerProfit(cc, M)!;
+  // по деньгам: выручка 10 000 000 − товар 4 000 000 = 6 000 000; налог 400 000; проценты 6 250 000 → собственнику −650 000; тело 25 000 000 — вне P&L
+  eq([o.credit, o.creditBody, Math.round(o.owner)], [6250000, 25000000, -650000], "по деньгам: в P&L только проценты");
+  eq(ownerProfit(cc, M, "legacy")!.credit, 31250000, "legacy: весь платёж (сверка parity не меняется)");
+  const f = must(finMonth(cc, M, T));
+  // по месяцу: платёж из «Платежей» 30 000 000 − тело 2 000 × 12 500 = 5 000 000 процентов; №63 считает весь платёж
+  eq([f.pl.month!.cur.credit, f.pl.month!.credit.full, f.pl.month!.credit.body, f.pl.outside!.body], [5000000, 30000000, 25000000, 25000000], "по месяцу: проценты = платёж − тело; «вне P&L» — тело");
+  ok(f.pl.month!.cur.steps.some((x) => x.label === "Проценты по кредиту") && walk(f.pl.month!.cur.steps), "по месяцу: шаг «Проценты по кредиту», лесенка сходится");
+  // №67: тело снято один раз (ноябрь) → 10 000 − 2 000 = 8 000 $; по курсу последней строки 12 500 → 100 000 000 из 125 000 000
+  const r = f.ours.rows.find((x) => x.id === "cr")!;
+  eq([r.total, r.paid, r.left, r.usd], [125000000, 25000000, 100000000, { total: 10000, left: 8000, n: 1, rate: 12500 }], "№67: остаток кредита по телу в долларах");
+  eq(f.ours.sum, 100000000, "№67: «мы должны» — с остатком по телу");
+  // без bodyUsd — как «Платежи»: 10 000 × 12 000 − все оплаты 37 250 000
+  const r0 = must(finMonth(makeCtx(toData(CR.map((x) => (x.col === "settings" && x.id === "finance" ? finSet({}) : x)))), M, T)).ours.rows.find((x) => x.id === "cr")!;
+  eq([r0.total, r0.left, r0.usd], [120000000, 82750000, undefined], "№67 без тела в настройках — прежний расчёт");
+  // курс не найден нигде (у платежа нет rate, в тексте нет) — вся строка проценты с пометкой
+  const dn = makeCtx(toData([CR[0], CR[1], pay("cr2", { kind: "debt", cat: "credit", total: 50000000, amount: 3000000, from: "2026-11", match: "кредит" }),
+    { col: "report", id: "2026-11-11", data: { date: "2026-11-11", rsStart: 1, rsEnd: 1, bank: [{ a: 3000000, n: "Платёж по кредиту" }] } }]));
+  const sn = creditSplit(dn, M);
+  eq([sn.body, sn.interest, sn.lines[0].rate, sn.note], [0, 3000000, null, "курс не найден — строка целиком в процентах"], "курс не найден — всё проценты");
+}
+{
+  // поправка себестоимости: +200 000 линзы Премиума, −50 000 общая → сеть +150 000; Премиум +200 000
+  const dj = withFin({ cogsAdj: { [M]: [{ n: "Линзы по листу", a: 200000, p: "Премиум" }, { n: "Общая поправка", a: -50000 }, { n: "пусто", a: 0 }] } });
+  const cj = makeCtx(dj), o = ownerProfit(cj, M)!, f = must(finMonth(cj, M, T));
+  eq([Math.round(o.gp), o.cogsAdj, f.pl.money!.gp, f.pl.month!.cur.gp, f.pl.month!.cur.goods, f.pl.month!.cogsAdj], [5550000, 150000, 5550000, 5550000, 1950000, 150000], "cogsAdj: валовая 5 700 000 − 150 000 в обоих P&L");
+  // №62 маржа: Премиум 0,6 − 200 000 / 2 000 000 = 0,5; сеть (7 000 000 − 1 800 000) / 7 000 000 − 150 000 / 7 000 000 = 0,7214
+  const u = f.unit!, r3 = (x: number | null) => (x == null ? null : Math.round(x * 10000) / 10000);
+  eq([r3(u.pts["Премиум"].margin), u.pts["Премиум"].adj, r3(u.all.margin), u.all.adj, u.pts["Сергели"].adj], [0.5, 200000, 0.7214, 150000, 0], "cogsAdj в марже №62: точке — её строки, сети — все");
+  eq(ownerProfit(cj, M, "legacy")!.gp, ownerProfit(c, M, "legacy")!.gp, "legacy: поправки не применяются");
+}
+{
+  // штрафы и надбавки окладов: оклад Премиума 1 000 000 — штраф −100 000 и надбавка +30 000; общий оклад 2 000 000 — штраф −50 000;
+  // оклад со своей суммой месяца — adj не действуют; штраф больше оклада — не ниже 0
+  const extra: Row[] = [
+    pay("p_csal", { cat: "salary", amount: 2000000, point: "Общее" }),
+    pay("p_sal2", { cat: "salary", amount: 300000, point: "Сергели" }),
+    pay("p_sal3", { cat: "salary", amount: 400000, point: "Сергели" }),
+    { col: "paymarks", id: "p_sal_" + M, data: { adj: [{ n: "опоздание", a: -100000 }, { n: "бонус", a: 30000 }] } },
+    { col: "paymarks", id: "p_csal_" + M, data: { adj: [{ n: "штраф", a: -50000 }] } },
+    { col: "paymarks", id: "p_sal2_" + M, data: { plan: 300000, adj: [{ n: "не действует", a: -999999 }] } },
+    { col: "paymarks", id: "p_sal3_" + M, data: { adj: [{ n: "больше оклада", a: -1000000 }] } },
+  ];
+  const db = withFin({}, extra), f = must(finMonth(makeCtx(db), M, T)), f0 = must(finMonth(makeCtx(withFin({}, extra.filter((r) => r.col !== "paymarks"))), M, T));
+  // точки: −100 000 + 30 000 − 400 000 (оклад p_sal3 не ниже 0) = −470 000; общие: −50 000
+  eq([f.pl.month!.cur.fixed - f0.pl.month!.cur.fixed, f.pl.month!.cur.common - f0.pl.month!.cur.common, f.pl.month!.fines, f.pl.month!.raises], [-470000, -50000, -550000, 30000], "штрафы и надбавки: в платежах точек и общих");
+  eq(f.be!.rows.map((r) => r.need), f0.be!.rows.map((r) => r.need), "штрафы и надбавки: пороги выхода в ноль не меняются");
+}
+{
+  // месяц по отчёту: hist ноября (новый формат, проценты отдельно) и октября (старый формат); текущий месяц из hist игнорируется
+  const H = {
+    [M]: { rev: 9000000, repaid: 1000000, cogs: 3000000, opex: 2500000, opexArts: [{ n: "Аренда", a: 2000000 }, { n: "Связь", a: 500000 }], opProfit: 3500000,
+      tax: 360000, taxBase: "all", credit: { body: 24000000, interest: 1000000, inOpex: false }, mgr: 600000, mgrAdv: 200000, owner: 1540000, checks: 30, inv: 5000000, note: "тест", src: "отчёт" },
+    "2026-10": { rev: 5000000, cogs: 2000000, opex: 1000000, tax: 100000, mgr: 0, owner: 1900000, checks: 10, profitAfterTax: 1900000 },
+    "2026-12": { rev: 1, cogs: 0, opex: 0, tax: 0, mgr: 0, owner: 1 },
+  };
+  const ch = makeCtx(withFin({ hist: H })), fh = must(finMonth(ch, M, T));
+  eq([fh.pl.money, fh.pl.month, fh.pl.hist!.h.owner, fh.pl.hist!.outside], [null, null, 1540000, { body: 24000000, inv: 5000000 }], "hist: расчёт скрыт, цифры отчёта");
+  // лесенка: 9 000 000 − 3 000 000 = 6 000 000 − 2 500 000 − налог 360 000 − проценты 1 000 000 − менеджеру 600 000 = 1 540 000
+  eq(fh.pl.hist!.steps.map((x) => x.value), [9000000, -3000000, 6000000, -2500000, -360000, -1000000, -600000, 1540000], "hist: лесенка отчёта");
+  ok(walk(fh.pl.hist!.steps), "hist: лесенка сходится");
+  const ho = histToOwner(ch, M, histOf(ch, M, T)!);
+  eq([ho.rev, ho.gp, ho.op, ho.credit, ho.tax, ho.mgr!.a, ho.owner, ho.repaid], [9000000, 6000000, 2500000, 1000000, 360000, 600000, 1540000, 1000000], "hist → №59: те же цифры");
+  // старый формат: opProfit = 5 000 000 − 2 000 000 − 1 000 000 = 2 000 000, база налога cashless; не сходится с owner на 0 — без шага «Разница»
+  const old = histOf(ch, "2026-10", T)!;
+  eq([old.opProfit, old.taxBase, old.credit, old.repaid], [2000000, "cashless", null, 0], "hist старого формата");
+  eq(histOf(ch, "2026-12", T), null, "hist текущего месяца не действует");
+  eq(must(finMonth(ch, "2026-12", T)).pl.hist, null, "декабрь (идёт) — расчёт, не отчёт");
+  // база налога: ноябрь по отчёту «all», октябрь — «cashless» → пометка; декабрь (all) к ноябрю (all) — без пометки
+  eq([fh.pl.taxBaseDiff !== null, must(finMonth(ch, "2026-12", T)).pl.taxBaseDiff], [true, null], "▲/▼: база налога прошлого месяца другая — пометка");
+  // «Разница отчёта», если цифры отчёта не сходятся
+  const cx = makeCtx(withFin({ hist: { [M]: { ...H[M], owner: 1500000 } } }));
+  const st = must(finMonth(cx, M, T)).pl.hist!.steps;
+  eq([st[st.length - 2].label, st[st.length - 2].value, st[st.length - 1].value], ["Разница отчёта", -40000, 1500000], "hist: не сходится — шаг «Разница отчёта», итог = отчёт");
+}
+
+// ---------- U4 (19.12.2026): правки после ревью ----------
+{
+  // R1: число, за которым сразу «$», «usd», «долл», «у.е.», — сумма в долларах, не курс; «1$=11876.20» — курс 11 876,20
+  eq([parseRate("Погашение кредита 10 000$"), parseRate("Погашение кредита 10 000 USD по курсу 12 100,50"), parseRate("Кредит 9 500 долл"), parseRate("кредит 15000 у.е."), parseRate("по курсу цб 1$=11876.20")],
+    [null, 12100.5, null, null, 11876.2], "R1: доллары перед знаком — не курс; курс после слова «курс» — да");
+  // R1 в кредите: декабрь — строка «Погашение кредита 10 000$» на 120 000 000 → курс не из текста, а платежа 12 000 → 10 000 $ ≥ 2 000 $:
+  // тело 2 000 × 12 000 = 24 000 000, проценты 96 000 000 (раньше курс 10 000 → тело 20 000 000)
+  const big: Row = { col: "report", id: "2026-12-10", data: { date: "2026-12-10", rsStart: 200000000, rsEnd: 80000000, bank: [{ a: 120000000, n: "Погашение кредита 10 000$" }] } };
+  const cb = makeCtx(toData([...CR, big])), sb = creditSplit(cb, "2026-12");
+  eq([sb.body, sb.interest, sb.rate, sb.src], [24000000, 96000000, 12000, "курс платежа"], "R1: «10 000$» в строке кредита — не курс, курс платежа");
+  // R1 в №67: тело снято в ноябре и декабре → 10 000 − 4 000 = 6 000 $; курс — последний из текста (12 500), а не «10 000»
+  const rb = must(finMonth(cb, "2026-12", T)).ours.rows.find((x) => x.id === "cr")!;
+  eq(rb.usd, { total: 10000, left: 6000, n: 2, rate: 12500 }, "R1: №67 — «10 000$» курсом не считается");
+}
+{
+  // R2: курс месяца из settings/finance.rates — только 8 000–20 000: 125 (опечатка) не берётся → курс платежа; 11 000 — курс месяца
+  const withRates = (r: Record<string, number>) => makeCtx(toData(CR.map((x) => (x.col === "settings" && x.id === "finance" ? finSet({ credit: { bodyUsd: 2000 }, rates: r }) : x))));
+  eq([creditSplit(withRates({ "2026-10": 125 }), "2026-10").lines[0].src, creditSplit(withRates({ "2026-10": 11000 }), "2026-10").lines[0].src, creditSplit(withRates({ "2026-10": 125000 }), "2026-10").lines[0].rate],
+    ["курс платежа", "курс месяца", 12000], "R2: курс месяца вне 8 000–20 000 не берётся");
+}
+{
+  // R7: ручные оплаты кредита — телом не больше 2 000 $ за месяц: отметка октября 50 000 000 (≈ 4 167 $ по курсу платежа 12 000) → 2 000 $;
+  // оплата 05.11 на 30 000 000 — в ноябре тело уже снято строкой выписки → ничего; итого 10 000 − 2 000 − 2 000 = 6 000 $ × 12 500 = 75 000 000
+  const crm = CR.map((x) => (x.col === "payments" && x.id === "cr" ? pay("cr", { ...(x.data as Record<string, unknown>), pays: [{ date: "2026-11-05", amount: 30000000 }] }) : x));
+  const fm = must(finMonth(makeCtx(toData([...crm, { col: "paymarks", id: "cr_2026-10", data: { amount: 50000000 } }])), M, T));
+  const r = fm.ours.rows.find((x) => x.id === "cr")!;
+  eq([r.usd, r.left], [{ total: 10000, left: 6000, n: 2, rate: 12500 }, 75000000], "R7: ручные оплаты — тело не больше 2 000 $ в месяц");
+}
+{
+  // R4: отчёт не сходится — статьи 2 400 000 против расходов 2 500 000 (−100 000), операционная 3 400 000 против 9 000 000 − 3 000 000 − 2 500 000 (−100 000);
+  // итог 1 500 000 против суммы строк 1 540 000 → «Разница отчёта» −40 000 и в №59 (до менеджера 2 100 000 против 6 000 000 − 2 500 000 − 1 000 000 − 360 000)
+  const H = { rev: 9000000, repaid: 1000000, cogs: 3000000, opex: 2500000, opexArts: [{ n: "Аренда", a: 2000000 }, { n: "Связь", a: 400000 }], opProfit: 3400000,
+    tax: 360000, taxBase: "all", credit: { body: 24000000, interest: 1000000, inOpex: false }, mgr: 600000, owner: 1500000, src: "отчёт" };
+  const ch = makeCtx(withFin({ hist: { [M]: H } })), hh = must(finMonth(ch, M, T)).pl.hist!, ho = histToOwner(ch, M, histOf(ch, M, T)!);
+  eq([hh.artsDiff, hh.opDiff, hh.tp, ho.before - (ho.gp - ho.op - ho.credit - ho.tax)], [-100000, -100000, 4, -40000], "R4: сверка отчёта — статьи, операционная, итог");
+  // R9: opProfit строкой и ownerEst не true — не берутся
+  const h9 = histOf(makeCtx(withFin({ hist: { [M]: { ...H, opProfit: "3400000", ownerEst: "да" } } })), M, T)!;
+  eq([h9.opProfit, h9.ownerEst], [3500000, false], "R9: opProfit — только число, ownerEst — только true");
+}
+{
+  // R5: правило 4 в прошедшем месяце — валовая = продажи × маржа + погашения без маржи: 20 чеков по 1 000 000 с себестоимостью 600 000 (маржа 0,4) → 8 000 000
+  // + погашение 2 500 000 = 10 500 000 ≥ платежей 10 000 000 → молчит (раньше: 22 500 000 × 0,4 = 9 000 000 < 10 000 000 — срабатывало)
+  const pays = [pay("r5", { cat: "rent", amount: 8000000, point: "Премиум" }), pay("s5", { cat: "salary", amount: 2000000, point: "Премиум" })];
+  const rp = sale("2026-11-20", "Премиум", 2500000, { cat: "Погашения долгов", product: "Погашение долга Оправа (продажа 01.10)" });
+  eq(has(recOf([...BASE, ...pays, ...checks("Премиум", 20, 0, 1000000, { cost: 600000 }), rp]), "fixed", "Премиум").length, 0, "R5: правило 4 — погашения в валовой без маржи");
+}
+{
+  // R6: №65 — выручка без погашений: Яшнабад только с погашением 500 000 → выручка 0, доля null; сеть 7 000 000 (без погашения)
+  const y = F.pay!.rows.find((r) => r.p === "Яшнабад")!;
+  eq([y.rev, y.pct, F.pay!.total.rev], [0, null, 7000000], "R6: №65 — выручка без погашений долгов");
+}
+
 // ---------- демо: все блоки без ошибок, по деньгам = №59, бонусы = KPI ----------
 {
   const all: Row[] = [...demoRows(), ...payDemo(), ...planDemo(), ...salesDemo(), ...anDemo()];
   const dd = toData(all), cc = makeCtx(dd), today = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
   for (const m of finMonths(cc, today)) {
     const f = must(finMonth(cc, m, today)), o = ownerProfit(cc, m);
-    eq(f.pl.money ? f.pl.money.owner : null, o ? Math.round(o.owner) : null, "демо " + m + ": по деньгам = №59");
+    // прошлый месяц демо — по отчёту (hist): расчётных P&L нет, итог — owner отчёта
+    if (f.pl.hist) eq([f.pl.money, f.pl.month, f.pl.hist.steps[f.pl.hist.steps.length - 1].value, walk(f.pl.hist.steps)], [null, null, f.pl.hist.h.owner, true], "демо " + m + ": по отчёту");
+    else eq(f.pl.money ? f.pl.money.owner : null, o ? Math.round(o.owner) : null, "демо " + m + ": по деньгам = №59");
     if (f.pl.month) {
       eq(f.pl.month.cur.bonus, Math.round(Object.values(kpiMonthOf(dd, m, today).sellers).reduce((a, s) => a + s.total, 0)), "демо " + m + ": бонусы = Σ KPI продавцов");
       if (f.pay) eq(f.pay.rows.reduce((a, r) => a + r.bonus, 0), f.pl.month.cur.bonus, "демо " + m + ": №65 — Σ бонусов строк (с «Общее») = Σ KPI");

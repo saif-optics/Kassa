@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { Segments } from "@/components/Segments";
 import { RowCards, type RowColumn } from "@/components/RowCards";
 import { pointColor } from "./base";
-import type { Widget } from "./logic";
+import { TAX_BASE_TXT, type Widget } from "./logic";
 import { BarsC, DonutC, GroupBarsC, HBars, LineC, None, ParetoC, WaterfallC } from "./charts";
 import { Dim, MBar, Sub, Sw, Tbl, Td, Th } from "./parts";
 import { dShort, fmt, fmtM, pctF, pl } from "./util";
@@ -156,19 +156,22 @@ export function Owner({ w }: { w: Extract<Widget, { kind: "owner" }> }) {
         </>
       )}
       <Tbl className="mt-3"><tbody>
-        {ln("Выручка", o.rev, "", "все точки")}
-        {ln("Себестоимость проданного", o.gp > 0 ? -(o.rev - o.gp) : null, "", o.gp > 0 ? `посчитано по ${pctF(o.cover)} выручки${o.cover < 0.995 ? ", остальное — по средней марже" : ""}` : "нет цен покупки")}
+        {ln("Выручка", o.rev, "", o.repaid ? `все точки · в т.ч. погашения долгов ${fmt(o.repaid)}` : "все точки")}
+        {ln("Себестоимость проданного", o.gp > 0 ? -(o.rev - o.gp) : null, "", o.hist ? "по отчёту" : o.gp > 0 ? `посчитано по ${pctF(o.cover)} выручки${o.cover < 0.995 ? ", остальное — по средней марже" : ""}${o.cogsAdj ? ` · с поправкой ${o.cogsAdj > 0 ? "+" : "−"}${fmt(Math.abs(o.cogsAdj))}` : ""}` : "нет цен покупки")}
         {ln("Валовая прибыль", o.gp, S)}
-        {ln("Расходы", -o.op, "", `${o.n} ${pl(o.n, "строка", "строки", "строк")} из Кассы, резерва и р/с; без закупки товара и перемещений`)}
-        {o.credit ? ln("Платежи по кредиту", -o.credit, "", "по выписке") : null}
-        {o.tp ? ln(`Налог с оборота ${o.tp}%`, -o.tax, "", `с безнала месяца, платится в следующем месяце${o.taxPaid ? ` · в этом месяце уплачено ${fmt(o.taxPaid)} за прошлый` : ""}`) : null}
+        {ln("Расходы", -o.op, "", o.hist ? `по отчёту${o.hist.opexArts.length ? `: ${o.hist.opexArts.length} ${pl(o.hist.opexArts.length, "статья", "статьи", "статей")}` : ""}` : `${o.n} ${pl(o.n, "строка", "строки", "строк")} из Кассы, резерва и р/с; без закупки товара и перемещений`)}
+        {o.credit ? ln(o.creditSplit?.on || o.hist ? "Проценты по кредиту" : "Платежи по кредиту", -o.credit, "", o.hist ? (o.hist.credit?.inOpex ? "по отчёту; в отчёте — в составе расходов" : "по отчёту") : o.creditSplit?.on ? `по выписке без тела кредита${o.creditBody ? ` (${fmt(o.creditBody)} — вне прибыли)` : ""}${o.creditSplit.note ? " · " + o.creditSplit.note : ""}` : "по выписке") : null}
+        {o.tp || o.hist ? ln(`Налог с оборота${o.tp ? ` ${o.tp}\u00a0%` : ""}`, -o.tax, "", o.hist ? `по отчёту · ${TAX_BASE_TXT[o.hist.taxBase]}` : `${TAX_BASE_TXT[o.taxUsed]}${o.taxNote ? ` (${o.taxNote})` : ""}${o.taxPaid ? ` · в этом месяце уплачено ${fmt(o.taxPaid)} за прошлый` : ""}`) : null}
+        {/* месяц по отчёту: итог отчёта не равен сумме его строк — разница отдельной строкой, чтобы таблица сходилась */}
+        {o.hist && o.before !== o.gp - o.op - o.credit - o.tax ? ln("Разница отчёта", o.before - (o.gp - o.op - o.credit - o.tax), "", "цифры отчёта не сходятся на эту сумму") : null}
         {ln("Прибыль до доли менеджера", o.before, S)}
-        {o.mgr ? ln(`Доля менеджера ${o.mgr.share}%`, -o.mgr.a, "", `от прибыли ${o.mgr.pts.join(" + ")}: база ${fmt(o.mgr.base)}${o.mgr.adv ? ` · выплачено авансом ${fmt(o.mgr.adv)}` : ""}`) : null}
-        {ln("Остаётся собственнику", o.owner, S + " text-plus")}
+        {o.mgr ? ln(`Доля менеджера${o.mgr.share ? ` ${o.mgr.share}%` : ""}`, -o.mgr.a, "", o.hist ? `по отчёту${o.mgr.adv ? ` · выплачено авансом ${fmt(o.mgr.adv)}` : ""}` : `от прибыли ${o.mgr.pts.join(" + ")}: база ${fmt(o.mgr.base)}${o.mgr.adv ? ` · выплачено авансом ${fmt(o.mgr.adv)}` : ""}`) : null}
+        {ln("Остаётся собственнику", o.owner, S + " text-plus", o.hist?.ownerEst ? "оценка в отчёте" : undefined)}
       </tbody></Tbl>
       {o.top.length > 0 && <details className="mt-3"><summary className="cursor-pointer text-[13px] font-medium">Самые крупные расходы месяца</summary>
         <div className="mt-2 flex flex-col gap-1.5">{o.top.slice(0, 8).map((x, i) => <div key={i} className="flex justify-between gap-3 text-[13px]"><span className="min-w-0">{dShort(x.d)} · <span className="text-muted-foreground">{x.f}</span> {x.n}</span><b className="num shrink-0">{fmt(x.a)}</b></div>)}</div></details>}
-      <p className="mt-3 text-[12.5px] text-muted-foreground">Не вошло в прибыль: закупка товара {fmt(o.goods)} (уже в себестоимости). Деньги считаются по дате оплаты.{o.inv ? <> Справочно: вложения по списку {fmt(o.inv)}; оплаченные из кассы и со счёта уже учтены в расходах.</> : null}</p>
+      {o.hist ? <p className="mt-3 text-[12.5px] text-muted-foreground">Цифры утверждённого отчёта за месяц.{o.creditBody ? <> Тело кредита {fmt(o.creditBody)} — вне прибыли.</> : null}{o.inv ? <> Вложения {fmt(o.inv)} — вне прибыли.</> : null}{o.hist.note ? <> {o.hist.note}</> : null}</p>
+        : <p className="mt-3 text-[12.5px] text-muted-foreground">Не вошло в прибыль: закупка товара {fmt(o.goods)} (уже в себестоимости){o.creditBody ? <>, тело кредита {fmt(o.creditBody)}</> : null}. Деньги считаются по дате оплаты.{o.inv ? <> Справочно: вложения по списку {fmt(o.inv)}; оплаченные из кассы и со счёта уже учтены в расходах.</> : null}</p>}
     </>
   );
 }

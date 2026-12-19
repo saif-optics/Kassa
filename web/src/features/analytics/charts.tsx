@@ -177,7 +177,7 @@ export function WaterfallC({ steps, h, all }: { steps: { label: string; value: n
   });
   return (
     <div className={h ? "flex min-h-0 flex-1 flex-col" : "h-[260px]"} style={h ? { minHeight: 150 } : undefined}>
-      <div className={h ? "min-h-0 flex-1" : "h-[calc(100%-1.25rem)]"}>
+      <div className={h ? "min-h-0 flex-1" : "h-[calc(100%-2rem)]"}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 22, right: 6, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={GRID} vertical={false} />
@@ -191,8 +191,12 @@ export function WaterfallC({ steps, h, all }: { steps: { label: string; value: n
         </BarChart>
       </ResponsiveContainer>
       </div>
-      {/* суммы — ровно под своими столбиками: отступ слева = ширина оси Y, справа = поле графика */}
-      <div className="-mt-1 grid text-center text-[12px] font-semibold whitespace-nowrap num" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`, paddingLeft: yw, paddingRight: 6 }}>{steps.map((s, i) => <span key={s.label + i}>{s.value < 0 ? "−" : ""}{fmtM(Math.abs(s.value))}</span>)}</div>
+      {/* суммы — ровно под своими столбиками: отступ слева = ширина оси Y, справа = поле графика; в две строки — число, ниже «млн»/«тыс»,
+          чтобы соседние суммы не слипались («479 млн−167 млн») на узких столбиках */}
+      <div className="-mt-1 grid text-center text-[12px] leading-[1.15] font-semibold whitespace-nowrap num" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`, paddingLeft: yw, paddingRight: 6 }}>{steps.map((s, i) => {
+        const t = fmtM(Math.abs(s.value)), k = t.indexOf(" ");
+        return <span key={s.label + i} className="flex min-w-0 flex-col items-center"><span>{s.value < 0 ? "−" : ""}{k > 0 ? t.slice(0, k) : t}</span><span className="text-[10.5px] font-medium text-muted-foreground">{k > 0 ? t.slice(k + 1) : "\u00a0"}</span></span>;
+      })}</div>
     </div>
   );
 }

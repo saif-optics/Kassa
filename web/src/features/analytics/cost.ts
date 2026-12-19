@@ -15,7 +15,29 @@ export interface StockPart { id: string; part?: number; parts?: number; file?: s
 export interface LensRuleCfg { k: string; re: string; pair?: number | null; src?: string }
 export interface LensCfg { rules?: LensRuleCfg[]; bands?: { k: string; pair: number; max?: number | null }[]; sergeli?: string; updatedAt?: number }
 export interface ItemRule { cat: string; name: string; cost?: number; ratio?: number; pack?: { from: number; cost: number }; month?: string }
-export interface FinCfg { months?: string[]; taxPct?: number; mgr?: { points?: string[]; share?: number }; extra?: Record<string, { n?: string; a?: number; b?: string; f?: string }[]> }
+export interface FinCfg {
+  months?: string[]; taxPct?: number; mgr?: { points?: string[]; share?: number }; extra?: Record<string, { n?: string; a?: number; b?: string; f?: string }[]>;
+  /** закрытые месяцы цифрами утверждённых отчётов (с 19.12.2026); читать через ctx.hist — там оба формата приведены к FinHist */
+  hist?: Record<string, unknown>;
+  /** база налога с оборота: all — 4 % со всей выручки с погашениями (по умолчанию, решение владельца 19.12.2026), cashless — с безнала, fact — уплачено по выписке */
+  taxBase?: TaxBase;
+  /** кредит: тело платежа в долларах (остальное — проценты); note — пометка владельца */
+  credit?: { bodyUsd?: number; note?: string };
+  /** поправки себестоимости месяца [{n, a, p?}]: a > 0 — себестоимость больше; p — точка */
+  cogsAdj?: Record<string, { n?: string; a?: number; p?: string }[]>;
+  /** курс доллара месяца (если в строке кредита курса нет и у платежа его нет) */
+  rates?: Record<string, number>;
+}
+export type TaxBase = "all" | "cashless" | "fact";
+/** месяц по отчёту владельца (settings/finance.hist[M]), приведённый к одному виду. Старый формат {mgr, rev, tax, cogs, opex, owner, checks, profitAfterTax}:
+ *  opProfit = rev − cogs − opex, taxBase "cashless", кредита нет, погашений 0 */
+export interface FinHist {
+  rev: number; repaid: number; cogs: number; opex: number; opexArts: { n: string; a: number }[]; opProfit: number; tax: number; taxBase: TaxBase;
+  /** inOpex — проценты уже внутри opex (статьёй); иначе отдельной строкой после налога */
+  credit: { body: number; interest: number; inOpex: boolean; total?: number; rate?: number } | null;
+  mgr: number; mgrAdv: number; owner: number; ownerEst: boolean; checks: number; inv: number; note: string; src: string;
+}
+export interface CogsAdj { n: string; a: number; p?: string }
 /** вложение из списка settings/invest (решение владельца 19.12.2026: вложения — только по списку, не по словам названий) */
 export interface InvItem { d: string; p: string; n: string; a: number; src: "касса" | "р/с" | "учредитель" }
 export interface PlanCfg { months: Record<string, { total?: number; shares?: Record<string, number> }>; sellers: Record<string, string>; off: number[] }
@@ -64,6 +86,11 @@ export interface Ctx {
   finCfg: FinCfg;
   /** settings/invest.items: битые строки (нет даты, суммы ≤ 0) пропускаются; документа нет — пусто */
   invest: InvItem[];
+  /** settings/finance, новые поля (с 19.12.2026; читает только режим current): месяцы по отчёту, база налога, тело кредита в $, поправки себестоимости */
+  hist: Record<string, FinHist>;
+  taxBase: TaxBase;
+  creditBodyUsd: number;
+  cogsAdj: Record<string, CogsAdj[]>;
   analyticsOff: number[] | null;
   stockItems: BItem[];
   stockMeta: StockPart | null;
@@ -94,7 +121,48 @@ export function readInvest(raw: unknown): InvItem[] {
   return out;
 }
 
+const numOr = (v: unknown, z = 0) => { const x = Number(v); return isFinite(x) ? x : z; };
+const TAX_BASES: TaxBase[] = ["all", "cashless", "fact"];
+/** один месяц hist → FinHist; без выручки — null (битая запись не показывается) */
+export function readHist(raw: unknown): FinHist | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>, rev = numOr(o.rev);
+  if (!(rev > 0)) return null;
+  const R0 = Math.round, cogs = R0(numOr(o.cogs)), opex = R0(numOr(o.opex));
+  const arts = Array.isArray(o.opexArts) ? (o.opexArts as unknown[]).flatMap((x) => {
+    if (!x || typeof x !== "object") return [];
+    const y = x as Record<string, unknown>, a = R0(numOr(y.a)); return a ? [{ n: String(y.n ?? "").trim() || "Без названия", a }] : [];
+  }) : [];
+  const cr = o.credit && typeof o.credit === "object" ? (o.credit as Record<string, unknown>) : null;
+  const credit = cr ? { body: R0(numOr(cr.body)), interest: R0(numOr(cr.interest)), inOpex: cr.inOpex === true, ...(numOr(cr.total) > 0 ? { total: R0(numOr(cr.total)) } : {}), ...(numOr(cr.rate) > 0 ? { rate: numOr(cr.rate) } : {}) } : null;
+  return {
+    rev: R0(rev), repaid: R0(numOr(o.repaid)), cogs, opex, opexArts: arts,
+    opProfit: typeof o.opProfit === "number" && isFinite(o.opProfit) ? R0(o.opProfit) : R0(rev) - cogs - opex,
+    tax: R0(numOr(o.tax)), taxBase: TAX_BASES.includes(o.taxBase as TaxBase) ? (o.taxBase as TaxBase) : "cashless", credit,
+    mgr: R0(numOr(o.mgr)), mgrAdv: R0(numOr(o.mgrAdv)), owner: R0(numOr(o.owner)), ownerEst: o.ownerEst === true,
+    checks: R0(numOr(o.checks)), inv: R0(numOr(o.inv)), note: String(o.note ?? "").trim(), src: String(o.src ?? "").trim() || "отчёт",
+  };
+}
+/** cogsAdj[M] → строки с суммой ≠ 0 */
+export function readCogsAdj(raw: unknown): Record<string, CogsAdj[]> {
+  const out: Record<string, CogsAdj[]> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [m, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^\d{4}-\d\d$/.test(m) || !Array.isArray(v)) continue;
+    const l = v.flatMap((x) => {
+      if (!x || typeof x !== "object") return [];
+      const y = x as Record<string, unknown>, a = Math.round(numOr(y.a)); if (!a) return [];
+      const r: CogsAdj = { n: String(y.n ?? "").trim() || "Поправка", a }, p = String(y.p ?? "").trim(); if (p) r.p = p; return [r];
+    });
+    if (l.length) out[m] = l;
+  }
+  return out;
+}
+
 const cache = new WeakMap<Data, Ctx>();
+/** ставка налога с оборота из settings/finance.taxPct: число 0–100, иначе 0 (мусор в настройке не даёт NaN) */
+export const taxPctOf = (f: FinCfg): number => { const v = Number(f.taxPct); return Number.isFinite(v) && v >= 0 && v <= 100 ? v : 0; };
+
 export function makeCtx(d: Data): Ctx {
   const hit = cache.get(d); if (hit) return hit;
   const sales = d.sales as S[];
@@ -109,6 +177,10 @@ export function makeCtx(d: Data): Ctx {
   const lensCfg = one<LensCfg>(d, "lensCost");
   const finCfg = one<FinCfg>(d, "finance") || {};
   const invest = readInvest((d.rows.settings || {}).invest);
+  const hist: Record<string, FinHist> = {};
+  if (finCfg.hist && typeof finCfg.hist === "object") for (const [m, v] of Object.entries(finCfg.hist)) { const h = /^\d{4}-\d\d$/.test(m) ? readHist(v) : null; if (h) hist[m] = h; }
+  const taxBase: TaxBase = TAX_BASES.includes(finCfg.taxBase as TaxBase) ? (finCfg.taxBase as TaxBase) : "all";
+  const creditBodyUsd = Math.max(0, numOr(finCfg.credit?.bodyUsd)), cogsAdj = readCogsAdj(finCfg.cogsAdj);
   const an = one<{ off?: number[] }>(d, "analytics3");
   const analyticsOff = an && Array.isArray(an.off) ? an.off : null;
 
@@ -189,7 +261,7 @@ export function makeCtx(d: Data): Ctx {
     return { rev, cogs, gross: rev - cogs, m: rev ? (rev - cogs) / rev : null, cover: all ? rev / all : 0 };
   };
 
-  const ctx: Ctx = { d, sales, dayExp, batches, stockParts, points, cats, planCfg, lensCfg, finCfg, invest, analyticsOff, stockItems, stockMeta, costOf, lensCostOf, lensRule, lensBand, lensRules, hasItemRules: itemMap.size > 0, marginOf, matcher: (a, b, c) => getMatcher()(a, b, c) };
+  const ctx: Ctx = { d, sales, dayExp, batches, stockParts, points, cats, planCfg, lensCfg, finCfg, invest, hist, taxBase, creditBodyUsd, cogsAdj, analyticsOff, stockItems, stockMeta, costOf, lensCostOf, lensRule, lensBand, lensRules, hasItemRules: itemMap.size > 0, marginOf, matcher: (a, b, c) => getMatcher()(a, b, c) };
   cache.set(d, ctx);
   return ctx;
 }
