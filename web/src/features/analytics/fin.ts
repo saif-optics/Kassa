@@ -410,6 +410,8 @@ function plCol(x: { rev: number; goods: number; fixed: number; day: number; comm
 
 /** лесенка месяца по отчёту: выручка − товар = валовая − расходы (opex; без процентов, если они внутри opex) − налог − проценты (отдельной строкой)
  *  − менеджеру = собственнику; если цифры отчёта не сходятся до сума — шаг «Разница отчёта», чтобы итог был ровно owner отчёта */
+/** расхождение цифр отчёта до этой суммы — округление в Excel, не ошибка (статьи считаются в копейках) */
+export const HIST_TOL = 10;
 export function histSteps(h: FinHist): FinStep[] {
   const cr = h.credit, interest = cr ? cr.interest : 0, inOp = !!cr && cr.inOpex, op = h.opex - (inOp ? interest : 0), gp = h.rev - h.cogs;
   const steps: FinStep[] = [
@@ -422,8 +424,9 @@ export function histSteps(h: FinHist): FinStep[] {
   let run = gp - op - h.tax;
   if (interest) { steps.push({ label: "Проценты по кредиту", value: -interest, type: "minus" }); run -= interest; }
   if (h.mgr) { steps.push({ label: "Менеджеру", value: -h.mgr, type: "minus" }); run -= h.mgr; }
-  if (run !== h.owner) steps.push({ label: "Разница отчёта", value: h.owner - run, type: "minus" });
-  steps.push({ label: "Собственнику", value: h.owner, type: "total" });
+  // копейки округления отчёта (до HIST_TOL сумов) шагом не показываем: итог лесенки — расчётный, заголовок блока — цифра отчёта
+  if (Math.abs(h.owner - run) > HIST_TOL) steps.push({ label: "Разница отчёта", value: h.owner - run, type: "minus" });
+  steps.push({ label: "Собственнику", value: Math.abs(h.owner - run) > HIST_TOL ? h.owner : run, type: "total" });
   return steps;
 }
 
@@ -437,7 +440,8 @@ function plOf(c: Ctx, M: string, K: Core, live: boolean, today: string): FinPL {
   if (h) {
     // закрытый месяц — ровно утверждённый отчёт; оба расчётных P&L не показываются
     const arts = h.opexArts.slice().sort((x, y) => y.a - x.a);
-    const artsDiff = arts.length ? arts.reduce((a, x) => a + x.a, 0) - h.opex : 0, opDiff = h.opProfit - (h.rev - h.cogs - h.opex);
+    const tol = (x: number) => (Math.abs(x) > HIST_TOL ? x : 0);
+    const artsDiff = tol(arts.length ? arts.reduce((a, x) => a + x.a, 0) - h.opex : 0), opDiff = tol(h.opProfit - (h.rev - h.cogs - h.opex));
     return { live, money: null, month: null, hist: { h, steps: histSteps(h), arts, outside: { body: h.credit ? h.credit.body : 0, inv: h.inv }, artsDiff, opDiff, tp: taxPctOf(c.finCfg) }, outside: null, taxBaseDiff };
   }
   const o = ownerProfit(c, M);

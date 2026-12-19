@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   "web/src/features/analytics/widgets.tsx": {
-    "mtime": 1797670573.767122,
-    "seen": 1797671057.5532537,
-    "ast_hash": "9ab95c8b90681f7c53b9f2cf9d4db2e2",
+    "mtime": 1797671318.7866359,
+    "seen": 1797671363.551212,
+    "ast_hash": "2ac5e1d120dc8f03b2839ac3b2a6861e",
     "semantic_hash": ""
   },
   "web/src/features/analytics/TabMore.tsx": {
@@ -1692,9 +1692,9 @@
     "semantic_hash": ""
   },
   "web/src/features/analytics/fin.ts": {
-    "mtime": 1797671221.1155264,
-    "seen": 1797671263.2016835,
-    "ast_hash": "c590c52f27ac2eca8bdbfa64dd9942b7",
+    "mtime": 1797671318.791011,
+    "seen": 1797671363.5510108,
+    "ast_hash": "54f4d9fd577672a1e5662690576b64b7",
     "semantic_hash": ""
   },
   "web/scripts/office-scene-check.ts": {

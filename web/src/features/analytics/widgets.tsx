@@ -163,7 +163,7 @@ export function Owner({ w }: { w: Extract<Widget, { kind: "owner" }> }) {
         {o.credit ? ln(o.creditSplit?.on || o.hist ? "Проценты по кредиту" : "Платежи по кредиту", -o.credit, "", o.hist ? (o.hist.credit?.inOpex ? "по отчёту; в отчёте — в составе расходов" : "по отчёту") : o.creditSplit?.on ? `по выписке без тела кредита${o.creditBody ? ` (${fmt(o.creditBody)} — вне прибыли)` : ""}${o.creditSplit.note ? " · " + o.creditSplit.note : ""}` : "по выписке") : null}
         {o.tp || o.hist ? ln(`Налог с оборота${o.tp ? ` ${o.tp}\u00a0%` : ""}`, -o.tax, "", o.hist ? `по отчёту · ${TAX_BASE_TXT[o.hist.taxBase]}` : `${TAX_BASE_TXT[o.taxUsed]}${o.taxNote ? ` (${o.taxNote})` : ""}${o.taxPaid ? ` · в этом месяце уплачено ${fmt(o.taxPaid)} за прошлый` : ""}`) : null}
         {/* месяц по отчёту: итог отчёта не равен сумме его строк — разница отдельной строкой, чтобы таблица сходилась */}
-        {o.hist && o.before !== o.gp - o.op - o.credit - o.tax ? ln("Разница отчёта", o.before - (o.gp - o.op - o.credit - o.tax), "", "цифры отчёта не сходятся на эту сумму") : null}
+        {o.hist && Math.abs(o.before - (o.gp - o.op - o.credit - o.tax)) > 10 ? ln("Разница отчёта", o.before - (o.gp - o.op - o.credit - o.tax), "", "цифры отчёта не сходятся на эту сумму") : null}
         {ln("Прибыль до доли менеджера", o.before, S)}
         {o.mgr ? ln(`Доля менеджера${o.mgr.share ? ` ${o.mgr.share}%` : ""}`, -o.mgr.a, "", o.hist ? `по отчёту${o.mgr.adv ? ` · выплачено авансом ${fmt(o.mgr.adv)}` : ""}` : `от прибыли ${o.mgr.pts.join(" + ")}: база ${fmt(o.mgr.base)}${o.mgr.adv ? ` · выплачено авансом ${fmt(o.mgr.adv)}` : ""}`) : null}
         {ln("Остаётся собственнику", o.owner, S + " text-plus", o.hist?.ownerEst ? "оценка в отчёте" : undefined)}
