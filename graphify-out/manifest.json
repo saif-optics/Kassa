@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797783793.788761,
-    "seen": 1797792735.5050132,
-    "ast_hash": "78defcdc0a2cbae36cd7a2d53d49f7ff",
+    "mtime": 1797794492.0337985,
+    "seen": 1797795163.7979152,
+    "ast_hash": "07ab8ad6cdaeda5436d5cd1cb357a70b",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1073,36 +1073,6 @@
     "ast_hash": "6c45454f800fee767208fe74e6785631",
     "semantic_hash": ""
   },
-  "smena/models/face_landmark_68_model-weights_manifest.json": {
-    "mtime": 1796988624.7262735,
-    "seen": 1797001179.1457758,
-    "ast_hash": "5d083f3f330b61925025ec8d81361db7",
-    "semantic_hash": ""
-  },
-  "smena/models/face_recognition_model-weights_manifest.json": {
-    "mtime": 1796988624.7267363,
-    "seen": 1797001179.145778,
-    "ast_hash": "1b056fd5dd4ddc1b83edc726a32c973e",
-    "semantic_hash": ""
-  },
-  "smena/models/ssd_mobilenetv1_model-weights_manifest.json": {
-    "mtime": 1796988624.7674043,
-    "seen": 1797001179.1457796,
-    "ast_hash": "be22e29927986a0254adc18e2012a69b",
-    "semantic_hash": ""
-  },
-  "smena/models/tiny_face_detector_model-weights_manifest.json": {
-    "mtime": 1796988624.8074043,
-    "seen": 1797001179.1457815,
-    "ast_hash": "862f9faaeb421d87a569666df52b84d2",
-    "semantic_hash": ""
-  },
-  "smena/vendor/face-api.esm.js": {
-    "mtime": 1796988624.8154044,
-    "seen": 1797001179.1457856,
-    "ast_hash": "11f36ca07ae043187f9c673377ea0dfb",
-    "semantic_hash": ""
-  },
   "web/src/components/Fold.tsx": {
     "mtime": 1796988624.8267002,
     "seen": 1797001179.1458385,
@@ -1746,9 +1716,9 @@
     "semantic_hash": ""
   },
   "web/src/features/office/scene/model.ts": {
-    "mtime": 1797605455.5525434,
-    "seen": 1797605490.359156,
-    "ast_hash": "20bd561e3f5a5c5c207533e39e21f1d8",
+    "mtime": 1797795101.8926044,
+    "seen": 1797795163.7956524,
+    "ast_hash": "b0c62d6fa94669e3c432164505900601",
     "semantic_hash": ""
   },
   "web/src/features/office/scene/preview.ts": {

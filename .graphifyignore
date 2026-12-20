@@ -1,3 +1,5 @@
 .nojekyll
 web/dist
 web/scripts/ref
+smena/vendor
+smena/models

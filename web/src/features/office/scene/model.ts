@@ -33,7 +33,7 @@ export interface SceneState {
 export interface SceneHit { kind: "person" | "room" | "token"; id: string }
 
 export const MODEL_COLOR: Record<ModelId, string> = { haiku: "#34c176", sonnet: "#3b82f6", opus: "#8b5cf6", fable: "#f5b80f" };
-export const MODEL_LABEL: Record<ModelId, string> = { haiku: "Haiku 5.5", sonnet: "Sonnet 5.5", opus: "Opus 5.5", fable: "Fable 5.1" };
+export const MODEL_LABEL: Record<ModelId, string> = { haiku: "Haiku 5.5", sonnet: "Sonnet 5.5", opus: "Opus 5.5", fable: "Fable 5.2" };
 
 /** три строки таблички: имя / должность / модель (у вакансий «вакансия» и «—», у Стража «скрипт», у владельца «человек») */
 export function plateLines(p: Pick<ScenePerson, "name" | "role" | "vacancy" | "human" | "script" | "council">, model?: ModelId): [string, string, string] {
