@@ -11,7 +11,7 @@ import type { BeArt, BeCfg, BeManual, BeRates, Data, Entry, PayItem } from "../.
 import { addM, baseAmount, dueOf, inRange, isOn, list, markOf, matcher, todayTash } from "../pay/logic";
 import { isRepay } from "../sales/debts";
 import type { SaleX } from "../sales/logic";
-import { FIN_CARGO, FIN_CREDIT, FIN_GOODS, FIN_MGR, FIN_MOVE_CUR, FIN_TAX } from "../analytics/finWords";
+import { entKey, finKind, invMatchOf, isOpKind, mgrWordsData } from "../analytics/finWords";
 import { monthEnd, plCalc, planEnv, plPoints, plStats, sumOf } from "./logic";
 
 // ---------- статьи и настройки ----------
@@ -210,27 +210,28 @@ function payLines(d: Data, M: string, pts: string[]): PayLine[] {
 /** то, что платится платежами или идёт в себестоимость: зарплаты, авансы, аренда, налоги, заказы и закупки товара */
 const BE_STOP = /зарплат|(^|[^а-яё])зп([^а-яё]|$)|з\/п|аванс|оклад|бонус|kpi|кпи|аренд|налог|заказ|закуп|оправ/i;
 // слов вложений (мебель, кондиционер, стройка, дизайн…) здесь нет: решение владельца 19.12.2026 — всё, что оплачено из кассы, расход;
-// вложения ведутся отдельным списком settings/invest, на расходы дня этот список не влияет
-// переводы — с обналичкой (FIN_MOVE_CUR, решение 19.12.2026): деньги со счёта в кассу не расход
-const DAY_SKIP = [FIN_GOODS, FIN_MOVE_CUR, FIN_CARGO, FIN_CREDIT, FIN_TAX, FIN_MGR, BE_STOP];
-export const beDaySkipWord = (name: string) => DAY_SKIP.some((r) => r.test(String(name || "")));
+// вложения ведутся отдельным списком settings/invest: запись, найденная по списку (та же дата и сумма ±1 сум, invMatchOf), в расходы дня не входит (с 20.12.2026)
+// Слова — та же finKind, что у «Прибыли собственнику» в режиме current (K5, 20.12.2026): пропускается всё, что там не расход (товар, переводы
+// с обналичкой и инкассацией — но не комиссии и услуги, кредит, налог с оборота, менеджер — и по словам settings/finance.mgr.match); плюс BE_STOP.
+// Карго («карго», «из Китая») — расход и здесь, как в «по деньгам» (R5, 20.12.2026: op = op + cargo). Так «по деньгам» и «по месяцу» не расходятся
+export const beDaySkipWord = (name: string, tag = "", mgrWords: readonly string[] = []) => !isOpKind(finKind(name, tag, "current", mgrWords)) || BE_STOP.test(String(name || ""));
 const entAmt = (e: Entry) => (typeof e.fact === "number" ? e.fact : +(e.amount || 0));
 const median = (xs: number[]) => { if (!xs.length) return 0; const s = xs.slice().sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
 /** окно «Расходов дня»: три последних полных месяца до M (и до текущего месяца, если M в будущем) */
 export const beDayWindow = (M: string, today: string) => { const cm = today.slice(0, 7), last = addM(M <= cm ? M : cm, -1); return [addM(last, -2), addM(last, -1), last]; };
 /** расходы дня точки по месяцам окна: операционные расходы Кассы точки без того, что подхватывает платёж (как hitsOf: слова поиска,
  *  источник не р/с, платёж включён и действует в месяце записи), без зарплат/аренды/налогов/товара по словам;
- *  у новой точки — только месяцы с её первой записи (продажа или расход). Статья = медиана месяцев. */
+ *  без записей, найденных по списку вложений settings/invest; у новой точки — только месяцы с её первой записи (продажа или расход). Статья = медиана месяцев. */
 export function dayArt(d: Data, P: string, win: string[], catch_: (e: Entry, em: string) => boolean): { auto: number; rows: BeRow[]; months: { m: string; a: number }[] } {
   let first = "";
   for (const e of d.entries) if (e.branch === P && e.date && (!first || e.date < first)) first = e.date;
   for (const s of d.sales) if (s.point === P && s.date && (!first || s.date < first)) first = s.date;
   const ms = first ? win.filter((m) => m >= first.slice(0, 7)) : [];
-  const by: Record<string, number> = Object.fromEntries(ms.map((m) => [m, 0])), names = new Map<string, BeRow>();
+  const by: Record<string, number> = Object.fromEntries(ms.map((m) => [m, 0])), names = new Map<string, BeRow>(), kill = invMatchOf(d).kill, mw = mgrWordsData(d);
   for (const e of d.entries) {
     if (e.branch !== P || e.type !== "exp" || e.kind === "bc" || e.cat !== "op" || !e.date) continue;
     const em = e.date.slice(0, 7); if (!(em in by)) continue;
-    if (beDaySkipWord(e.name) || catch_(e, em)) continue;
+    if (beDaySkipWord(e.name, e.tag || "", mw) || catch_(e, em) || kill.has(entKey(e))) continue;
     const a = entAmt(e); by[em] += a;
     const key = String(e.name || "").trim().toLowerCase(), o = names.get(key) || { name: String(e.name || "").trim() || "Без названия", a: 0 };
     o.a += a; names.set(key, o);

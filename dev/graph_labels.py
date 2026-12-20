@@ -14,6 +14,41 @@ from collections import Counter, defaultdict
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "graphify-out")
 GRAPH = os.path.join(OUT, "graph.json")
+STATE = os.path.join(OUT, ".graphify_groups.json")
+# Детальность деления подбирается сама: число групп не должно уменьшаться от обновления к обновлению
+# (Leiden при одной и той же детальности «схлопывает» группы, когда граф растёт). Зависимость не монотонная,
+# поэтому перебираем набор. Цель = max(MIN_GROUPS, прошлое число), но не больше +10 % за одно обновление.
+MIN_GROUPS = 235
+RESOLUTIONS = (1.0, 1.2, 1.4, 1.6, 1.8)
+
+
+def cluster(res: float, viz: bool) -> subprocess.CompletedProcess:
+    cmd = ["graphify", "cluster-only", ".", "--no-label", "--resolution", str(res)]
+    if not viz: cmd.append("--no-viz")
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+
+
+def count_groups() -> int:
+    g = json.load(open(GRAPH, encoding="utf-8"))
+    return len({str(n.get("community")) for n in g["nodes"]})
+
+
+def pick_resolution() -> tuple[int, float]:
+    """Подбирает детальность под цель; возвращает (цель, детальность)."""
+    prev = 0
+    try: prev = int(json.load(open(STATE, encoding="utf-8")).get("groups", 0))
+    except Exception: pass
+    target = max(MIN_GROUPS, min(prev, int(prev * 1.1))) if prev else MIN_GROUPS
+    target = max(MIN_GROUPS, target)
+    best = None  # (res, groups)
+    for res in RESOLUTIONS:
+        r = cluster(res, viz=False)
+        if r.returncode != 0: continue
+        n = count_groups()
+        ok, cur_ok = n >= target, best is not None and best[1] >= target
+        if best is None or (ok and not cur_ok) or (ok and cur_ok and n < best[1]) or (not ok and not cur_ok and n > best[1]):
+            best = (res, n)
+    return target, (best[0] if best else 1.0)
 
 SECTION = {"home": "Главная", "kassa": "Касса", "sales": "Продажи", "report": "Отчёт р/с", "pay": "Платежи",
            "tasks": "Задания", "chat": "Чат", "users": "Пользователи", "analytics": "Аналитика", "plan": "План", "lens": "Линзы",
@@ -55,6 +90,12 @@ def area(path: str) -> str:
 def main() -> int:
     if not os.path.exists(GRAPH):
         print("graphify-out/graph.json нет — сначала graphify update ."); return 1
+    res = 1.0
+    if "--no-render" not in sys.argv:
+        _, res = pick_resolution()
+        r = cluster(res, viz=True)  # итоговое деление: от него считаются имена
+        if r.returncode != 0:
+            print((r.stderr or r.stdout).strip()); return r.returncode
     g = json.load(open(GRAPH, encoding="utf-8"))
     nodes = g["nodes"]; by_id = {n["id"]: n for n in nodes}
     deg = Counter()
@@ -80,11 +121,16 @@ def main() -> int:
         labels[c] = name
     with open(os.path.join(OUT, ".graphify_labels.json"), "w", encoding="utf-8") as f:
         json.dump(labels, f, ensure_ascii=False, indent=0)
-    print(f"групп: {len(labels)}; имена записаны")
+    with open(STATE, "w", encoding="utf-8") as f:
+        json.dump({"groups": len(labels), "resolution": res}, f)
+    print(f"групп: {len(labels)}, детальность: {res}")
     if "--no-render" not in sys.argv:
-        r = subprocess.run(["graphify", "cluster-only", ".", "--no-label"], cwd=ROOT, capture_output=True, text=True)
-        print((r.stdout or r.stderr).strip().splitlines()[-1] if (r.stdout or r.stderr) else "cluster-only: пусто")
-        return r.returncode
+        r = cluster(res, viz=True)  # перерисовка отчёта и картинки с именами
+        # .graphify_labels.pending.json — служебный файл самого graphify (запасные имена-хабы, не отслеживается git)
+        try: os.remove(os.path.join(OUT, ".graphify_labels.pending.json"))
+        except OSError: pass
+        if r.returncode != 0:
+            print((r.stderr or r.stdout).strip()); return r.returncode
     return 0
 
 

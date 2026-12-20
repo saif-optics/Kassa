@@ -3,13 +3,14 @@ import { useRef, useState, type ReactNode } from "react";
 import { Segments } from "@/components/Segments";
 import { RowCards, type RowColumn } from "@/components/RowCards";
 import { Shades, useScrollShade } from "@/components/ScrollShade";
-import { useIsPhone } from "@/lib/useMedia";
+import { useIsPhone, useMedia } from "@/lib/useMedia";
 import { go } from "@/lib/go";
 import { cn } from "@/lib/utils";
 import { WaterfallC } from "./charts";
 import { Dim, Sw } from "./parts";
 import { pointColor } from "./base";
-import { UNIT_COVER_MIN, UNIT_WD_MIN, type FinBackRow, type FinBeRow, type FinMix, type FinMonth, type FinRec, type FinStep, type FinUnitRow } from "./fin";
+import { UNIT_COVER_MIN, UNIT_WD_MIN, type FinBackRow, type FinBeRow, type FinMix, type FinMonth, type FinRec, type FinRecon, type FinReconRow, type FinStep, type FinUnitRow } from "./fin";
+import type { InvMiss } from "./finWords";
 import { TAX_BASE_TXT } from "./logic";
 import type { TaxBase } from "./cost";
 import { dLong, dShort, fmt, fmtM, MONTHS, MONTHS_FULL, pl } from "./util";
@@ -22,7 +23,7 @@ const monthName = (M: string) => MONTHS[+M.slice(5, 7) - 1] + " " + M.slice(0, 4
 /** короткие подписи столбиков лесенки (полные длинные подписи не помещаются под столбиком; длинные делятся на две строки) */
 const SHORT: Record<string, string> = {
   "Валовая прибыль": "Валовая", "Платежи точек": "Точки", "Расходы дня": "Расх. дня", "Общие расходы": "Общие", "Прочие расходы (Общее)": "Прочие", "Налог с оборота": "Налог", "Бонусы продавцам": "Бонусы",
-  "Чистая прибыль": "Чистая", "Проценты по кредиту": "Проценты", "Разница отчёта": "Разница", "Другие приходы": "Прочее", "Расходы кассы": "Расходы", "Сдача и размен": "Размен", "До менеджера": "До менедж.", "Менеджеру": "Менедж.", "До кредита": "До кред.",
+  "Чистая прибыль": "Чистая", "Проценты по кредиту": "Проценты", "Разница отчёта": "Разница", "Другие приходы": "Прочее", "Расходы кассы": "Расходы", "Сдача и размен": "Размен", "До менеджера": "До мен.", "Менеджеру": "Менедж.", "До кредита": "До кред.",
 };
 /** на телефоне — ещё короче, одним словом: столбики узкие */
 const PHONE: Record<string, string> = { "Начало месяца": "Начало", "Наличные продажи": "Продажи", "В резерв": "Резерв", "Должно быть": "Итог", "Средний чек": "Чек", "Собственнику": "Итог" };
@@ -86,14 +87,84 @@ function Sec({ title, sub, big, children, chart }: { title: string; sub: string;
     </div>
   );
 }
-/** «Вне P&L» под лесенкой: только цифры, в прибыль не входят */
-function Outside({ rows }: { rows: [string, number, string?][] }) {
-  const l = rows.filter((r) => r[1]);
+/** «Вне P&L» под лесенкой: только цифры, в прибыль не входят. Строка: подпись, сумма, подсказка, цвет суммы; sub — вложенная строка («из них …»);
+ *  keep — показывать и при нуле (родитель вложенных строк). Ширина ограничена: число не уезжает далеко от названия на широком экране */
+type OutRow = { k: string; v: number; hint?: ReactNode; cls?: string; sub?: boolean; keep?: boolean };
+function Outside({ rows, note }: { rows: OutRow[]; note?: ReactNode }) {
+  const l = rows.filter((r) => r.v || r.keep);
   if (!l.length) return null;
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 max-w-[760px]">
       <b className="text-[13.5px]">Вне P&L</b><span className="pz-s"> — справочно, в прибыль не входит</span>
-      <div className="mt-1">{l.map(([k, v, h]) => <Kv key={k} k={k} hint={h} v={fmt(v)} />)}</div>
+      <div className="mt-1">{l.map((r) => <Kv key={r.k} k={r.sub ? <span className="block pl-4">{r.k}</span> : r.k} hint={r.hint && (r.sub ? <span className="block pl-4">{r.hint}</span> : r.hint)} v={fmt(r.v)} cls={r.cls} />)}</div>
+      {note}
+    </div>
+  );
+}
+/** янтарный текст предупреждения: в светлой теме темнее токена warn (контраст на белом), в тёмной — токен */
+const WARN = "text-amber-700 dark:text-warn";
+type InvX = { invKilled: number; invOther: number; invFounder: number; invMissing: InvMiss[] };
+/** вложения по списку settings/invest в «Вне P&L» (с 20.12.2026): строка-итог (по отчёту или по списку) и под ней «из них»: найдено и убрано из расходов,
+ *  найдено, но учтено как закупка или перевод, оплачено учредителем, в списке, но не найдено (янтарным). Сумма четырёх = вложения по списку */
+function invRows(x: InvX | null, head: OutRow): OutRow[] {
+  if (!x) return [head];
+  const miss = x.invMissing.reduce((a, m) => a + m.a, 0), sub: OutRow[] = [
+    { k: "из них найдено в кассе и выписке и убрано из расходов", v: x.invKilled, sub: true },
+    { k: "найдено, учтено как закупка или перевод", v: x.invOther, sub: true, hint: "в расходах этой строки и не было" },
+    { k: "оплачено учредителем", v: x.invFounder, sub: true },
+    { k: "в списке, но не найдено в кассе и выписке", v: miss, sub: true, cls: WARN },
+  ];
+  return [{ ...head, keep: head.keep || sub.some((r) => r.v) }, ...sub];
+}
+/** предупреждение о вложениях из списка без строки в кассе и выписке: «В списке вложений 1 запись, которой нет …: 12.11 · Название · 6 500 000
+ *  (та же сумма 14.11 — проверьте дату). Пока эта сумма считается расходом.» Не больше пяти записей, остальные — «и ещё N» */
+function InvWarn({ ms }: { ms: InvMiss[] }) {
+  const n = ms.length;
+  if (!n) return null;
+  return (
+    <p className={cn("mt-1.5 text-[12.5px] leading-snug", WARN)}>
+      В списке вложений {n} {pl(n, "запись", "записи", "записей")}, {pl(n, "которой", "которых", "которых")} нет в кассе и выписке: {ms.slice(0, 5).map((m, i) => (
+        <span key={i}>{i > 0 && "; "}{dShort(m.d)} · {m.n || "без названия"} · <Nb v={m.a} />{m.near && <> (та же сумма {dShort(m.near.d)} — проверьте дату)</>}</span>
+      ))}{n > 5 && <> и ещё {n - 5}</>}. Пока {n === 1 ? "эта сумма считается" : "эти суммы считаются"} расходом.
+    </p>
+  );
+}
+
+type RcRow = { k: string; key?: FinReconRow["key"]; label: string; rep: number | null; money: number | null; diff: number; kind: "row" | "bridge" | "other" | "mis" };
+/** сверка «Отчёт и деньги» месяца по отчёту: строки P&L — по отчёту, по деньгам, разница (деньги − отчёт); под «Расходами» — статьи bridge и «прочее».
+ *  Разница не красится, только знак; строка «не сходится» — янтарная. Ниже 1440 px — карточки: разница полной суммой в шапке, отчёт и деньги — подписью, в млн */
+function Recon({ r }: { r: FinRecon }) {
+  const cards = useMedia("(max-width: 1439px)");
+  const rows: RcRow[] = [];
+  for (const x of r.rows) {
+    rows.push({ k: x.key, key: x.key, label: x.label, rep: x.rep, money: x.money, diff: x.diff, kind: "row" });
+    if (x.key === "op") {
+      r.bridge.forEach((b, i) => rows.push({ k: "b" + i, label: b.n, rep: null, money: null, diff: b.a, kind: "bridge" }));
+      if (r.other != null) rows.push({ k: "other", label: "прочее — не объяснено статьями", rep: null, money: null, diff: r.other, kind: "other" });
+    }
+  }
+  if (r.mismatch) rows.push({ k: "mis", label: "Строки отчёта не дают его итог", rep: null, money: null, diff: r.mismatch, kind: "mis" });
+  const dCls = (x: RcRow) => (x.kind === "mis" ? WARN : "");
+  const df = (n: number) => (n ? sgn(n) : "0");
+  // «не сходится»: на телефоне сумма — справа в шапке карточки, в таблице — и в подписи (сумма не переносится)
+  const lbl = (x: RcRow) => x.kind === "row" ? x.label
+    : <span className={cn("block font-normal whitespace-normal", x.kind === "mis" ? WARN : "pl-3 text-muted-foreground")}>{x.kind === "mis" ? (cards ? x.label : <>{x.label}: расхождение <Nb v={x.diff} s /></>) : x.label}</span>;
+  const cols: RowColumn<RcRow>[] = cards ? [
+    { key: "n", title: "Статья", main: true, cell: lbl },
+    { key: "d", title: "Разница", align: "right", cell: (x) => <span className={cn("whitespace-nowrap", dCls(x))}><small className="mr-1 text-[11.5px] font-normal text-foreground/75">разница</small>{df(x.diff)}</span> },
+    { key: "r", title: "По отчёту", sub: true, cell: (x) => (x.rep == null ? null : <span className="whitespace-nowrap">отчёт {fmtM(x.rep)}</span>) },
+    { key: "m", title: "По деньгам", sub: true, cell: (x) => (x.money == null ? null : <span className="whitespace-nowrap">деньги {fmtM(x.money)}</span>) },
+  ] : [
+    { key: "n", title: "Статья", main: true, cell: lbl },
+    { key: "r", title: "По отчёту", align: "right", cell: (x) => (x.rep == null ? "" : fmt(x.rep)) },
+    { key: "m", title: "По деньгам", align: "right", cell: (x) => (x.money == null ? "" : fmt(x.money)) },
+    { key: "d", title: "Разница (деньги − отчёт)", align: "right", cell: (x) => <span className={dCls(x)}>{df(x.diff)}</span> },
+  ];
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <div><b className="text-[14.5px]">Отчёт и деньги</b><p className="pz-s">По деньгам — что оплачено в этом месяце; по отчёту — что относится к месяцу. Поэтому цифры расходятся, ниже — из чего.</p></div>
+      <RowCards<RcRow> columns={cols} rows={rows} rowKey={(x) => x.k} cardsBelow="xl" dense rowClass={(x) => (x.key === "owner" ? "font-semibold" : undefined)} />
+      <p className="pz-s">Разница = по деньгам − по отчёту; у расходов плюс — заплачено больше, чем отнесено к месяцу.</p>
     </div>
   );
 }
@@ -127,13 +198,10 @@ function HistPL({ fm }: { fm: FinMonth }) {
         </p>}
         {h.note && <p className="pz-s">{h.note}</p>}
       </Sec>
-      <div className="flex min-w-0 flex-col gap-3">
-        {x.arts.length > 0 && <details className="min-w-0">
-          <summary className="cursor-pointer text-[13.5px] font-semibold">Статьи расходов по отчёту · {x.arts.length}</summary>
-          <div className="mt-1">{x.arts.map((a, i) => <Kv key={i} k={a.n} v={fmt(a.a)} />)}<Kv k="Всего расходов" v={fmt(h.opex)} b /></div>
-        </details>}
-        <Outside rows={[["Тело кредита", x.outside.body, cr?.rate ? `по отчёту, курс ${rateTxt(cr.rate)}` : "по отчёту"], ["Вложения", x.outside.inv]]} />
-      </div>
+      {x.arts.length > 0 && <details className="min-w-0">
+        <summary className="cursor-pointer text-[13.5px] font-semibold">Статьи расходов по отчёту · {x.arts.length}</summary>
+        <div className="mt-1 max-w-[760px]">{x.arts.map((a, i) => <Kv key={i} k={a.n} v={fmt(a.a)} />)}<Kv k="Всего расходов" v={fmt(h.opex)} b /></div>
+      </details>}
       {money && <Sec title="По деньгам" sub="расчёт сайта по кассе и выписке — для сравнения с отчётом"
         big={<Big label="Остаётся собственнику" v={sg(money.owner)} cls={tone(money.owner)} sub={`в отчёте ${sg(h.owner)}; разница ${sgn(money.owner - h.owner)}`} />}
         chart={<Ladder steps={money.steps} fill />}>
@@ -144,6 +212,12 @@ function HistPL({ fm }: { fm: FinMonth }) {
           {money.cogsAdj !== 0 && <> Товар с поправкой <Nb v={money.cogsAdj} s />.</>}
         </p>
       </Sec>}
+      {money && x.recon && <Recon r={x.recon} />}
+      {/* один «Вне P&L» на месяц (D1): тело кредита и вложения по отчёту, под ними — что из списка вложений найдено в кассе и выписке */}
+      <Outside rows={[
+        { k: "Тело кредита", v: x.outside.body, hint: cr?.rate ? `по отчёту, курс ${rateTxt(cr.rate)}` : "по отчёту" },
+        ...invRows(money, { k: "Вложения по отчёту", v: x.outside.inv, hint: money && money.inv !== x.outside.inv ? <>по списку вложений — <Nb v={money.inv} /></> : undefined }),
+      ]} note={money ? <InvWarn ms={money.invMissing} /> : undefined} />
       <p className="pz-s">Цифры точек и остальные блоки за этот месяц — расчёт сайта, не отчёта.</p>
     </div>
   );
@@ -186,11 +260,11 @@ export function BlockPL({ fm }: { fm: FinMonth }) {
         </>}
       </Sec>
       {outside && <Outside rows={[
-        ["Тело кредита", outside.body, "по строке выписки"],
-        ...(outside.taxPaid != null ? [["Налог за прошлый месяц", outside.taxPaid, "уплачен в этом месяце, в P&L прошлого месяца"] as [string, number, string]] : []),
-        ["Вложения по списку", outside.inv],
-        ["Переводы", outside.move, "сдача, размен, межбанк, обналичка"],
-      ]} />}
+        { k: "Тело кредита", v: outside.body, hint: "по строке выписки" },
+        ...(outside.taxPaid != null ? [{ k: "Налог за прошлый месяц", v: outside.taxPaid, hint: "уплачен в этом месяце, в P&L прошлого месяца" }] : []),
+        ...invRows(outside, { k: "Вложения по списку", v: outside.inv }),
+        { k: "Переводы", v: outside.move, hint: "сдача, размен, межбанк, обналичка, инкассация" },
+      ]} note={<InvWarn ms={outside.invMissing} />} />}
     </div>
   );
 }
@@ -208,6 +282,7 @@ export function BlockCash({ fm }: { fm: FinMonth }) {
           <Big label="Должно быть на конец" v={sg(k.expected)} />
         </div>
         <Ladder steps={k.steps} />
+        {(k.inv > 0 || r.inv > 0) && <p className="pz-s">Расходы кассы — в том числе вложения по списку <Nb v={k.inv} />{r.inv > 0 && <>; из резерва — <Nb v={r.inv} /></>}: деньги ушли, поэтому здесь они остаются, а в прибыль не входят.</p>}
         {k.actual != null && k.diff != null
           ? <p className="pz-s">По последнему пересчёту: <b className="num">{fmt(k.actual)}</b> · {k.diff === 0 ? "сходится" : k.diff > 0 ? <span className="text-plus">излишек {fmt(k.diff)}</span> : <span className="text-minus">недостача {fmt(-k.diff)}</span>}</p>
           : <p className="pz-s">Пересчёта кассы в этом месяце не было.</p>}
@@ -218,7 +293,7 @@ export function BlockCash({ fm }: { fm: FinMonth }) {
           <div className="flex flex-col">
             <Kv k="Было на начало" hint={b.from ? "на " + dShort(b.from) : undefined} v={fmt(b.start)} />
             <Kv k="Поступило на счёт" v={"+" + fmt(b.inn ?? 0)} cls="text-plus" hint="выведено из выписки" />
-            <Kv k="Списано со счёта" v={"−" + fmt(b.out)} cls="text-minus" />
+            <Kv k="Списано со счёта" v={"−" + fmt(b.out)} cls="text-minus" hint={b.inv > 0 ? <>в том числе вложения по списку <Nb v={b.inv} /></> : undefined} />
             <Kv k="Стало на конец" hint={b.to ? "на " + dShort(b.to) : undefined} v={fmt(b.end)} b />
             <Kv k="Безналичные продажи" v={fmt(b.sales.total)} hint="терминал, QR/Payme, перечисления" />
             {b.gap != null && <Kv k="Разница с поступлением" v={sg(b.gap)} cls={b.gap > 0 ? "text-warn" : ""} hint={b.gap > 0 ? "часть безналичных ещё в пути или удержана банком" : "поступило больше, чем безналичных продаж"} />}

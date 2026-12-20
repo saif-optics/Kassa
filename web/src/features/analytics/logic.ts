@@ -8,7 +8,7 @@ import { isRepay } from "../sales/debts";
 import type { SaleX } from "../sales/logic";
 import { addD, dLong, dow, dShort, fmt, fmtM, MONTHS, monthEnd, normS, pctF, pl, today, WD, weekStart, wdIdx } from "./util";
 import { cashState, compute, lastM, recFor } from "../kassa/logic";
-import { FIN_CARGO, FIN_CREDIT, FIN_GOODS, FIN_INV, FIN_MGR, FIN_MOVE, FIN_MOVE_CUR, FIN_TAX } from "./finWords";
+import { bankKey, entKey, finKind, invMatchOf, mgrWordsOf, type FinMode, type InvMiss } from "./finWords";
 
 // ---------- план: нужен для показателей 4 и 5 ----------
 const prevMonth = (m: string) => addD(m + "-01", -1).slice(0, 7);
@@ -47,18 +47,21 @@ export function plFcast(c: Ctx, pt: string | null, done: string[], left: string[
 }
 
 // ---------- прибыль собственнику за месяц (settings/finance) ----------
-export interface FinLine { d: string; n: string; a: number; b: string; f: string; tag: string; k: string }
-/** режим расчёта «по деньгам»: current — с 19.12.2026 (вложений по словам и тегу C1 нет: всё оплаченное — расход, вложения — список settings/invest);
- *  legacy — прежние правила (слова FIN_INV и тег C1 → вложения), только для сверки parity с замороженным эталоном */
-export type FinMode = "current" | "legacy";
-export function finLines(c: Ctx, M: string, mode: FinMode = "current"): FinLine[] {
+/** id — ключ строки (entKey / bankKey из finWords; строки settings/finance.extra — "x:<M>:<номер>") */
+export interface FinLine { id: string; d: string; n: string; a: number; b: string; f: string; tag: string; k: string }
+export type { FinMode };
+/** td — «сегодня» (YYYY-MM-DD) для признака «месяц закрыт отчётом» (histOf); по умолчанию — сегодня Ташкента */
+export function finLines(c: Ctx, M: string, mode: FinMode = "current", td: string = today()): FinLine[] {
   const out: FinLine[] = [];
-  c.d.entries.forEach((e) => { if (e.type !== "exp" || e.kind === "bc" || !(e.date || "").startsWith(M)) return; out.push({ d: e.date, n: String(e.name || ""), a: entAmt(e), b: e.branch || "Общее", f: e.fund === "reserve" ? "резерв" : "касса", tag: e.tag || "", k: "" }); });
-  Object.keys(c.d.report).forEach((d) => { if (!d.startsWith(M)) return; ((c.d.report[d] || {}).bank || []).forEach((x) => out.push({ d, n: String(x.n || ""), a: +x.a || 0, b: "Общее", f: "р/с", tag: "", k: "" })); });
-  (((c.finCfg.extra || {})[M]) || []).forEach((x) => out.push({ d: M + "-28", n: String(x.n || ""), a: +(x.a || 0), b: x.b || "Общее", f: x.f || "вне кассы", tag: "", k: "" }));
-  // legacy — прежний порядок слов (FIN_MOVE, затем FIN_INV); current — переводы с обналичкой (FIN_MOVE_CUR), вложений по словам нет
-  const mv = mode === "legacy" ? FIN_MOVE : FIN_MOVE_CUR;
-  out.forEach((x) => { const n = x.n; x.k = FIN_CREDIT.test(n) ? "credit" : FIN_TAX.test(n) ? "tax" : FIN_MGR.test(n) ? "mgr" : mv.test(n) ? "move" : mode === "legacy" && (x.tag === "C1" || FIN_INV.test(n)) ? "inv" : FIN_CARGO.test(n) ? "cargo" : FIN_GOODS.test(n) || x.tag === "Закуп линз" ? "goods" : "op"; });
+  c.d.entries.forEach((e) => { if (e.type !== "exp" || e.kind === "bc" || !(e.date || "").startsWith(M)) return; out.push({ id: entKey(e), d: e.date, n: String(e.name || ""), a: entAmt(e), b: e.branch || "Общее", f: e.fund === "reserve" ? "резерв" : "касса", tag: e.tag || "", k: "" }); });
+  Object.keys(c.d.report).forEach((d) => { if (!d.startsWith(M)) return; ((c.d.report[d] || {}).bank || []).forEach((x, i) => out.push({ id: bankKey(d, i), d, n: String(x.n || ""), a: +x.a || 0, b: "Общее", f: "р/с", tag: "", k: "" })); });
+  // current (K4, 20.12.2026): строки «вне кассы» (settings/finance.extra) в месяце, закрытом отчётом (histOf: hist[M] есть и M раньше текущего месяца),
+  // не берём — начисления показывает сам отчёт; идущий месяц с заготовкой отчёта берёт extra как раньше
+  if (mode === "legacy" || !histOf(c, M, td)) (((c.finCfg.extra || {})[M]) || []).forEach((x, i) => out.push({ id: "x:" + M + ":" + i, d: M + "-28", n: String(x.n || ""), a: +(x.a || 0), b: x.b || "Общее", f: x.f || "вне кассы", tag: "", k: "" }));
+  // класс по словам — finKind (legacy: прежний порядок FIN_MOVE, затем FIN_INV; current: переводы с обналичкой, вложений по словам нет).
+  // current (с 20.12.2026): строка расходов, найденная по списку вложений settings/invest (та же дата и сумма ±1 сум), — "inv": не расход
+  const kill = mode === "current" ? invMatchOf(c.d).kill : null, mw = mode === "current" ? mgrWordsOf(c.finCfg) : [];
+  out.forEach((x) => { x.k = kill && kill.has(x.id) ? "inv" : finKind(x.n, x.tag, mode, mw); });
   return out;
 }
 const nextM = (m: string) => addD(monthEnd(m), 1).slice(0, 7);
@@ -136,7 +139,7 @@ export function creditSplit(c: Ctx, M: string): CreditSplit {
   return { on: bodyUsd > 0, bodyUsd, lines, total, body, interest: total - body, rate, src, note };
 }
 
-export function ownerProfit(c: Ctx, M: string, mode: FinMode = "current") {
+export function ownerProfit(c: Ctx, M: string, mode: FinMode = "current", td: string = today()) {
   const all = c.sales.filter((s) => (s.date || "").startsWith(M)); if (!all.length) return null;
   const cur = mode === "current";
   const gpOf = (l: S[]) => { const m = c.marginOf(l), rev = l.reduce((x, s) => x + (+s.sum || 0), 0); return { rev, gp: m.m != null ? m.gross + (rev - m.rev) * m.m : 0, cover: m.cover }; };
@@ -150,12 +153,15 @@ export function ownerProfit(c: Ctx, M: string, mode: FinMode = "current") {
   };
   const cl = cashlessS;
   const cogsAdj = adjL.reduce((a, x) => a + x.a, 0);
-  const g = gpX(all, cogsAdj), L = finLines(c, M, mode), sm = (k: string) => L.filter((x) => x.k === k).reduce((y, x) => y + x.a, 0);
+  const g = gpX(all, cogsAdj), L = finLines(c, M, mode, td), sm = (k: string) => L.filter((x) => x.k === k).reduce((y, x) => y + x.a, 0);
   const op = sm("op") + sm("cargo"), taxPaid = sm("tax"), goods = sm("goods");
   // кредит: legacy — все строки; current — только проценты, тело — ниже черты (creditBody)
   const cs = cur ? creditSplit(c, M) : null, credit = cs ? cs.interest : sm("credit");
-  // вложения справочно, в прибыль не входят: legacy — строки по словам, current — список settings/invest за месяц
-  const inv = mode === "legacy" ? sm("inv") : (c.invest || []).filter((x) => x.d.startsWith(M)).reduce((y, x) => y + x.a, 0);
+  // вложения справочно, в прибыль не входят: legacy — строки по словам, current — список settings/invest за месяц (по дате элемента);
+  // current: invKilled — найдено в кассе и выписке и убрано из расходов, invOther — найдено, но строка учтена как товар, кредит, перевод (в расходах её и не было),
+  // invFounder — оплачено учредителем, invMissing — в списке, но строки нет; invKilled + invOther + invFounder + Σ invMissing = inv
+  const im = cur ? invMatchOf(c.d).month(M) : null;
+  const inv = im ? im.list : sm("inv"), invKilled = im ? im.killed : 0, invOther = im ? im.other : 0, invFounder = im ? im.founder : 0, invMissing: InvMiss[] = im ? im.missing : [];
   const tp = taxPctOf(c.finCfg);
   const tx = cur ? taxOf(c, M, { all: g.rev, cashless: cl(all) }) : { tax: Math.round((cl(all) * tp) / 100), base: "cashless" as TaxBase, used: "cashless" as TaxBase, note: "" };
   const tax = tx.tax;
@@ -173,7 +179,7 @@ export function ownerProfit(c: Ctx, M: string, mode: FinMode = "current") {
   }
   const top = L.filter((x) => x.k === "op" || x.k === "cargo").sort((x, y) => y.a - x.a);
   return {
-    M, rev: g.rev, gp: g.gp, cover: g.cover, op, credit, tax, tp, taxPaid, inv, goods, before, mgr, owner: before - (mgr ? mgr.a : 0), top, n: top.length,
+    M, rev: g.rev, gp: g.gp, cover: g.cover, op, credit, tax, tp, taxPaid, inv, invKilled, invOther, invFounder, invMissing, goods, before, mgr, owner: before - (mgr ? mgr.a : 0), top, n: top.length,
     /** с 19.12.2026 (только current): погашения в выручке, база налога, тело кредита и строки кредита, поправка себестоимости, переводы; hist — месяц по отчёту */
     repaid: "repaid" in g ? g.repaid : 0, taxBase: tx.base, taxUsed: tx.used, taxNote: tx.note,
     creditBody: cs ? cs.body : 0, creditSplit: cs, cogsAdj, cogsAdjL: adjL, move: sm("move"), hist: null as FinHist | null,
@@ -185,7 +191,7 @@ export function histToOwner(c: Ctx, M: string, h: FinHist): Owner {
   const tp = taxPctOf(c.finCfg), mc = c.finCfg.mgr || {}, mp = Array.isArray(mc.points) ? mc.points : [];
   const before = h.owner + h.mgr;
   return {
-    M, rev: h.rev, gp, cover: 1, op, credit: interest, tax: h.tax, tp, taxPaid: 0, inv: h.inv, goods: 0, before,
+    M, rev: h.rev, gp, cover: 1, op, credit: interest, tax: h.tax, tp, taxPaid: 0, inv: h.inv, invKilled: 0, invOther: 0, invFounder: 0, invMissing: [], goods: 0, before,
     mgr: h.mgr ? { base: NaN, share: +(mc.share || 0), pts: mp, a: h.mgr, adv: h.mgrAdv } : null, owner: h.owner, top: [], n: 0,
     repaid: h.repaid, taxBase: h.taxBase, taxUsed: h.taxBase, taxNote: "", creditBody: h.credit ? h.credit.body : 0, creditSplit: null, cogsAdj: 0, cogsAdjL: [], move: 0, hist: h,
   };
@@ -380,7 +386,7 @@ export function buildAnalytics(c: Ctx, F: Flt, on: (id: number) => boolean, pgCa
   if (on(59)) {
     // закрытый месяц с цифрами отчёта (settings/finance.hist) — ровно отчёт; иначе расчёт сайта
     const M = (r.to || t).slice(0, 7), fm = Array.isArray(c.finCfg.months) ? c.finCfg.months : [], h = histOf(c, M, t);
-    const o = h ? histToOwner(c, M, h) : fm.includes(M) ? ownerProfit(c, M) : null, mn = `${MONTHS[+M.slice(5, 7) - 1].toLowerCase()} ${M.slice(0, 4)}`;
+    const o = h ? histToOwner(c, M, h) : fm.includes(M) ? ownerProfit(c, M, "current", t) : null, mn = `${MONTHS[+M.slice(5, 7) - 1].toLowerCase()} ${M.slice(0, 4)}`;
     W([59], "Прибыль собственнику", o ? (h ? `по отчёту за ${mn}` : `По отчёту за ${mn}${M === t.slice(0, 7) ? " · на сегодня, месяц не закончен" : ""} · оценка: часть себестоимости ещё рассчитывается`) : "", { kind: "owner", o, months: fm, live: M === t.slice(0, 7) }, true);
   }
   const wdCount = [0, 0, 0, 0, 0, 0, 0]; days.forEach((d) => wdCount[wdIdx(d)]++);

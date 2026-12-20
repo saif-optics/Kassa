@@ -2,6 +2,7 @@
 // Отсюда берут расчёты Аналитика, Линзы и Склад.
 import type { Data, Entry, Sale } from "../../lib/types";
 import { normS, reEsc } from "./util";
+import { invMatchOf, type InvItem } from "./finWords";
 
 export interface S extends Sale {
   cat?: string; product?: string; qty?: number; price?: number; check?: string | number;
@@ -36,10 +37,13 @@ export interface FinHist {
   /** inOpex — проценты уже внутри opex (статьёй); иначе отдельной строкой после налога */
   credit: { body: number; interest: number; inOpex: boolean; total?: number; rate?: number } | null;
   mgr: number; mgrAdv: number; owner: number; ownerEst: boolean; checks: number; inv: number; note: string; src: string;
+  /** статьи «из чего разница в расходах» отчёта и «по деньгам» (с 20.12.2026): a — плюс, если в деньгах больше, чем в отчёте; пусто — статей нет */
+  bridge: { n: string; a: number }[];
 }
 export interface CogsAdj { n: string; a: number; p?: string }
-/** вложение из списка settings/invest (решение владельца 19.12.2026: вложения — только по списку, не по словам названий) */
-export interface InvItem { d: string; p: string; n: string; a: number; src: "касса" | "р/с" | "учредитель" }
+/** вложение из списка settings/invest и его чтение — в finWords.ts (там же сопоставление со строками кассы и выписки); здесь — реэкспорт */
+export type { InvItem, InvSrc } from "./finWords";
+export { readInvest } from "./finWords";
 export interface PlanCfg { months: Record<string, { total?: number; shares?: Record<string, number> }>; sellers: Record<string, string>; off: number[] }
 
 export const DEF_POINTS = ["Премиум", "Яшнабад", "Сергели", "C1"];
@@ -84,7 +88,7 @@ export interface Ctx {
   planCfg: PlanCfg;
   lensCfg: LensCfg | null;
   finCfg: FinCfg;
-  /** settings/invest.items: битые строки (нет даты, суммы ≤ 0) пропускаются; документа нет — пусто */
+  /** settings/invest.items (readInvest через invMatchOf — тот же список, что сопоставляется с кассой и выпиской): битые строки пропускаются; документа нет — пусто */
   invest: InvItem[];
   /** settings/finance, новые поля (с 19.12.2026; читает только режим current): месяцы по отчёту, база налога, тело кредита в $, поправки себестоимости */
   hist: Record<string, FinHist>;
@@ -107,20 +111,6 @@ export interface Ctx {
 const docs = <T,>(d: Data, col: string): (T & { id: string })[] => Object.entries(d.rows[col] || {}).map(([id, v]) => ({ ...(v as T), id }));
 const one = <T,>(d: Data, id: string): T | null => ((d.rows.settings || {})[id] as T) || null;
 
-const INV_SRC: InvItem["src"][] = ["касса", "р/с", "учредитель"];
-/** settings/invest {items:[{d, p, n, a, src}]} → список; дата YYYY-MM-DD и сумма > 0 обязательны, src по умолчанию «касса» */
-export function readInvest(raw: unknown): InvItem[] {
-  const items = raw && typeof raw === "object" && Array.isArray((raw as { items?: unknown }).items) ? (raw as { items: unknown[] }).items : [];
-  const out: InvItem[] = [];
-  for (const x of items) {
-    if (!x || typeof x !== "object") continue;
-    const o = x as Record<string, unknown>, a = Number(o.a);
-    if (typeof o.d !== "string" || !/^\d{4}-\d\d-\d\d$/.test(o.d) || !isFinite(a) || !(a > 0)) continue;
-    out.push({ d: o.d, p: String(o.p ?? "").trim(), n: String(o.n ?? "").trim(), a: Math.round(a), src: INV_SRC.includes(o.src as InvItem["src"]) ? (o.src as InvItem["src"]) : "касса" });
-  }
-  return out;
-}
-
 const numOr = (v: unknown, z = 0) => { const x = Number(v); return isFinite(x) ? x : z; };
 const TAX_BASES: TaxBase[] = ["all", "cashless", "fact"];
 /** один месяц hist → FinHist; без выручки — null (битая запись не показывается) */
@@ -133,6 +123,12 @@ export function readHist(raw: unknown): FinHist | null {
     if (!x || typeof x !== "object") return [];
     const y = x as Record<string, unknown>, a = R0(numOr(y.a)); return a ? [{ n: String(y.n ?? "").trim() || "Без названия", a }] : [];
   }) : [];
+  // bridge: [{n, a}] — n непустая строка (до 80 знаков), a — конечное число (округляется), нули и мусор пропускаются, не больше 30
+  const bridge = Array.isArray(o.bridge) ? (o.bridge as unknown[]).flatMap((x) => {
+    if (!x || typeof x !== "object") return [];
+    const y = x as Record<string, unknown>, n = typeof y.n === "string" ? y.n.trim().slice(0, 80) : "", a = typeof y.a === "number" && isFinite(y.a) ? R0(y.a) : 0;
+    return n && a ? [{ n, a }] : [];
+  }).slice(0, 30) : [];
   const cr = o.credit && typeof o.credit === "object" ? (o.credit as Record<string, unknown>) : null;
   const credit = cr ? { body: R0(numOr(cr.body)), interest: R0(numOr(cr.interest)), inOpex: cr.inOpex === true, ...(numOr(cr.total) > 0 ? { total: R0(numOr(cr.total)) } : {}), ...(numOr(cr.rate) > 0 ? { rate: numOr(cr.rate) } : {}) } : null;
   return {
@@ -140,7 +136,7 @@ export function readHist(raw: unknown): FinHist | null {
     opProfit: typeof o.opProfit === "number" && isFinite(o.opProfit) ? R0(o.opProfit) : R0(rev) - cogs - opex,
     tax: R0(numOr(o.tax)), taxBase: TAX_BASES.includes(o.taxBase as TaxBase) ? (o.taxBase as TaxBase) : "cashless", credit,
     mgr: R0(numOr(o.mgr)), mgrAdv: R0(numOr(o.mgrAdv)), owner: R0(numOr(o.owner)), ownerEst: o.ownerEst === true,
-    checks: R0(numOr(o.checks)), inv: R0(numOr(o.inv)), note: String(o.note ?? "").trim(), src: String(o.src ?? "").trim() || "отчёт",
+    checks: R0(numOr(o.checks)), inv: R0(numOr(o.inv)), note: String(o.note ?? "").trim(), src: String(o.src ?? "").trim() || "отчёт", bridge,
   };
 }
 /** cogsAdj[M] → строки с суммой ≠ 0 */
@@ -176,7 +172,7 @@ export function makeCtx(d: Data): Ctx {
   const planCfg: PlanCfg = { months: pc?.months || {}, sellers: Object.assign({}, pc?.sellers || {}), off: Array.isArray(pc?.off) ? (pc!.off as number[]) : [0] };
   const lensCfg = one<LensCfg>(d, "lensCost");
   const finCfg = one<FinCfg>(d, "finance") || {};
-  const invest = readInvest((d.rows.settings || {}).invest);
+  const invest = invMatchOf(d).items;
   const hist: Record<string, FinHist> = {};
   if (finCfg.hist && typeof finCfg.hist === "object") for (const [m, v] of Object.entries(finCfg.hist)) { const h = /^\d{4}-\d\d$/.test(m) ? readHist(v) : null; if (h) hist[m] = h; }
   const taxBase: TaxBase = TAX_BASES.includes(finCfg.taxBase as TaxBase) ? (finCfg.taxBase as TaxBase) : "all";

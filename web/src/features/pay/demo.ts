@@ -16,10 +16,17 @@ export function demoFin(): Row[] {
   }
   const last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
   out.push({ col: "payments", id: "an_pay_batch", data: { name: "Закуп оправ (партия)", kind: "plan", cat: "other", amount: 95000000, date: iso(new Date(Date.UTC(y, mo, Math.min(dd + 3, last)))), src: "bank", point: "Общее", on: true, createdAt: now - 5e5 } });
-  // список вложений (settings/invest, справочно в №60 «по деньгам»): с 19.12.2026 вложения — только по этому списку
+  // список вложений (settings/invest, справочно в №60 «по деньгам»): с 19.12.2026 вложения — только по этому списку.
+  // С 20.12.2026 строка кассы с той же датой и суммой, что у элемента списка, — не расход (invMatchOf): пара «расход + элемент» в прошлом месяце
+  // (месяц по отчёту) и в текущем; «Кондиционер» со счёта строки в выписке не имеет — на экране предупреждение «нет в кассе и выписке»
+  const invPast = iso(new Date(Date.UTC(y, mo - 1, 14))), invNow = iso(new Date(Date.UTC(y, mo, Math.max(1, dd - 3))));
+  out.push({ col: "entries", id: "an_inv1", data: { date: invPast, name: "Витрина для C1 (демо)", type: "exp", cat: "oth", branch: "Общее", amount: 3500000, source: "manual", createdAt: now - 864e5 * 20 } });
+  out.push({ col: "entries", id: "an_inv2", data: { date: invNow, name: "Стеллажи для C1 (демо)", type: "exp", cat: "oth", branch: "Общее", amount: 2400000, source: "manual", createdAt: now - 864e5 * 3 } });
   out.push({ col: "settings", id: "invest", data: { items: [
     { d: iso(new Date(Date.UTC(y, mo, Math.max(1, dd - 2)))), p: "C1", n: "Витрины и мебель (демо)", a: 12000000, src: "учредитель" },
     { d: iso(new Date(Date.UTC(y, mo - 1, 12))), p: "C1", n: "Кондиционер (демо)", a: 6500000, src: "р/с" },
+    { d: invPast, p: "C1", n: "Витрина (демо)", a: 3500000, src: "касса" },
+    { d: invNow, p: "C1", n: "Стеллажи (демо)", a: 2400000, src: "касса" },
   ] } });
   out.push({ col: "payments", id: "an_pay_nosum", data: { name: "Долг за ремонт (сумма уточняется)", kind: "debt", cat: "debt", src: "cash", point: "Общее", on: true, createdAt: now - 4e5 } });
   // оплата кредита с курсом в тексте (курс выдуманный): 30 000 000 ÷ 12 345,67 ≈ 2 430 $ ≥ тела 2 000 $ (settings/finance.credit в analytics/demo.ts) →

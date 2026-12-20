@@ -140,6 +140,12 @@ export function renderW(w: Widget, points: string[], setPgCat: (c: string) => vo
   }
 }
 
+/** «из них» вложений по списку для текста №59: найдено и убрано из расходов, найдено, но учтено как закупка или перевод, оплачено учредителем */
+const invParts = (o: { invKilled: number; invOther: number; invFounder: number }) => [
+  o.invKilled ? `найдено в кассе и выписке и убрано из расходов ${fmt(o.invKilled)}` : "",
+  o.invOther ? `найдено, учтено как закупка или перевод ${fmt(o.invOther)}` : "",
+  o.invFounder ? `оплачено учредителем ${fmt(o.invFounder)}` : "",
+].filter(Boolean);
 export function Owner({ w }: { w: Extract<Widget, { kind: "owner" }> }) {
   const o = w.o;
   if (!o) return <p className="text-[13px] text-muted-foreground">Считается только за {w.months.length ? w.months.map((m) => ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"][+m.slice(5, 7) - 1]).join(", ") : "месяцы из отчёта"} — по вашему отчёту. Выберите этот месяц в фильтре.</p>;
@@ -171,7 +177,7 @@ export function Owner({ w }: { w: Extract<Widget, { kind: "owner" }> }) {
       {o.top.length > 0 && <details className="mt-3"><summary className="cursor-pointer text-[13px] font-medium">Самые крупные расходы месяца</summary>
         <div className="mt-2 flex flex-col gap-1.5">{o.top.slice(0, 8).map((x, i) => <div key={i} className="flex justify-between gap-3 text-[13px]"><span className="min-w-0">{dShort(x.d)} · <span className="text-muted-foreground">{x.f}</span> {x.n}</span><b className="num shrink-0">{fmt(x.a)}</b></div>)}</div></details>}
       {o.hist ? <p className="mt-3 text-[12.5px] text-muted-foreground">Цифры утверждённого отчёта за месяц.{o.creditBody ? <> Тело кредита {fmt(o.creditBody)} — вне прибыли.</> : null}{o.inv ? <> Вложения {fmt(o.inv)} — вне прибыли.</> : null}{o.hist.note ? <> {o.hist.note}</> : null}</p>
-        : <p className="mt-3 text-[12.5px] text-muted-foreground">Не вошло в прибыль: закупка товара {fmt(o.goods)} (уже в себестоимости){o.creditBody ? <>, тело кредита {fmt(o.creditBody)}</> : null}. Деньги считаются по дате оплаты.{o.inv ? <> Справочно: вложения по списку {fmt(o.inv)}; оплаченные из кассы и со счёта уже учтены в расходах.</> : null}</p>}
+        : <p className="mt-3 text-[12.5px] text-muted-foreground">Не вошло в прибыль: закупка товара {fmt(o.goods)} (уже в себестоимости){o.creditBody ? <>, тело кредита {fmt(o.creditBody)}</> : null}. Деньги считаются по дате оплаты.{o.inv ? <> Вложения по списку {fmt(o.inv)} — вне прибыли{invParts(o).length ? <>: {invParts(o).join(", ")}</> : null}.</> : null}{o.invMissing.length ? <span className="text-amber-700 dark:text-warn"> В списке вложений {o.invMissing.length} {pl(o.invMissing.length, "запись", "записи", "записей")} на {fmt(o.invMissing.reduce((x, m) => x + m.a, 0))}, {pl(o.invMissing.length, "которой", "которых", "которых")} нет в кассе и выписке: пока {o.invMissing.length === 1 ? "эта сумма считается" : "эти суммы считаются"} расходом.</span> : null}</p>}
     </>
   );
 }

@@ -7,7 +7,7 @@
 import type { Data, Entry, PayItem } from "../../lib/types";
 import { checkKey, isFrame, isLens, payOf, type Ctx, type FinHist, type S, type TaxBase, taxPctOf } from "./cost";
 import { creditSplit, finLines, histOf, ownerProfit, parseRate, rateOk, TAX_BASE_TXT, taxOf } from "./logic";
-import { FIN_MOVE_CUR } from "./finWords";
+import { bankKey, entKey, invMatchOf, isMoveCur, mgrWordsOf, type InvMiss } from "./finWords";
 import { BE_ARTS, beDaySkipWord, beMonthly, beMonthOf, beRates, beCfgOf, dayArt, type BeMonth, type BeStatus } from "../plan/beLogic";
 import { plCalc, planEnv, plPoints, monthEnd } from "../plan/logic";
 import { kpiCfgOf, kpiMonthOf, modeOf, periodsOf, shiftSeller, type KpiMonth } from "../pay/kpiLogic";
@@ -82,6 +82,9 @@ export interface FinPLMoney {
   repaid: number; tp: number; taxBase: TaxBase; taxUsed: TaxBase; taxNote: string; creditOn: boolean; creditBody: number; creditNote: string; cogsAdj: number;
   /** справочно: налог с оборота по выписке, вложения, закупки товара из расходов, покрытие себестоимостью (0–1) */
   taxPaid: number; inv: number; bought: number; cover: number;
+  /** вложения по списку (с 20.12.2026; суммы по списку, их сумма с Σ invMissing = inv): найдено и убрано из расходов, найдено, но строка — закупка, кредит
+   *  или перевод (в расходах её и не было), оплачено учредителем, в списке без строки (с подсказкой near) */
+  invKilled: number; invOther: number; invFounder: number; invMissing: InvMiss[];
   top: { n: string; a: number; d: string; f: string }[];
   steps: FinStep[];
 }
@@ -93,10 +96,23 @@ export interface FinPLCol {
 }
 /** «Вне P&L» под лесенкой (только цифры): тело кредита, налог, уплаченный в этом месяце за прошлый (справочно; при базе fact не показывается),
  *  вложения месяца по списку settings/invest, переводы (сдача, размен, межбанк, обналичка) */
-export interface FinOutside { body: number; taxPaid: number | null; inv: number; move: number }
+export interface FinOutside { body: number; taxPaid: number | null; inv: number; move: number; invKilled: number; invOther: number; invFounder: number; invMissing: InvMiss[] }
 /** №60 за закрытый месяц по утверждённому отчёту (settings/finance.hist): лесенка и статьи отчёта, расчёт сайта не показывается */
+/** сверка «Отчёт и деньги» (с 20.12.2026): строки P&L по отчёту и по деньгам, разница везде «деньги − отчёт» (у расходов плюс — в деньгах больше) */
+export interface FinReconRow { key: "rev" | "goods" | "op" | "tax" | "credit" | "mgr" | "owner"; label: string; rep: number; money: number; diff: number }
+export interface FinRecon {
+  rows: FinReconRow[];
+  /** статьи «из чего разница в расходах» (settings/finance.hist[M].bridge); пусто — списка нет */
+  bridge: { n: string; a: number }[];
+  /** «прочее» = разница расходов − Σ bridge; null — статей нет или |прочее| ≤ HIST_TOL */
+  other: number | null;
+  /** разница итога − (разница выручки − разницы расходных строк); 0 — сходится (допуск HIST_TOL) */
+  mismatch: number;
+}
 export interface FinPLHist {
   h: FinHist; steps: FinStep[]; arts: { n: string; a: number }[]; outside: { body: number; inv: number };
+  /** сверка с «По деньгам»; null — расчёта «по деньгам» нет (нет продаж) */
+  recon: FinRecon | null;
   /** сверка отчёта: artsDiff — Σ статей − расходы (0, если статей нет или сходится); opDiff — операционная прибыль отчёта − (выручка − товар − расходы) */
   artsDiff: number; opDiff: number;
   /** ставка налога с оборота (settings/finance.taxPct) — для подписи «Налог 4 % …» */
@@ -139,6 +155,8 @@ export interface FinCash {
     /** справочно: конец прошлого месяца по «Кассе» (пересчёт или «должно быть»); null — нет данных */
     prevEnd: number | null;
     cashIn: number; otherIn: number; expenses: number; move: number; toReserve: number;
+    /** в том числе вложения: записи расходов кассы, убранные из расходов по списку settings/invest (в №61 остаются — это реальные деньги; с 20.12.2026) */
+    inv: number;
     /** «должно быть» на конец = start + cashIn + otherIn − expenses − move − toReserve (= compute().expected) */
     expected: number;
     /** по последнему пересчёту месяца (как в «Кассе»); null — пересчёта нет */
@@ -147,11 +165,14 @@ export interface FinCash {
     diff: number | null;
     steps: FinStep[];
   };
-  reserve: { bal: number; mIn: number; mOut: number };
+  /** inv — в том числе вложения среди трат из резерва за месяц (убранные из расходов по списку) */
+  reserve: { bal: number; mIn: number; mOut: number; inv: number };
   bank: {
     start: number | null; end: number | null; from: string | null; to: string | null; days: number;
     /** списания по выписке (все строки bank), из них переводы (межбанк, сдача) */
     out: number; move: number;
+    /** в том числе вложения: строки списаний, убранные из расходов по списку settings/invest */
+    inv: number;
     /** поступило на счёт = end − start + out (выводится из выписки, не проверяется); null — нет остатков */
     inn: number | null;
     /** безнал продаж месяца по способам и всего; gap = безнал продаж − поступило: «в пути / комиссия» */
@@ -358,12 +379,13 @@ function core(c: Ctx, M: string, today: string): Core {
   arts.push({ key: "day", name: "Расходы дня (факт месяца)", a: day });
   // прочие расходы Кассы с точкой «Общее» (или без точки): то, что «Прибыль собственнику» считает расходами, а платежи не подхватили
   // (те же слова-исключения, что у расходов дня: товар, переводы, кредит, налог, зарплаты, аренда…; резерв входит — это тоже расход)
+  // строки, найденные по списку вложений settings/invest (та же дата и сумма), — не расход (с 20.12.2026, как «по деньгам» и расходы дня)
   let other = 0;
-  const otherRows: Core["otherRows"] = [];
+  const otherRows: Core["otherRows"] = [], kill = invMatchOf(d).kill, mw = mgrWordsOf(c.finCfg);
   for (const e of d.entries) {
     const br = String(e.branch || "").trim();
     if ((br && br !== "Общее") || e.type !== "exp" || e.kind === "bc" || !(e.date || "").startsWith(M)) continue;
-    if (beDaySkipWord(e.name) || catch_(e, M)) continue;
+    if (beDaySkipWord(e.name, e.tag || "", mw) || catch_(e, M) || kill.has(entKey(e))) continue;
     const a = typeof e.fact === "number" ? e.fact : +(e.amount || 0);
     other += a; otherRows.push({ d: e.date, n: String(e.name || "").trim() || "Без названия", a: R(a) });
   }
@@ -430,6 +452,21 @@ export function histSteps(h: FinHist): FinStep[] {
   return steps;
 }
 
+/** сверка «Отчёт и деньги»: отчёт (расходы без процентов, если они внутри opex; кредит — проценты) против «по деньгам»; разница = деньги − отчёт.
+ *  Итог: разница собственнику = разница выручки − разницы товара, расходов, налога, кредита и менеджеру; не сходится (больше HIST_TOL) — mismatch.
+ *  Строки кредита и менеджеру — только если где-то не ноль */
+export function reconOf(h: FinHist, m: FinPLMoney): FinRecon {
+  const interest = h.credit ? h.credit.interest : 0, op = h.opex - (h.credit && h.credit.inOpex ? interest : 0);
+  const mk = (key: FinReconRow["key"], label: string, rep: number, money: number): FinReconRow => ({ key, label, rep, money, diff: money - rep });
+  const all = [mk("rev", "Выручка", h.rev, m.rev), mk("goods", "Товар", h.cogs, m.goods), mk("op", "Расходы", op, m.op), mk("tax", "Налог", h.tax, m.tax),
+    mk("credit", "Кредит", interest, m.credit), mk("mgr", "Менеджеру", h.mgr, m.mgr), mk("owner", "Остаётся собственнику", h.owner, m.owner)];
+  const rows = all.filter((r) => (r.key !== "credit" && r.key !== "mgr") || r.rep || r.money);
+  const D = (k: FinReconRow["key"]) => all.find((r) => r.key === k)!.diff;
+  const mis = D("owner") - (D("rev") - D("goods") - D("op") - D("tax") - D("credit") - D("mgr"));
+  const bridge = h.bridge.slice(), rest = D("op") - bridge.reduce((a, x) => a + x.a, 0);
+  return { rows, bridge, other: bridge.length && Math.abs(rest) > HIST_TOL ? rest : null, mismatch: Math.abs(mis) > HIST_TOL ? mis : 0 };
+}
+
 /** база налога месяца: по отчёту — как в отчёте, иначе применённая (fact без уплаты → all) */
 const taxUsedOf = (c: Ctx, M: string, today: string): TaxBase => { const h = histOf(c, M, today); return h ? h.taxBase : taxOf(c, M, { all: 0, cashless: 0 }).used; };
 
@@ -437,7 +474,7 @@ function plOf(c: Ctx, M: string, K: Core, live: boolean, today: string): FinPL {
   const pm = addM(M, -1), tb = taxUsedOf(c, M, today), tbp = pm >= FIN_FROM ? taxUsedOf(c, pm, today) : null;
   const taxBaseDiff = tbp && tbp !== tb ? `база налога за ${MONTHS_FULL[+pm.slice(5, 7) - 1].toLowerCase()} другая (${TAX_BASE_TXT[tbp]}, сейчас ${TAX_BASE_TXT[tb]}) — сравнивать осторожно` : null;
   const h = histOf(c, M, today);
-  const o = ownerProfit(c, M);
+  const o = ownerProfit(c, M, "current", today);
   let money: FinPLMoney | null = null;
   if (o) {
     const rev = R(o.rev), gp = R(o.gp), credit = R(o.credit), tax = R(o.tax), mgr = o.mgr ? R(o.mgr.a) : 0, owner = R(o.owner);
@@ -456,6 +493,7 @@ function plOf(c: Ctx, M: string, K: Core, live: boolean, today: string): FinPL {
     steps.push({ label: "Собственнику", value: owner, type: "total" });
     money = {
       rev, goods: rev - gp, gp, op, tax, credit, mgr, before, owner, taxPaid: R(o.taxPaid), inv: R(o.inv), bought: R(o.goods), cover: o.cover,
+      invKilled: R(o.invKilled), invOther: R(o.invOther), invFounder: R(o.invFounder), invMissing: o.invMissing,
       repaid: R(o.repaid), tp: o.tp, taxBase: o.taxBase, taxUsed: o.taxUsed, taxNote: o.taxNote, creditOn: on, creditBody: R(o.creditBody), creditNote: o.creditSplit?.note || "", cogsAdj: R(o.cogsAdj),
       top: o.top.slice(0, 5).map((x) => ({ n: x.n, a: R(x.a), d: x.d, f: x.f })), steps,
     };
@@ -465,7 +503,7 @@ function plOf(c: Ctx, M: string, K: Core, live: boolean, today: string): FinPL {
     const arts = h.opexArts.slice().sort((x, y) => y.a - x.a);
     const tol = (x: number) => (Math.abs(x) > HIST_TOL ? x : 0);
     const artsDiff = tol(arts.length ? arts.reduce((a, x) => a + x.a, 0) - h.opex : 0), opDiff = tol(h.opProfit - (h.rev - h.cogs - h.opex));
-    return { live, money, month: null, hist: { h, steps: histSteps(h), arts, outside: { body: h.credit ? h.credit.body : 0, inv: h.inv }, artsDiff, opDiff, tp: taxPctOf(c.finCfg) }, outside: null, taxBaseDiff };
+    return { live, money, month: null, hist: { h, steps: histSteps(h), arts, outside: { body: h.credit ? h.credit.body : 0, inv: h.inv }, recon: money ? reconOf(h, money) : null, artsDiff, opDiff, tp: taxPctOf(c.finCfg) }, outside: null, taxBaseDiff };
   }
   const has = K.list.length > 0 || K.repaid > 0;
   let month: FinPLMonth | null = null;
@@ -491,10 +529,10 @@ function plOf(c: Ctx, M: string, K: Core, live: boolean, today: string): FinPL {
     };
   }
   // «Вне P&L» — справочно, без новых расчётов
-  const L = finLines(c, M), smL = (k: string) => R(L.filter((x) => x.k === k).reduce((a, x) => a + x.a, 0));
+  const L = finLines(c, M, "current", today), smL = (k: string) => R(L.filter((x) => x.k === k).reduce((a, x) => a + x.a, 0)), im = invMatchOf(c.d).month(M);
   const outside: FinOutside = {
     body: o ? R(o.creditBody) : R(creditSplit(c, M).body), taxPaid: c.taxBase === "fact" ? null : smL("tax"),
-    inv: R((c.invest || []).filter((x) => x.d.startsWith(M)).reduce((a, x) => a + x.a, 0)), move: smL("move"),
+    inv: im.list, move: smL("move"), invKilled: im.killed, invOther: im.other, invFounder: im.founder, invMissing: im.missing,
   };
   return { live, money, month, hist: null, outside, taxBaseDiff };
 }
@@ -505,7 +543,7 @@ function cashOf(c: Ctx, M: string): FinCash {
   const d = c.d, K = compute(d, M);
   const carry = K.inc.filter((e) => CARRY.test(String(e.name || "")));
   const start = carry.length ? R(carry.reduce((a, e) => a + val(e), 0)) : null;
-  const movers = [...K.op, ...K.oth].filter((e) => FIN_MOVE_CUR.test(String(e.name || "")));
+  const movers = [...K.op, ...K.oth].filter((e) => isMoveCur(String(e.name || "")));
   const move = R(movers.reduce((a, e) => a + val(e), 0));
   const cashIn = R(K.bcT), otherIn = R(K.sInc) - (start ?? 0), expenses = R(K.sOp + K.sOth) - move, toReserve = R(K.sRsvMove);
   const expected = (start ?? 0) + cashIn + otherIn - expenses - move - toReserve;
@@ -525,17 +563,18 @@ function cashOf(c: Ctx, M: string): FinCash {
     { label: "В резерв", value: -toReserve, type: "minus" },
     { label: "Должно быть", value: expected, type: "total" },
   ];
-  const rs = reserve(d, M);
+  // «в т.ч. вложения»: только строки, убранные из расходов по списку (kill: операционные и карго — в №61 они в расходах кассы и списаниях счёта, в прибыль не входят)
+  const rs = reserve(d, M), kill = invMatchOf(d).kill, invOf = (l: Entry[]) => R(l.filter((e) => kill.has(entKey(e))).reduce((a, e) => a + val(e), 0));
 
   const rep = repDocs(d), days = Object.keys(rep).filter((x) => /^\d{4}-\d\d-\d\d$/.test(x) && x.startsWith(M)).sort();
   const sd = days.find((x) => rep[x].rsStart != null), ed = [...days].reverse().find((x) => rep[x].rsEnd != null);
   const bStart = sd ? R(+(rep[sd].rsStart as number) || 0) : null, bEnd = ed ? R(+(rep[ed].rsEnd as number) || 0) : null;
-  let out = 0, bmove = 0;
+  let out = 0, bmove = 0, binv = 0;
   for (const day of Object.keys(d.report)) {
     if (!day.startsWith(M)) continue;
-    for (const x of d.report[day].bank || []) { const a = +x.a || 0; out += a; if (FIN_MOVE_CUR.test(String(x.n || ""))) bmove += a; }
+    (d.report[day].bank || []).forEach((x, i) => { const a = +x.a || 0; out += a; if (isMoveCur(String(x.n || ""))) bmove += a; if (kill.has(bankKey(day, i))) binv += a; });
   }
-  out = R(out); bmove = R(bmove);
+  out = R(out); bmove = R(bmove); binv = R(binv);
   const inn = bStart != null && bEnd != null ? bEnd - bStart + out : null;
   const sales = { term: 0, qr: 0, trans: 0, total: 0 };
   for (const s of c.sales) {
@@ -544,9 +583,9 @@ function cashOf(c: Ctx, M: string): FinCash {
   }
   sales.term = R(sales.term); sales.qr = R(sales.qr); sales.trans = R(sales.trans); sales.total = sales.term + sales.qr + sales.trans;
   return {
-    kassa: { start, prevEnd, cashIn, otherIn, expenses, move, toReserve, expected, actual, diff: actual == null ? null : actual - expected, steps },
-    reserve: { bal: R(rs.bal), mIn: R(rs.mIn), mOut: R(rs.mOut) },
-    bank: { start: bStart, end: bEnd, from: sd || null, to: ed || null, days: days.length, out, move: bmove, inn, sales, gap: inn == null ? null : sales.total - inn },
+    kassa: { start, prevEnd, cashIn, otherIn, expenses, move, toReserve, inv: invOf([...K.op, ...K.oth]), expected, actual, diff: actual == null ? null : actual - expected, steps },
+    reserve: { bal: R(rs.bal), mIn: R(rs.mIn), mOut: R(rs.mOut), inv: invOf(K.rsvExp) },
+    bank: { start: bStart, end: bEnd, from: sd || null, to: ed || null, days: days.length, out, move: bmove, inv: binv, inn, sales, gap: inn == null ? null : sales.total - inn },
   };
 }
 
