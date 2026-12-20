@@ -43,10 +43,10 @@ const fold = <T,>(id: string, rows: T[], body: (r: T[]) => React.ReactNode) => <
 const nT = (t: string, n: number) => `${t} · ${n}`;
 
 /** pick — сюда кладётся функция «выбрать файл»: её вызывает кнопка в шапке раздела */
-export function StockFile({ c, pick, head }: { c: Ctx; pick: React.MutableRefObject<(() => void) | null>; head: (extra?: React.ReactNode) => React.ReactNode }) {
+export function StockFile({ c, pick, head, place0 = "all" }: { c: Ctx; pick: React.MutableRefObject<(() => void) | null>; head: (extra?: React.ReactNode) => React.ReactNode; place0?: string }) {
   const phone = useIsPhone();
   const mu = useMutations();
-  const [place, setPlace] = useState("all"), [q, setQ] = useState(""), [lim, setLim] = useState(SHOW);
+  const [place, setPlace] = useState(place0), [q, setQ] = useState(""), [lim, setLim] = useState(SHOW);
   const [pend, setPend] = useState<Pending | null>(null), [date, setDate] = useState(today()), [busy, setBusy] = useState(false), [msg, setMsg] = useState<{ t: string; bad?: boolean }>({ t: "" });
   const file = useRef<HTMLInputElement>(null);
   const has = c.stockItems.length > 0;

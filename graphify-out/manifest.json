@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797768008.336806,
-    "seen": 1797768018.5949771,
-    "ast_hash": "b0999f0999c2d0a928ddf6b0c96fae56",
+    "mtime": 1797783793.788761,
+    "seen": 1797792735.5050132,
+    "ast_hash": "78defcdc0a2cbae36cd7a2d53d49f7ff",
     "semantic_hash": ""
   },
   "README.md": {
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "web/package.json": {
-    "mtime": 1797598071.1358607,
-    "seen": 1797598218.4249918,
-    "ast_hash": "dc104f4d173d5224f4ae1c26e00dbb6b",
+    "mtime": 1797792560.3797412,
+    "seen": 1797792735.499976,
+    "ast_hash": "72ff30dab1835c4a22e680e6a1e2b43e",
     "semantic_hash": ""
   },
   "web/scripts/analytics-harness/demoAll.ts": {
@@ -762,21 +762,21 @@
     "semantic_hash": ""
   },
   "web/src/features/stock-margin/StockFile.tsx": {
-    "mtime": 1796988624.8372438,
-    "seen": 1797001179.1460304,
-    "ast_hash": "7cf1b0a2bbe43f426bc721adba73b119",
+    "mtime": 1797792515.0203118,
+    "seen": 1797792735.5042064,
+    "ast_hash": "328581e4996bd2d33188818a8a5b3aad",
     "semantic_hash": ""
   },
   "web/src/features/stock-margin/logic.ts": {
-    "mtime": 1796988624.837545,
-    "seen": 1797001179.1460314,
-    "ast_hash": "f8245c2e2bcedbe78f32f32568e2fb74",
+    "mtime": 1797793953.0944257,
+    "seen": 1797794282.0172772,
+    "ast_hash": "7e2d7a08853c3b5e966f29952718afdf",
     "semantic_hash": ""
   },
   "web/src/features/stock/StockPage.tsx": {
-    "mtime": 1796988624.837545,
-    "seen": 1797001179.1460342,
-    "ast_hash": "b088070ee6d5b27594a0b6e49790416b",
+    "mtime": 1797794020.1539323,
+    "seen": 1797794282.017308,
+    "ast_hash": "e71216e55fb57aec36444d35a23520f1",
     "semantic_hash": ""
   },
   "web/src/features/stock/cols.ts": {
@@ -966,9 +966,9 @@
     "semantic_hash": ""
   },
   "dev/graph_labels.py": {
-    "mtime": 1797766813.8718746,
-    "seen": 1797766823.9576192,
-    "ast_hash": "ad821f8e231e00f7d163cecc9feece69",
+    "mtime": 1797783593.5139766,
+    "seen": 1797792735.499775,
+    "ast_hash": "b2807643559e81889c4f305c4940b993",
     "semantic_hash": ""
   },
   "docs/\u0420\u0410\u0417\u0411\u041e\u0420_\u041f\u0420\u041e\u0415\u041a\u0422\u0410_2026-11-25.md": {
@@ -1815,6 +1815,24 @@
     "mtime": 1797600872.3167965,
     "seen": 1797600942.14186,
     "ast_hash": "fa99c329ade48415c93e116791eb2052",
+    "semantic_hash": ""
+  },
+  "web/scripts/stock-sum-check.ts": {
+    "mtime": 1797794029.492403,
+    "seen": 1797794282.0123746,
+    "ast_hash": "6aadb6e43b374324450eb6fd0f32cf3d",
+    "semantic_hash": ""
+  },
+  "web/src/features/stock-margin/PlacesSummary.tsx": {
+    "mtime": 1797794202.0447812,
+    "seen": 1797794282.017249,
+    "ast_hash": "aa01ae35ea245c2b9b3b8564b20ede71",
+    "semantic_hash": ""
+  },
+  "web/src/features/stock-margin/placesDemo.ts": {
+    "mtime": 1797793947.7509248,
+    "seen": 1797794282.0172794,
+    "ast_hash": "a666ec5351bee08fd4c2cdaba847153d",
     "semantic_hash": ""
   },
   "web/package-lock.json": {

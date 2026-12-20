@@ -30,7 +30,13 @@ export function marginData(c: Ctx, F: Flt) {
 // ---------- склад из файла ----------
 export const PLACE_ORDER = ["Склад", "Премиум", "Яшнабад", "Сергели", "C1"];
 export const placesOf = (items: BItem[]) => [...new Set(items.map((i) => i.pt || "Без места"))].sort((a, b) => (PLACE_ORDER.indexOf(a) + 1 || 99) - (PLACE_ORDER.indexOf(b) + 1 || 99));
+/** продано по позициям: считается один раз на контекст (дорого: сверка точек + подбор продаж) — все виды Склада берут один и тот же Map; менять его нельзя */
+const soldCache = new WeakMap<Ctx, Map<BItem, number>>();
 export function stockSold(c: Ctx) {
+  const h = soldCache.get(c); if (h) return h;
+  const m = stockSoldCalc(c); soldCache.set(c, m); return m;
+}
+function stockSoldCalc(c: Ctx) {
   const meta = c.stockMeta, m = new Map<BItem, number>(); if (!meta) return m;
   // точки из RECON_PTS — по сверке «Склад → Касса» (позиция своей точки); остальные места — через общий matcher
   allRecon(c, ovOf(c)).forEach((r) => r.lines.forEach((l) => { if (l.sold) m.set(l.it, l.sold); }));
@@ -60,6 +66,34 @@ export function stockView(c: Ctx, place: string) {
     { id: 0, label: fromT, v: fmt(soldQ) + " шт", d: `примерно сейчас: ${fmt(Q - soldQ)} шт` },
   ];
   return { places, src, from, fromT, sold, items, sorted, Q, vC, vP, soldQ, pr, QA, cats, cell, groups, cards, meta, all };
+}
+/** Сводка «остатки по местам» (блок над видами «Остатки Billz» и «Файл склада»). Только чтение: stockSold и ptFrom не меняются.
+ *  Количество с минусом входит как есть (как «≈ Сейчас» в файле), суммы без обрезки в ноль. today — YYYY-MM-DD (пояс Ташкента), снаружи. */
+export const STALE_DAYS = 30;
+export interface PlaceSum {
+  p: string; pos: number; qSnap: number; sold: number; qNow: number; costSnap: number; retailSnap: number; costNow: number; retailNow: number;
+  src: string; from: string; stale: boolean; neg: number; negQ: number; noCost: number; noPrice: number;
+}
+export interface PlacesSummary { rows: PlaceSum[]; total: PlaceSum; empty: { p: string; src: string }[] }
+const fin = (x: unknown) => { const v = +(x as number); return Number.isFinite(v) ? v : 0; };
+const dayN = (d: string) => (/^\d{4}-\d\d-\d\d/.test(d) ? Date.parse(d.slice(0, 10) + "T00:00:00Z") : NaN);
+export function placeSummary(c: Ctx, today: string): PlacesSummary | null {
+  const meta = c.stockMeta; if (!meta) return null;
+  const items = c.stockItems, src = meta.src || {}, sold = stockSold(c), t = dayN(today);
+  const rows: PlaceSum[] = placesOf(items).map((p) => {
+    const it = items.filter((i) => (i.pt || "Без места") === p), from = ptFrom(meta, p), f = dayN(from);
+    const o: PlaceSum = { p, pos: it.length, qSnap: 0, sold: 0, qNow: 0, costSnap: 0, retailSnap: 0, costNow: 0, retailNow: 0, src: src[p] || "", from, stale: p !== "Без места" && !isNaN(f) && !isNaN(t) && Math.round((t - f) / 864e5) > STALE_DAYS, neg: 0, negQ: 0, noCost: 0, noPrice: 0 };
+    it.forEach((i) => {
+      const q = fin(i.q), s = sold.get(i) || 0, cp = fin(i.cp), pr = fin(i.p), now = q - s; // не число в цене/количестве — 0 (и «без цены»)
+      o.qSnap += q; o.sold += s; o.qNow += now; o.costSnap += q * cp; o.retailSnap += q * pr; o.costNow += now * cp; o.retailNow += now * pr;
+      if (now < 0) { o.neg++; o.negQ += now; } if (!cp) o.noCost++; if (!pr) o.noPrice++;
+    });
+    return o;
+  });
+  const total = rows.reduce((a, r) => ({ ...a, pos: a.pos + r.pos, qSnap: a.qSnap + r.qSnap, sold: a.sold + r.sold, qNow: a.qNow + r.qNow, costSnap: a.costSnap + r.costSnap, retailSnap: a.retailSnap + r.retailSnap, costNow: a.costNow + r.costNow, retailNow: a.retailNow + r.retailNow, stale: a.stale || r.stale, neg: a.neg + r.neg, negQ: a.negQ + r.negQ, noCost: a.noCost + r.noCost, noPrice: a.noPrice + r.noPrice }),
+    { p: "Всего", pos: 0, qSnap: 0, sold: 0, qNow: 0, costSnap: 0, retailSnap: 0, costNow: 0, retailNow: 0, src: "", from: "", stale: false, neg: 0, negQ: 0, noCost: 0, noPrice: 0 } as PlaceSum);
+  const have = new Set(rows.map((r) => r.p)), empty = Object.keys(src).filter((p) => !have.has(p)).map((p) => ({ p, src: String(src[p] || "") }));
+  return { rows, total, empty };
 }
 export const stockSearch = (items: BItem[], qy: string) => { const q = normS(qy); return items.filter((i) => !q || normS([i.m, i.n, i.s, i.g, i.c, i.col, i.pt].join(" ")).includes(q)); };
 // ---------- разбор файлов Excel ----------
