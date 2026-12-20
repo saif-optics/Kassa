@@ -20,12 +20,16 @@ STATE = os.path.join(OUT, ".graphify_groups.json")
 # поэтому перебираем набор. Цель = max(MIN_GROUPS, прошлое число), но не больше +10 % за одно обновление.
 MIN_GROUPS = 235
 RESOLUTIONS = (1.0, 1.2, 1.4, 1.6, 1.8)
+# Картинка graph.html: выше этого числа узлов graphify рисует не сам граф, а только кружки групп
+# (по умолчанию предел 5000 — граф перешёл его 18.12.2026 и картинка «обеднела»). Держим предел с запасом.
+VIZ_NODE_LIMIT = "30000"
 
 
 def cluster(res: float, viz: bool) -> subprocess.CompletedProcess:
     cmd = ["graphify", "cluster-only", ".", "--no-label", "--resolution", str(res)]
     if not viz: cmd.append("--no-viz")
-    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    env = {**os.environ, "GRAPHIFY_VIZ_NODE_LIMIT": VIZ_NODE_LIMIT}
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env=env)
 
 
 def count_groups() -> int:

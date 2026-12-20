@@ -33,7 +33,7 @@
 - Новая версия: Линзы
 - Киоск смены (Face ID) (Oe)
 - Новая версия: Продажи (SalesPage.tsx)
-- Новая версия: Склад Billz (BzStockView.tsx)
+- Новая версия: Склад Billz
 - Скрипты сверок и выгрузок (pointRecon.v1.ts)
 - Новая версия: Задания (tasks/parts.tsx)
 - Новая версия: Платежи (pay/logic.ts)
@@ -49,10 +49,10 @@
 - Новая версия: каркас и данные (App.tsx)
 - Новая версия: Чат (chat/logic.ts)
 - Документация (Осмотр новой версии (web/) — анимации и вёрстка, 25.11.2026)
-- Новая версия: Аналитика (analytics/logic.ts)
+- Киоск смены (Face ID) (call)
 - Новая версия: Продажи (Stats.tsx)
 - Новая версия: Аналитика (analytics/cost.ts)
-- Киоск смены (Face ID) (call)
+- Новая версия: Аналитика (analytics/logic.ts)
 - Новая версия: Склад Billz (stock-billz/demo.ts)
 - Настройки web (components.json)
 - Новая версия: Склад (файл, маржа) (pointRecon.ts)
@@ -62,17 +62,17 @@
 - Новая версия: Аналитика (AnalyticsPage.tsx)
 - Скрипты сверок и выгрузок (plan-harness/main.tsx)
 - Новая версия: office (render.ts)
-- Новая версия: Платежи (Editor.tsx)
+- Новая версия: Аналитика (Segments)
 - Новая версия: att
 - Документация (Разбор проекта «Касса Оптики» — что есть, что участвует, что лишнее)
-- Киоск смены (Face ID) (Xl)
-- Новая версия: Задания (ListView.tsx)
 - Киоск смены (Face ID) (read)
-- Киоск смены (Face ID) (Nn)
+- Новая версия: Задания (ListView.tsx)
+- Новая версия: Платежи (Editor.tsx)
+- Киоск смены (Face ID) (Xl)
 - Киоск смены (Face ID) (r)
 - Новая версия: Касса
 - Настройки web (compilerOptions)
-- Киоск смены (Face ID) (de)
+- Киоск смены (Face ID) (Nn)
 - Прочее (steps)
 - Скрипты сверок и выгрузок (stock-recon-check.ts)
 - Скрипты сверок и выгрузок (plan-parity.ts)
@@ -87,64 +87,64 @@
 - Новая версия: att (client)
 - Киоск смены (Face ID) (jn)
 - Скрипты сверок и выгрузок (freeze.ts)
-- Киоск смены (Face ID) (fitLoop)
+- Киоск смены (Face ID) (de)
 - Киоск смены (Face ID) (ege)
 - Новая версия: Пользователи (UsersTab.tsx)
 - Новая версия: Аналитика (TabMore.tsx)
-- Новая версия: Чат (api.ts)
+- Новая версия: Аналитика (Puzzle.tsx)
 - Киоск смены (Face ID) (s9)
 - Скрипты сверок и выгрузок (sales-parity.ts)
 - Киоск смены (Face ID) (Qfe)
 - Новая версия: att (AttTab.tsx)
-- Новая версия: Аналитика (Puzzle.tsx)
+- Новая версия: Платежи (Salary.tsx)
 - Киоск смены (Face ID) (getQueryTimerExtensionWebGL1)
-- Киоск смены (Face ID) (Vn)
+- Новая версия: Чат (api.ts)
 - Новая версия: каркас и данные (source.ts)
 - Киоск смены (Face ID) (gl)
-- Киоск смены (Face ID) (m)
+- Киоск смены (Face ID) (Vn)
 - Киоск смены (Face ID)
 - Скрипты сверок и выгрузок (cost-export.ts)
-- Киоск смены (Face ID) (xe)
+- Новая версия: общие компоненты (utils.ts)
 - Новая версия: План (plan/logic.ts)
 - Новая версия: Чат (chat/demo.ts)
-- Новая версия: Платежи (Salary.tsx)
 - Новая версия: Платежи (advLogic.ts)
+- Новая версия: Склад Billz (stock-billz/logic.ts)
 - Киоск смены (Face ID) (throwIfDisposed)
 - Киоск смены (Face ID) (constructor)
 - Новая версия: Склад (файл, маржа)
 - Киоск смены (Face ID) (compute)
 - Киоск смены (Face ID) (next)
-- Новая версия: Склад Billz
 - Киоск смены (Face ID) (je)
+- Киоск смены (Face ID) (fitLoop)
 - Новая версия: Задания
-- Новая версия: Аналитика (Segments)
 - Киоск смены (Face ID) (i)
+- Новая версия: Чат (ChatPage.tsx)
 - Киоск смены (Face ID) (iterator)
 - Киоск смены (Face ID) (g)
-- Киоск смены (Face ID) (build)
-- Киоск смены (Face ID) (forwardInput)
+- Киоск смены (Face ID) (xe)
+- Киоск смены (Face ID) (m)
 - Новая версия: каркас и данные (access.ts)
-- Новая версия: общие компоненты (utils.ts)
-- Новая версия: Чат (ChatPage.tsx)
+- Киоск смены (Face ID) (build)
 - Новая версия: каркас и данные (lib/types.ts)
+- Киоск смены (Face ID) (qz)
 - Киоск смены (Face ID) (fetch)
 - Киоск смены (Face ID) (applyGradients)
-- Киоск смены (Face ID) (qz)
 - Киоск смены (Face ID) (It)
-- Новая версия: Аналитика (analytics/demo.ts)
 - Новая версия: Чат (Msg)
-- Новая версия: Продажи
+- Новая версия: Аналитика (analytics/demo.ts)
 - Киоск смены (Face ID) (l4)
-- Киоск смены (Face ID) (getRefPointsForAlignment)
+- Новая версия: Продажи
 - Киоск смены (Face ID) (q)
+- Киоск смены (Face ID) (getRefPointsForAlignment)
+- Киоск смены (Face ID) (forwardInput)
 - Киоск смены (Face ID) (getNodeAtIndex)
 - Новая версия: Платежи
 - Новая версия: Продажи (DayCash.tsx)
 - Киоск смены (Face ID) ($1)
 - Киоск смены (Face ID) (fa)
 - Документация (docs)
-- Новая версия: Склад (файл, маржа) (pointRecon)
 - Киоск смены (Face ID) (tb)
+- Новая версия: Склад (файл, маржа) (pointRecon)
 - Новая версия: Сверка
 - Киоск смены (Face ID) (hk)
 - Киоск смены (Face ID) (Rt)
@@ -152,47 +152,47 @@
 - Документация (Новая версия (web/): единый дизайн, движение, адаптация. Главная как эталон)
 - Киоск смены (Face ID) (get)
 - Киоск смены (Face ID) (E1)
-- Киоск смены (Face ID) (oO)
 - Киоск смены (Face ID) (Ia)
+- Киоск смены (Face ID) (oO)
 - Новая версия: Чат (Message.tsx)
 - Киоск смены (Face ID) (Aa)
 - Новая версия: Платежи (Advance.tsx)
 - Киоск смены (Face ID) (disposeData)
 - Киоск смены (Face ID) (T1)
 - Киоск смены (Face ID) (U1)
-- Киоск смены (Face ID) (Ht)
 - Новая версия: Пользователи
+- Киоск смены (Face ID) (Ht)
 - Киоск смены (Face ID) (findShardForByte)
 - Документация (.members)
 - Киоск смены (Face ID) (qA)
 - Киоск смены (Face ID) (checkKeyAndValueTensor)
-- Киоск смены (Face ID) (lr)
+- Новая версия: каркас и данные (points.ts)
 - Киоск смены (Face ID) (load)
 - Киоск смены (Face ID) (Qp)
-- Киоск смены (Face ID) (HM)
-- Скрипты сверок и выгрузок (demoRows)
 - Киоск смены (Face ID) (Ot)
-- Новая версия: каркас и данные (points.ts)
-- Киоск смены (Face ID) (ej)
-- Киоск смены (Face ID) (tge)
+- Скрипты сверок и выгрузок (demoRows)
+- Киоск смены (Face ID) (HM)
 - Киоск смены (Face ID) (k0)
 - Киоск смены (Face ID) (run)
+- Киоск смены (Face ID) (tge)
 - Новая версия: Сверка (StockPanel.tsx)
 - Новая версия: Платежи (KpiSettings.tsx)
 - Киоск смены (Face ID) (El)
+- Документация (Карта проекта «Касса Оптики» — что где лежит)
+- Киоск смены (Face ID) (lr)
 - Киоск смены (Face ID) (Ta)
-- Киоск смены (Face ID) (Ba)
 - Киоск смены (Face ID) (bc)
+- Киоск смены (Face ID) (Ba)
+- Киоск смены (Face ID) (ej)
+- Киоск смены (Face ID) (downloadMatrixDriver)
 - Киоск смены (Face ID) (cr)
 - Киоск смены (Face ID) (C1)
 - Киоск смены (Face ID) (columnMajorBatch)
 - Киоск смены (Face ID) (matchDescriptor)
+- Скрипты сверок и выгрузок (be-check.ts)
 - Киоск смены (Face ID) (nextValue)
 - Киоск смены (Face ID) (Dk)
-- Скрипты сверок и выгрузок (be-check.ts)
-- Документация (Карта проекта «Касса Оптики» — что где лежит)
 - Киоск смены (Face ID) (q6)
-- Киоск смены (Face ID) (downloadMatrixDriver)
 - Киоск смены (Face ID) (f)
 - Киоск смены (Face ID) (resetStates)
 - Киоск смены (Face ID) (contextIdforContexts)
@@ -205,10 +205,10 @@
 - Киоск смены (Face ID) (Sv)
 - Киоск смены (Face ID) (checkCompletion_)
 - Киоск смены (Face ID) (xB)
+- Киоск смены (Face ID) (getReshapedInputDimensions)
 - Киоск смены (Face ID) (k)
 - Киоск смены (Face ID) (executeProgram)
 - Киоск смены (Face ID) (GQ)
-- Киоск смены (Face ID) (getReshapedInputDimensions)
 - Киоск смены (Face ID) (_H)
 - Киоск смены (Face ID) (b2)
 - Киоск смены (Face ID) (bO)
@@ -259,8 +259,6 @@
 10. `Card()` - 81 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Б. Анимации` --references--> `land()`  [INFERRED]
-  docs/ОСМОТР_НОВОЙ_ВЕРСИИ_2026-11-25.md → web/src/lib/motion.ts
 - `Цели / не цели` --references--> `docs()`  [INFERRED]
   docs/superpowers/specs/2026-11-24-new-design-home-design.md → web/src/features/analytics/cost.ts
 - `Две версии сайта` --references--> `docs()`  [INFERRED]
@@ -269,6 +267,8 @@
   docs/РАЗБОР_ПРОЕКТА_2026-11-25.md → web/src/features/stock-billz/parts.tsx
 - `Карта кода (Graphify)` --references--> `cashState()`  [INFERRED]
   CLAUDE.md → web/src/features/kassa/logic.ts
+- `Б. Анимации` --references--> `land()`  [INFERRED]
+  docs/ОСМОТР_НОВОЙ_ВЕРСИИ_2026-11-25.md → web/src/lib/motion.ts
 
 ## Import Cycles
 - None detected.
@@ -351,7 +351,7 @@ Nodes (25): aP(), br(), cL(), dz(), gi(), iY(), iz(), Jz() (+17 more)
 Cohesion: 0.10
 Nodes (41): ActionLink, Card(), isLink(), kpiForSeller(), fmt(), CashBlock(), KassaChip(), Dash() (+33 more)
 
-### Community 20 - "Новая версия: Склад Billz (BzStockView.tsx)"
+### Community 20 - "Новая версия: Склад Billz"
 Cohesion: 0.07
 Nodes (51): xlsx, xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/x..., Bento(), Item(), R16, S12, S16, S6 (+43 more)
 
@@ -411,9 +411,9 @@ Nodes (34): Composer(), ComposerProps, SendIn, ALL_KEY, COUNT_FROM, DK(), EDIT_M
 Cohesion: 0.29
 Nodes (6): А. Видно сразу, Б. Анимации, В. Телефон (iPhone 15/16 Pro Max), Г. Ноутбук и ПК, Осмотр новой версии (web/) — анимации и вёрстка, 25.11.2026, Что сделано правильно (не трогать)
 
-### Community 36 - "Новая версия: Аналитика (analytics/logic.ts)"
-Cohesion: 0.06
-Nodes (86): Разделы: где код в каждой версии, F(), grpPick(), M0, norm(), normM(), prevM, R() (+78 more)
+### Community 36 - "Киоск смены (Face ID) (call)"
+Cohesion: 0.14
+Nodes (18): bi(), call(), centerCrop(), computeMask(), getNoiseShape(), Id(), invokeCallHook(), m2() (+10 more)
 
 ### Community 37 - "Новая версия: Продажи (Stats.tsx)"
 Cohesion: 0.16
@@ -423,9 +423,9 @@ Nodes (16): JProps, Ctx, Filter, Group, periodLabel(), SaleX, StF, WD (+8 more)
 Cohesion: 0.07
 Nodes (38): Batch, cache, CogsAdj, Ctx, DEF_CATS, DEF_POINTS, FinCfg, isContact() (+30 more)
 
-### Community 39 - "Киоск смены (Face ID) (call)"
-Cohesion: 0.14
-Nodes (18): bi(), call(), centerCrop(), computeMask(), getNoiseShape(), Id(), invokeCallHook(), m2() (+10 more)
+### Community 39 - "Новая версия: Аналитика (analytics/logic.ts)"
+Cohesion: 0.06
+Nodes (86): Разделы: где код в каждой версии, F(), grpPick(), M0, norm(), normM(), prevM, R() (+78 more)
 
 ### Community 40 - "Новая версия: Склад Billz (stock-billz/demo.ts)"
 Cohesion: 0.12
@@ -463,9 +463,9 @@ Nodes (5): dark, Page(), qc, qs, HomePage()
 Cohesion: 0.07
 Nodes (74): BASE_HW, baseLayout(), box(), BoxOpt, Ctx, h2r(), hash(), Layout (+66 more)
 
-### Community 49 - "Новая версия: Платежи (Editor.tsx)"
-Cohesion: 0.09
-Nodes (50): InlineText(), Select(), SelectContent(), SelectItem(), SelectScrollDownButton(), SelectScrollUpButton(), SelectTrigger(), SelectValue() (+42 more)
+### Community 49 - "Новая версия: Аналитика (Segments)"
+Cohesion: 0.21
+Nodes (19): Segments(), Input(), Tabs(), TabsList(), tabsListVariants, TabsTrigger(), AnHead(), PRESETS (+11 more)
 
 ### Community 50 - "Новая версия: att"
 Cohesion: 0.17
@@ -475,21 +475,21 @@ Nodes (34): DaySheet(), EventRow(), Props, Dev(), FeedRow(), JCard(), JRow(), Ro
 Cohesion: 0.20
 Nodes (9): 1. Из чего состоит проект (пять частей), 4. Вне репозитория, но связано с проектом (на этом компьютере), 5. Локальные серверы, 6. Итог: что лишнее и что с этим можно сделать, А. Можно убрать без последствий (сайт и проверки не затрагивает), Б. Под вопросом (нужно ваше решение), В. Трогать нельзя, На чём написана новая версия (+1 more)
 
-### Community 52 - "Киоск смены (Face ID) (Xl)"
-Cohesion: 0.13
-Nodes (20): Al(), b5(), dr(), g5(), hi(), hP(), Hv(), IN() (+12 more)
+### Community 52 - "Киоск смены (Face ID) (read)"
+Cohesion: 0.21
+Nodes (17): convertAndCacheOnCPU(), decode(), disposeIntermediateTensorInfo(), endTimer(), getAndSaveBinary(), getValuesFromTexture(), hee(), makeTensorInfo() (+9 more)
 
 ### Community 53 - "Новая версия: Задания (ListView.tsx)"
 Cohesion: 0.07
 Nodes (66): useWidth(), CalItem, dayList(), diffDays(), eventItem(), eventTime(), eventWhen(), Filt (+58 more)
 
-### Community 54 - "Киоск смены (Face ID) (read)"
-Cohesion: 0.21
-Nodes (17): convertAndCacheOnCPU(), decode(), disposeIntermediateTensorInfo(), endTimer(), getAndSaveBinary(), getValuesFromTexture(), hee(), makeTensorInfo() (+9 more)
+### Community 54 - "Новая версия: Платежи (Editor.tsx)"
+Cohesion: 0.09
+Nodes (50): InlineText(), Select(), SelectContent(), SelectItem(), SelectScrollDownButton(), SelectScrollUpButton(), SelectTrigger(), SelectValue() (+42 more)
 
-### Community 55 - "Киоск смены (Face ID) (Nn)"
+### Community 55 - "Киоск смены (Face ID) (Xl)"
 Cohesion: 0.13
-Nodes (16): Ar(), assign(), az(), bW(), hW(), l3(), nb(), Nn() (+8 more)
+Nodes (20): Al(), b5(), dr(), g5(), hi(), hP(), Hv(), IN() (+12 more)
 
 ### Community 56 - "Киоск смены (Face ID) (r)"
 Cohesion: 0.12
@@ -503,9 +503,9 @@ Nodes (67): Где что лежит (таблица `public.docs`: col, id, dat
 Cohesion: 0.14
 Nodes (13): compilerOptions, allowImportingTsExtensions, isolatedModules, jsx, lib, module, moduleResolution, noEmit (+5 more)
 
-### Community 59 - "Киоск смены (Face ID) (de)"
-Cohesion: 0.15
-Nodes (15): blockUntilAllProgramsCompleted(), buildVao(), createProgram(), de(), deleteMatrixTexture(), deleteProgram(), getAttributeLocation(), jj() (+7 more)
+### Community 59 - "Киоск смены (Face ID) (Nn)"
+Cohesion: 0.13
+Nodes (16): Ar(), assign(), az(), bW(), hW(), l3(), nb(), Nn() (+8 more)
 
 ### Community 60 - "Прочее (steps)"
 Cohesion: 0.06
@@ -563,9 +563,9 @@ Nodes (18): assertNotDisposed(), checkNumericalProblems(), createTensorFromGPUDa
 Cohesion: 0.33
 Nodes (3): FROZEN_ISO, FrozenDate, T0
 
-### Community 74 - "Киоск смены (Face ID) (fitLoop)"
-Cohesion: 0.17
-Nodes (16): _2(), A1(), addInboundNode(), checkNumSamples(), CI(), fitLoop(), jx(), mx() (+8 more)
+### Community 74 - "Киоск смены (Face ID) (de)"
+Cohesion: 0.15
+Nodes (15): blockUntilAllProgramsCompleted(), buildVao(), createProgram(), de(), deleteMatrixTexture(), deleteProgram(), getAttributeLocation(), jj() (+7 more)
 
 ### Community 75 - "Киоск смены (Face ID) (ege)"
 Cohesion: 0.62
@@ -579,9 +579,9 @@ Nodes (41): ago(), base, demoRows(), byRoles(), call(), can(), dayKey(), DEF (+3
 Cohesion: 0.08
 Nodes (57): TABS, Card, Cell, inside(), Lay, layout(), LItem, overlap() (+49 more)
 
-### Community 78 - "Новая версия: Чат (api.ts)"
-Cohesion: 0.11
-Nodes (22): react-dom, react-dom@^19.3.1, arr(), BUCKET, cachedUrl(), demo, inflight, normMention() (+14 more)
+### Community 78 - "Новая версия: Аналитика (Puzzle.tsx)"
+Cohesion: 0.16
+Nodes (29): EdgeShades(), useScrollShadeY(), Bar(), FitCols(), Join, Piece(), Puzzle(), RowHCtx (+21 more)
 
 ### Community 79 - "Киоск смены (Face ID) (s9)"
 Cohesion: 0.07
@@ -599,17 +599,17 @@ Nodes (4): Qfe(), a(), r(), s()
 Cohesion: 0.16
 Nodes (27): LS(), AttActions(), AttTab(), useAttLive(), Journal(), addDays(), dayLabel(), dayOf() (+19 more)
 
-### Community 85 - "Новая версия: Аналитика (Puzzle.tsx)"
-Cohesion: 0.16
-Nodes (29): EdgeShades(), useScrollShadeY(), Bar(), FitCols(), Join, Piece(), Puzzle(), RowHCtx (+21 more)
+### Community 85 - "Новая версия: Платежи (Salary.tsx)"
+Cohesion: 0.14
+Nodes (28): InlineNumber(), NumProps, advFromCash(), schema, kpiCfgOf(), kpiMonthOf(), kpiRow(), modeOf() (+20 more)
 
 ### Community 86 - "Киоск смены (Face ID) (getQueryTimerExtensionWebGL1)"
 Cohesion: 0.21
 Nodes (14): addItemToPoll(), beginQuery(), createAndWaitForFence(), createFence(), endQuery(), getQueryTime(), getQueryTimerExtension(), getQueryTimerExtensionWebGL1() (+6 more)
 
-### Community 87 - "Киоск смены (Face ID) (Vn)"
-Cohesion: 0.14
-Nodes (15): C7(), eK(), gD(), getAttr(), GK(), Kk(), mY(), sE() (+7 more)
+### Community 87 - "Новая версия: Чат (api.ts)"
+Cohesion: 0.11
+Nodes (22): react-dom, react-dom@^19.3.1, arr(), BUCKET, cachedUrl(), demo, inflight, normMention() (+14 more)
 
 ### Community 88 - "Новая версия: каркас и данные (source.ts)"
 Cohesion: 0.20
@@ -619,9 +619,9 @@ Nodes (17): addExpenseLimited(), carrySession(), delDoc(), demoClosed(), demoEma
 Cohesion: 0.18
 Nodes (11): age(), Cg(), Eg(), j(), gl(), jd(), Kd(), Lg() (+3 more)
 
-### Community 90 - "Киоск смены (Face ID) (m)"
-Cohesion: 0.19
-Nodes (15): draw(), fr(), getUpperLeft(), lN(), lO(), lT(), m(), measureHeight() (+7 more)
+### Community 90 - "Киоск смены (Face ID) (Vn)"
+Cohesion: 0.14
+Nodes (15): C7(), eK(), gD(), getAttr(), GK(), Kk(), mY(), sE() (+7 more)
 
 ### Community 91 - "Киоск смены (Face ID)"
 Cohesion: 0.07
@@ -631,9 +631,9 @@ Nodes (22): CFG, DET, detect(), dist(), ear(), EAR_HIGH, EAR_LOW, eu() (+14 more
 Cohesion: 0.15
 Nodes (12): c, d, lastD, P, prods, pstat, sales, skus (+4 more)
 
-### Community 93 - "Киоск смены (Face ID) (xe)"
-Cohesion: 0.06
-Nodes (36): ah(), aI(), apply(), assertInputCompatibility(), buildNodeConversionMap(), cN(), cO(), cW() (+28 more)
+### Community 93 - "Новая версия: общие компоненты (utils.ts)"
+Cohesion: 0.10
+Nodes (31): lucide-react, motion, Fold(), Props, read(), write(), Cards(), Grid() (+23 more)
 
 ### Community 94 - "Новая версия: План (plan/logic.ts)"
 Cohesion: 0.07
@@ -643,13 +643,13 @@ Nodes (81): PointSwitch(), useFillRow(), homeData(), isKpiLens(), beThresholds()
 Cohesion: 0.14
 Nodes (30): ago(), BIG, demoApi(), DM, hk(), inThread(), isMine(), meId() (+22 more)
 
-### Community 96 - "Новая версия: Платежи (Salary.tsx)"
-Cohesion: 0.14
-Nodes (28): InlineNumber(), NumProps, advFromCash(), schema, kpiCfgOf(), kpiMonthOf(), kpiRow(), modeOf() (+20 more)
-
-### Community 97 - "Новая версия: Платежи (advLogic.ts)"
+### Community 96 - "Новая версия: Платежи (advLogic.ts)"
 Cohesion: 0.15
 Nodes (29): backOf(), catcherOf(), creditDebtOf(), debtData(), finMonth, oursOf(), payOfPts(), salaryAdjOf() (+21 more)
+
+### Community 97 - "Новая версия: Склад Billz (stock-billz/logic.ts)"
+Cohesion: 0.09
+Nodes (27): get(), useFilters(), addD(), BzCheck, hm(), PER, periodOf(), tashNow() (+19 more)
 
 ### Community 98 - "Киоск смены (Face ID) (throwIfDisposed)"
 Cohesion: 0.12
@@ -671,25 +671,25 @@ Nodes (17): calculateFirstParentOutputIndex(), calculateOutputIndex(), calculate
 Cohesion: 0.12
 Nodes (16): cE(), chooseIndex(), cropAndResizeFrame(), F5(), flattenQueue(), getAudioData(), Iee(), k5() (+8 more)
 
-### Community 103 - "Новая версия: Склад Billz"
-Cohesion: 0.09
-Nodes (27): get(), useFilters(), addD(), BzCheck, hm(), PER, periodOf(), tashNow() (+19 more)
-
-### Community 104 - "Киоск смены (Face ID) (je)"
+### Community 103 - "Киоск смены (Face ID) (je)"
 Cohesion: 0.15
 Nodes (14): Ag(), i(), s(), fk(), Gs(), je(), Si(), tP() (+6 more)
+
+### Community 104 - "Киоск смены (Face ID) (fitLoop)"
+Cohesion: 0.17
+Nodes (16): _2(), A1(), addInboundNode(), checkNumSamples(), CI(), fitLoop(), jx(), mx() (+8 more)
 
 ### Community 105 - "Новая версия: Задания"
 Cohesion: 0.11
 Nodes (31): pointPeople(), problemPeople(), taskPeople(), userHint(), userName(), Actions(), base, date (+23 more)
 
-### Community 106 - "Новая версия: Аналитика (Segments)"
-Cohesion: 0.21
-Nodes (19): Segments(), Input(), Tabs(), TabsList(), tabsListVariants, TabsTrigger(), AnHead(), PRESETS (+11 more)
-
-### Community 107 - "Киоск смены (Face ID) (i)"
+### Community 106 - "Киоск смены (Face ID) (i)"
 Cohesion: 0.17
 Nodes (13): ace(), downloadPackedMatrixFromBuffer(), i(), KT(), nt(), nz(), s4(), SA() (+5 more)
+
+### Community 107 - "Новая версия: Чат (ChatPage.tsx)"
+Cohesion: 0.18
+Nodes (23): Skeleton(), removePhotos(), uploadPhoto(), ChatPage(), Empty(), subOf(), virtual(), buildFeed() (+15 more)
 
 ### Community 108 - "Киоск смены (Face ID) (iterator)"
 Cohesion: 0.17
@@ -699,29 +699,29 @@ Nodes (13): columnNames(), forEachAsync(), getBoolean(), iterator(), makeDataEle
 Cohesion: 0.23
 Nodes (18): eh(), g(), le(), Me(), Ne(), Gg(), Hr(), Hs() (+10 more)
 
-### Community 110 - "Киоск смены (Face ID) (build)"
-Cohesion: 0.19
-Nodes (13): addLoss(), addWeight(), as(), build(), computeElementwiseOpOutputShape(), computeOutputShape(), countParams(), fixUnknownDimension() (+5 more)
+### Community 110 - "Киоск смены (Face ID) (xe)"
+Cohesion: 0.06
+Nodes (36): ah(), aI(), apply(), assertInputCompatibility(), buildNodeConversionMap(), cN(), cO(), cW() (+28 more)
 
-### Community 111 - "Киоск смены (Face ID) (forwardInput)"
-Cohesion: 0.17
-Nodes (17): Bd(), computeFaceDescriptor(), detect(), detectLandmarks(), extractBoxes(), extractPredictedClass(), forward(), forwardInput() (+9 more)
+### Community 111 - "Киоск смены (Face ID) (m)"
+Cohesion: 0.19
+Nodes (15): draw(), fr(), getUpperLeft(), lN(), lO(), lT(), m(), measureHeight() (+7 more)
 
 ### Community 112 - "Новая версия: каркас и данные (access.ts)"
 Cohesion: 0.16
 Nodes (14): Ctx, DEF, loadAccess(), make(), PERMS, Role, ROLE_LABEL, ROLES (+6 more)
 
-### Community 113 - "Новая версия: общие компоненты (utils.ts)"
-Cohesion: 0.10
-Nodes (31): lucide-react, motion, Fold(), Props, read(), write(), Cards(), Grid() (+23 more)
+### Community 113 - "Киоск смены (Face ID) (build)"
+Cohesion: 0.19
+Nodes (13): addLoss(), addWeight(), as(), build(), computeElementwiseOpOutputShape(), computeOutputShape(), countParams(), fixUnknownDimension() (+5 more)
 
-### Community 114 - "Новая версия: Чат (ChatPage.tsx)"
-Cohesion: 0.18
-Nodes (23): Skeleton(), removePhotos(), uploadPhoto(), ChatPage(), Empty(), subOf(), virtual(), buildFeed() (+15 more)
-
-### Community 115 - "Новая версия: каркас и данные (lib/types.ts)"
+### Community 114 - "Новая версия: каркас и данные (lib/types.ts)"
 Cohesion: 0.12
 Nodes (21): debtTotals(), needMonth(), rateOf(), dm(), Enough(), Head(), Line(), Money() (+13 more)
+
+### Community 115 - "Киоск смены (Face ID) (qz)"
+Cohesion: 0.26
+Nodes (10): bz(), cf(), df(), h3(), hf(), hz(), Lw(), pr() (+2 more)
 
 ### Community 116 - "Киоск смены (Face ID) (fetch)"
 Cohesion: 0.13
@@ -731,37 +731,37 @@ Nodes (24): aK(), Bp(), fetch(), Fg(), hc(), Hd(), Jt(), Le() (+16 more)
 Cohesion: 0.50
 Nodes (4): applyGradients(), computeGradients(), incrementIterations(), minimize()
 
-### Community 118 - "Киоск смены (Face ID) (qz)"
-Cohesion: 0.26
-Nodes (10): bz(), cf(), df(), h3(), hf(), hz(), Lw(), pr() (+2 more)
-
-### Community 119 - "Киоск смены (Face ID) (It)"
+### Community 118 - "Киоск смены (Face ID) (It)"
 Cohesion: 0.17
 Nodes (12): ed(), gr(), gz(), It(), Nv(), oW(), uD(), vm() (+4 more)
+
+### Community 119 - "Новая версия: Чат (Msg)"
+Cohesion: 0.22
+Nodes (4): Out, SMsg, Msg, MsgCtx
 
 ### Community 120 - "Новая версия: Аналитика (analytics/demo.ts)"
 Cohesion: 0.23
 Nodes (10): demoAll(), rows(), demoExtra(), FRAMES, iso(), LENS, OTHER, PAYS (+2 more)
 
-### Community 121 - "Новая версия: Чат (Msg)"
-Cohesion: 0.22
-Nodes (4): Out, SMsg, Msg, MsgCtx
+### Community 121 - "Киоск смены (Face ID) (l4)"
+Cohesion: 0.33
+Nodes (6): Gue(), Hue(), iI(), l4(), u4(), Uue()
 
 ### Community 122 - "Новая версия: Продажи"
 Cohesion: 0.07
 Nodes (65): Fields(), get(), PRESETS, put(), SalesFilter(), state, sub(), subs (+57 more)
 
-### Community 123 - "Киоск смены (Face ID) (l4)"
-Cohesion: 0.33
-Nodes (6): Gue(), Hue(), iI(), l4(), u4(), Uue()
+### Community 123 - "Киоск смены (Face ID) (q)"
+Cohesion: 0.24
+Nodes (10): cM(), Cv(), q(), a(), r(), Tg(), r(), s() (+2 more)
 
 ### Community 124 - "Киоск смены (Face ID) (getRefPointsForAlignment)"
 Cohesion: 0.22
 Nodes (9): align(), alignDlib(), alignMinBbox(), getLeftEye(), getMouth(), getRefPointsForAlignment(), getRightEye(), shiftBy() (+1 more)
 
-### Community 125 - "Киоск смены (Face ID) (q)"
-Cohesion: 0.24
-Nodes (10): cM(), Cv(), q(), a(), r(), Tg(), r(), s() (+2 more)
+### Community 125 - "Киоск смены (Face ID) (forwardInput)"
+Cohesion: 0.17
+Nodes (17): Bd(), computeFaceDescriptor(), detect(), detectLandmarks(), extractBoxes(), extractPredictedClass(), forward(), forwardInput() (+9 more)
 
 ### Community 126 - "Киоск смены (Face ID) (getNodeAtIndex)"
 Cohesion: 0.40
@@ -787,13 +787,13 @@ Nodes (9): Aee(), BH(), fa(), hN(), Mm(), Nie(), Soe(), wh() (+1 more)
 Cohesion: 0.15
 Nodes (13): Задания и проблемы по точкам — вкладка «Задания», с 23.11.2026, Карта кода (Graphify), Касса Оптики — инструкции для Claude, Код, Офис — вкладка «Офис», с 18.12.2026 (только владелец), Правила работы, Приход сотрудников (Face ID) — папка `smena/`, с 15.11.2026, Чат — вкладка «Чат», с 15.12.2026 (+5 more)
 
-### Community 132 - "Новая версия: Склад (файл, маржа) (pointRecon)"
-Cohesion: 0.18
-Nodes (14): Распределение работы (экономия токенов) — решение владельца 06.11.2026, aliasOf(), codeKeyOf(), codeOf(), exactCode(), fmtN(), latestParts(), manOk() (+6 more)
-
-### Community 133 - "Киоск смены (Face ID) (tb)"
+### Community 132 - "Киоск смены (Face ID) (tb)"
 Cohesion: 0.25
 Nodes (9): cx(), eb(), ib(), me(), xR(), ih(), nh(), tb() (+1 more)
+
+### Community 133 - "Новая версия: Склад (файл, маржа) (pointRecon)"
+Cohesion: 0.18
+Nodes (14): Распределение работы (экономия токенов) — решение владельца 06.11.2026, aliasOf(), codeKeyOf(), codeOf(), exactCode(), fmtN(), latestParts(), manOk() (+6 more)
 
 ### Community 134 - "Новая версия: Сверка"
 Cohesion: 0.08
@@ -823,13 +823,13 @@ Nodes (17): evaluateFlag(), expand(), get(), getAsync(), getBool(), getNumber(),
 Cohesion: 0.67
 Nodes (3): b6(), E1(), g6()
 
-### Community 142 - "Киоск смены (Face ID) (oO)"
-Cohesion: 0.50
-Nodes (4): mO(), oO(), pO(), xN()
-
-### Community 143 - "Киоск смены (Face ID) (Ia)"
+### Community 142 - "Киоск смены (Face ID) (Ia)"
 Cohesion: 0.25
 Nodes (8): _9(), Dg(), F9(), Ia(), M9(), Og(), Pg(), Zd()
+
+### Community 143 - "Киоск смены (Face ID) (oO)"
+Cohesion: 0.50
+Nodes (4): mO(), oO(), pO(), xN()
 
 ### Community 144 - "Новая версия: Чат (Message.tsx)"
 Cohesion: 0.40
@@ -855,13 +855,13 @@ Nodes (3): d6(), h6(), T1()
 Cohesion: 0.67
 Nodes (3): dj(), U1(), vme()
 
-### Community 150 - "Киоск смены (Face ID) (Ht)"
-Cohesion: 0.12
-Nodes (21): bn(), Ca(), cloneAndKeepTensor(), concat(), fW(), gather(), getItem(), getMonitorValue() (+13 more)
-
-### Community 151 - "Новая версия: Пользователи"
+### Community 150 - "Новая версия: Пользователи"
 Cohesion: 0.13
 Nodes (26): cn, radix-ui, react, Login(), schema, buttonVariants, Checkbox(), Label() (+18 more)
+
+### Community 151 - "Киоск смены (Face ID) (Ht)"
+Cohesion: 0.12
+Nodes (21): bn(), Ca(), cloneAndKeepTensor(), concat(), fW(), gather(), getItem(), getMonitorValue() (+13 more)
 
 ### Community 153 - "Документация (.members)"
 Cohesion: 0.25
@@ -875,9 +875,9 @@ Nodes (8): Cc(), ere(), N(), nK(), nre(), qA(), sK(), xne()
 Cohesion: 0.50
 Nodes (4): checkKeyAndValueTensor(), find(), findWithDefault(), import()
 
-### Community 156 - "Киоск смены (Face ID) (lr)"
-Cohesion: 0.18
-Nodes (15): customGrad(), en(), fl(), is(), isTypedArray(), KQ(), lr(), p3() (+7 more)
+### Community 156 - "Новая версия: каркас и данные (points.ts)"
+Cohesion: 0.36
+Nodes (6): PCOL, hasViewPoints(), ALL, cache, PointSel, usePointSel()
 
 ### Community 157 - "Киоск смены (Face ID) (load)"
 Cohesion: 0.08
@@ -887,101 +887,101 @@ Nodes (28): convertTensorMapToTensorsMap(), dD(), dN(), dO(), extractClassifierP
 Cohesion: 0.33
 Nodes (7): Dh(), ec(), logKernelProfile(), PS(), Qp(), rM(), uc()
 
-### Community 159 - "Киоск смены (Face ID) (HM)"
-Cohesion: 0.29
-Nodes (8): aF(), eF(), fae(), HM(), pk(), pse(), Vf(), yse()
+### Community 159 - "Киоск смены (Face ID) (Ot)"
+Cohesion: 0.33
+Nodes (7): Fn(), Ot(), ph(), oe(), tt(), un(), vr()
 
 ### Community 160 - "Скрипты сверок и выгрузок (demoRows)"
 Cohesion: 0.16
 Nodes (16): d, days, months, T, addD(), bzAll(), rows(), T (+8 more)
 
-### Community 161 - "Киоск смены (Face ID) (Ot)"
-Cohesion: 0.33
-Nodes (7): Fn(), Ot(), ph(), oe(), tt(), un(), vr()
+### Community 161 - "Киоск смены (Face ID) (HM)"
+Cohesion: 0.29
+Nodes (8): aF(), eF(), fae(), HM(), pk(), pse(), Vf(), yse()
 
-### Community 162 - "Новая версия: каркас и данные (points.ts)"
-Cohesion: 0.36
-Nodes (6): PCOL, hasViewPoints(), ALL, cache, PointSel, usePointSel()
+### Community 162 - "Киоск смены (Face ID) (k0)"
+Cohesion: 0.29
+Nodes (7): G1(), Gme(), hj(), k0(), mj(), pq(), uq()
 
-### Community 163 - "Киоск смены (Face ID) (ej)"
-Cohesion: 0.12
-Nodes (20): aj(), calculateLosses(), checkTrainableWeightsConsistency(), D2(), ej(), evaluate(), evaluateDataset(), fI() (+12 more)
+### Community 163 - "Киоск смены (Face ID) (run)"
+Cohesion: 0.43
+Nodes (7): run(), runAndExtendWithFaceDetection(), runAndExtendWithFaceDetections(), then(), withAgeAndGender(), withFaceExpressions(), withFaceLandmarks()
 
 ### Community 164 - "Киоск смены (Face ID) (tge)"
 Cohesion: 0.57
 Nodes (7): tge(), a(), i(), l(), o(), r(), s()
 
-### Community 165 - "Киоск смены (Face ID) (k0)"
-Cohesion: 0.29
-Nodes (7): G1(), Gme(), hj(), k0(), mj(), pq(), uq()
-
-### Community 166 - "Киоск смены (Face ID) (run)"
-Cohesion: 0.43
-Nodes (7): run(), runAndExtendWithFaceDetection(), runAndExtendWithFaceDetections(), then(), withAgeAndGender(), withFaceExpressions(), withFaceLandmarks()
-
-### Community 167 - "Новая версия: Сверка (StockPanel.tsx)"
+### Community 165 - "Новая версия: Сверка (StockPanel.tsx)"
 Cohesion: 0.30
 Nodes (11): StockNew(), DOT, dPct(), Row, StockPanel(), candName(), keyOf(), newGroups() (+3 more)
 
-### Community 168 - "Новая версия: Платежи (KpiSettings.tsx)"
+### Community 166 - "Новая версия: Платежи (KpiSettings.tsx)"
 Cohesion: 0.23
 Nodes (12): Date2(), DPer, Draft, DSeller, DShift, Form(), Lab(), MODES (+4 more)
 
-### Community 169 - "Киоск смены (Face ID) (El)"
+### Community 167 - "Киоск смены (Face ID) (El)"
 Cohesion: 0.20
 Nodes (11): array(), arraySync(), buffer(), bufferSync(), data(), dataSync(), El(), lV() (+3 more)
+
+### Community 168 - "Документация (Карта проекта «Касса Оптики» — что где лежит)"
+Cohesion: 0.33
+Nodes (5): База и сервер (`supabase/`), Две версии сайта, Как смотреть граф, Карта проекта «Касса Оптики» — что где лежит, Старый сайт (`dev/`)
+
+### Community 169 - "Киоск смены (Face ID) (lr)"
+Cohesion: 0.18
+Nodes (15): customGrad(), en(), fl(), is(), isTypedArray(), KQ(), lr(), p3() (+7 more)
 
 ### Community 170 - "Киоск смены (Face ID) (Ta)"
 Cohesion: 0.53
 Nodes (6): abs(), compileAndRun(), makeOutput(), packedUnaryOp(), shouldExecuteOnCPU(), Ta()
 
-### Community 171 - "Киоск смены (Face ID) (Ba)"
-Cohesion: 0.13
-Nodes (19): Ba(), c5(), compile(), d5(), e0(), fromConfig(), l(), o() (+11 more)
-
-### Community 172 - "Киоск смены (Face ID) (bc)"
+### Community 171 - "Киоск смены (Face ID) (bc)"
 Cohesion: 0.33
 Nodes (5): bc(), fP(), oL(), xz(), zte()
 
-### Community 173 - "Киоск смены (Face ID) (cr)"
+### Community 172 - "Киоск смены (Face ID) (Ba)"
+Cohesion: 0.13
+Nodes (19): Ba(), c5(), compile(), d5(), e0(), fromConfig(), l(), o() (+11 more)
+
+### Community 173 - "Киоск смены (Face ID) (ej)"
+Cohesion: 0.12
+Nodes (20): aj(), calculateLosses(), checkTrainableWeightsConsistency(), D2(), ej(), evaluate(), evaluateDataset(), fI() (+12 more)
+
+### Community 174 - "Киоск смены (Face ID) (downloadMatrixDriver)"
+Cohesion: 0.40
+Nodes (6): bindTextureToFrameBuffer(), createBufferFromTexture(), downloadByteEncodedFloatMatrixFromOutputTexture(), downloadMatrixDriver(), downloadMatrixFromPackedTexture(), unbindTextureToFrameBuffer()
+
+### Community 175 - "Киоск смены (Face ID) (cr)"
 Cohesion: 0.18
 Nodes (10): aN(), AY(), cr(), EY(), f7(), I7(), K1(), lX() (+2 more)
 
-### Community 174 - "Киоск смены (Face ID) (C1)"
+### Community 176 - "Киоск смены (Face ID) (C1)"
 Cohesion: 0.67
 Nodes (3): C1(), f6(), m6()
 
-### Community 175 - "Киоск смены (Face ID) (columnMajorBatch)"
+### Community 177 - "Киоск смены (Face ID) (columnMajorBatch)"
 Cohesion: 0.67
 Nodes (3): columnMajorBatch(), E5(), rowMajorBatch()
 
-### Community 176 - "Киоск смены (Face ID) (matchDescriptor)"
+### Community 178 - "Киоск смены (Face ID) (matchDescriptor)"
 Cohesion: 0.67
 Nodes (3): computeMeanDistance(), findBestMatch(), matchDescriptor()
-
-### Community 177 - "Киоск смены (Face ID) (nextValue)"
-Cohesion: 0.67
-Nodes (3): convertValue(), isValidTruncated(), nextValue()
-
-### Community 178 - "Киоск смены (Face ID) (Dk)"
-Cohesion: 0.67
-Nodes (3): Dk(), MAe(), mge()
 
 ### Community 179 - "Скрипты сверок и выгрузок (be-check.ts)"
 Cohesion: 0.09
 Nodes (18): art2(), data(), day, ENTS, eq(), ok(), on(), PAYS (+10 more)
 
-### Community 180 - "Документация (Карта проекта «Касса Оптики» — что где лежит)"
-Cohesion: 0.33
-Nodes (5): База и сервер (`supabase/`), Две версии сайта, Как смотреть граф, Карта проекта «Касса Оптики» — что где лежит, Старый сайт (`dev/`)
+### Community 180 - "Киоск смены (Face ID) (nextValue)"
+Cohesion: 0.67
+Nodes (3): convertValue(), isValidTruncated(), nextValue()
 
-### Community 181 - "Киоск смены (Face ID) (q6)"
+### Community 181 - "Киоск смены (Face ID) (Dk)"
+Cohesion: 0.67
+Nodes (3): Dk(), MAe(), mge()
+
+### Community 182 - "Киоск смены (Face ID) (q6)"
 Cohesion: 0.67
 Nodes (3): g0(), P2(), q6()
-
-### Community 182 - "Киоск смены (Face ID) (downloadMatrixDriver)"
-Cohesion: 0.40
-Nodes (6): bindTextureToFrameBuffer(), createBufferFromTexture(), downloadByteEncodedFloatMatrixFromOutputTexture(), downloadMatrixDriver(), downloadMatrixFromPackedTexture(), unbindTextureToFrameBuffer()
 
 ### Community 183 - "Киоск смены (Face ID) (f)"
 Cohesion: 0.33
@@ -1031,21 +1031,21 @@ Nodes (5): checkCompileCompletion(), checkCompileCompletionAsync(), checkComplet
 Cohesion: 0.50
 Nodes (5): GT(), jB(), KB(), qB(), xB()
 
-### Community 196 - "Киоск смены (Face ID) (k)"
+### Community 196 - "Киоск смены (Face ID) (getReshapedInputDimensions)"
+Cohesion: 0.40
+Nodes (5): bk(), getInputHeight(), getInputWidth(), getReshapedInputDimensions(), reshapedInputDimensions()
+
+### Community 197 - "Киоск смены (Face ID) (k)"
 Cohesion: 0.40
 Nodes (5): Gx(), k(), mH(), nI(), VI()
 
-### Community 197 - "Киоск смены (Face ID) (executeProgram)"
+### Community 198 - "Киоск смены (Face ID) (executeProgram)"
 Cohesion: 0.50
 Nodes (4): debugValidate(), executeProgram(), setInputMatrixTexture(), throwIfNoProgram()
 
-### Community 198 - "Киоск смены (Face ID) (GQ)"
+### Community 199 - "Киоск смены (Face ID) (GQ)"
 Cohesion: 0.67
 Nodes (3): a9(), GQ(), r9()
-
-### Community 199 - "Киоск смены (Face ID) (getReshapedInputDimensions)"
-Cohesion: 0.40
-Nodes (5): bk(), getInputHeight(), getInputWidth(), getReshapedInputDimensions(), reshapedInputDimensions()
 
 ### Community 200 - "Киоск смены (Face ID) (_H)"
 Cohesion: 0.67
@@ -1094,16 +1094,16 @@ Nodes (9): ae(), Ge(), Qy(), ee(), h2(), Mk(), Ok(), tN() (+1 more)
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `GO()` connect `Новая версия: Главная (HomePage.tsx)` to `Киоск смены (Face ID) (face-api.esm.js)`?**
-  _High betweenness centrality (0.148) - this node is a cross-community bridge._
+  _High betweenness centrality (0.171) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `E()` (e.g. with `a()` and `t()`) actually correct?**
   _`E()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Новая версия: Чат` be split into smaller, more focused modules?**
   _Cohesion score 0.09915966386554621 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `Новая версия: Пользователи` to `Новая версия: Чат`, `Новая версия: Задания (TasksPage.tsx)`, `Новая версия: office (office/logic.ts)`, `Новая версия: Сверка`, `Новая версия: Аналитика (charts.tsx)`, `Новая версия: Отчёт р/с`, `Новая версия: Продажи (sales/Journal.tsx)`, `Новая версия: План (Button)`, `Новая версия: Чат (Message.tsx)`, `Новая версия: Линзы`, `Новая версия: Платежи (Advance.tsx)`, `Новая версия: Продажи (SalesPage.tsx)`, `Новая версия: Продажи (ExpenseBox.tsx)`, `Новая версия: Склад Billz (BzStockView.tsx)`, `Новая версия: Задания (tasks/parts.tsx)`, `Новая версия: Платежи (pay/logic.ts)`, `Новая версия: office (OfficePage.tsx)`, `Новая версия: Продажи (Calendar.tsx)`, `Новая версия: Главная (HomePage.tsx)`, `Новая версия: Задания (CalendarView.tsx)`, `Настройки web (package.json)`, `Новая версия: Сверка (BillzPanel.tsx)`, `Новая версия: каркас и данные (App.tsx)`, `Новая версия: Чат (chat/logic.ts)`, `Новая версия: каркас и данные (points.ts)`, `Новая версия: Аналитика (analytics/logic.ts)`, `Новая версия: Продажи (Stats.tsx)`, `Новая версия: Сверка (StockPanel.tsx)`, `Новая версия: Платежи (KpiSettings.tsx)`, `Новая версия: Аналитика (AnalyticsPage.tsx)`, `Новая версия: Платежи (Editor.tsx)`, `Новая версия: att`, `Новая версия: Задания (ListView.tsx)`, `Новая версия: Касса`, `Новая версия: Аналитика (FinBlocks.tsx)`, `Новая версия: att (client)`, `Новая версия: Отчёт р/с (ui.tsx)`, `Новая версия: Аналитика (TabMore.tsx)`, `Новая версия: Чат (api.ts)`, `Новая версия: Пользователи (UsersTab.tsx)`, `Новая версия: att (AttTab.tsx)`, `Новая версия: Аналитика (Puzzle.tsx)`, `Новая версия: План (plan/logic.ts)`, `Новая версия: Платежи (Salary.tsx)`, `Новая версия: Склад Billz`, `Новая версия: Задания`, `Новая версия: Аналитика (Segments)`, `Новая версия: каркас и данные (access.ts)`, `Новая версия: общие компоненты (utils.ts)`, `Новая версия: Чат (ChatPage.tsx)`, `Новая версия: Продажи`?**
-  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+- **Why does `react` connect `Новая версия: Пользователи` to `Новая версия: Чат`, `Новая версия: Задания (TasksPage.tsx)`, `Новая версия: office (office/logic.ts)`, `Новая версия: Сверка`, `Новая версия: Аналитика (charts.tsx)`, `Новая версия: Отчёт р/с`, `Новая версия: Продажи (sales/Journal.tsx)`, `Новая версия: План (Button)`, `Новая версия: Чат (Message.tsx)`, `Новая версия: Линзы`, `Новая версия: Платежи (Advance.tsx)`, `Новая версия: Продажи (SalesPage.tsx)`, `Новая версия: Продажи (ExpenseBox.tsx)`, `Новая версия: Склад Billz`, `Новая версия: Задания (tasks/parts.tsx)`, `Новая версия: Платежи (pay/logic.ts)`, `Новая версия: office (OfficePage.tsx)`, `Новая версия: Продажи (Calendar.tsx)`, `Новая версия: Главная (HomePage.tsx)`, `Новая версия: каркас и данные (points.ts)`, `Новая версия: Задания (CalendarView.tsx)`, `Настройки web (package.json)`, `Новая версия: Сверка (BillzPanel.tsx)`, `Новая версия: каркас и данные (App.tsx)`, `Новая версия: Чат (chat/logic.ts)`, `Новая версия: Сверка (StockPanel.tsx)`, `Новая версия: Платежи (KpiSettings.tsx)`, `Новая версия: Аналитика (analytics/logic.ts)`, `Новая версия: Продажи (Stats.tsx)`, `Новая версия: Аналитика (AnalyticsPage.tsx)`, `Новая версия: Аналитика (Segments)`, `Новая версия: att`, `Новая версия: Задания (ListView.tsx)`, `Новая версия: Платежи (Editor.tsx)`, `Новая версия: Касса`, `Новая версия: Аналитика (FinBlocks.tsx)`, `Новая версия: att (client)`, `Новая версия: Отчёт р/с (ui.tsx)`, `Новая версия: Аналитика (TabMore.tsx)`, `Новая версия: Аналитика (Puzzle.tsx)`, `Новая версия: Пользователи (UsersTab.tsx)`, `Новая версия: att (AttTab.tsx)`, `Новая версия: Платежи (Salary.tsx)`, `Новая версия: Чат (api.ts)`, `Новая версия: общие компоненты (utils.ts)`, `Новая версия: План (plan/logic.ts)`, `Новая версия: Склад Billz (stock-billz/logic.ts)`, `Новая версия: Задания`, `Новая версия: Чат (ChatPage.tsx)`, `Новая версия: каркас и данные (access.ts)`, `Новая версия: Продажи`?**
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
 - **Are the 130 inferred relationships involving `t()` (e.g. with `a()` and `a3()`) actually correct?**
   _`t()` has 130 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Новая версия: План` be split into smaller, more focused modules?**
   _Cohesion score 0.07549361207897794 - nodes in this community are weakly interconnected._
 - **Why does `sp()` connect `Новая версия: Отчёт р/с (ui.tsx)` to `Киоск смены (Face ID) (face-api.esm.js)`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
