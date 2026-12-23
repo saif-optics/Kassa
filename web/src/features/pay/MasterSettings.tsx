@@ -11,9 +11,10 @@ import { Switch } from "@/components/ui/switch";
 import { useMutations } from "@/lib/useData";
 import { cn } from "@/lib/utils";
 import type { Data, MasterCfg } from "@/lib/types";
+import { strictSum } from "@/lib/amount";
 import { fmt } from "./logic";
 import { Date2, Lab, Pick, Sec } from "./KpiSettings";
-import { MASTER_DEFAULT_SCALE, MASTER_FROM, masterCfgOf, strictSum, validateMasterCfg } from "./masterLogic";
+import { MASTER_DEFAULT_SCALE, MASTER_FROM, masterCfgOf, validateMasterCfg } from "./masterLogic";
 
 type Draft = { scale: { to: string; a: string }[]; points: Record<string, boolean>; from: string; workers: { pay: string; point: string; from: string; to: string }[] };
 

@@ -2,6 +2,7 @@
 // Платит клиент: сумма уже внутри цены линз; ровно она начисляется мастеру в строку его зарплаты (слой в row(), как KPI).
 // Чистые функции без React: на вход данные (Data), месяц, настройки settings/master и «сегодня» (Ташкент), на выход цифры.
 // KPI продавцов от этого файла не зависит (kpiLogic его не импортирует): бонус продавца считается от цены продажи, как раньше.
+import { strictSum } from "../../lib/amount";
 import type { Data, KpiBand, MasterCfg, MasterForce, MasterWorker, PayItem, PayMark } from "../../lib/types";
 import { addD, isContact, isLens, monthEnd, type SaleRow } from "../plan/logic";
 import { isRepay } from "../sales/debts";
@@ -109,8 +110,8 @@ export function validateMasterCfg(raw: unknown, items: Record<string, PayItem>):
   return { ok: !errors.length, errors, at, cfg: readMasterCfg(raw) };
 }
 const MASTER_MAX_TO = 1e10;
-/** сумма из поля шкалы: только цифры и пробелы (в т. ч. неразрывные). «1.000.000», «1 млн», «50 тыс», «1e9» — не число (null), а не 1 или 50 */
-export const strictSum = (v: string): number | null => (/^[\s\d]+$/.test(v) && /\d/.test(v) ? Number(v.replace(/\s/g, "")) : null);
+/** сумма из поля шкалы — общий разбор lib/amount.ts (только цифры и пробелы) */
+export { strictSum };
 
 // ---------- чек ----------
 /** ключ чека: номер заказа Billz (последние цифры номера чека в дне повторяются), у ручных продаж — дата, точка и номер чека; без номера — каждая строка отдельно */

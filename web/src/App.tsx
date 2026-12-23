@@ -96,7 +96,7 @@ function useSidebar(forceMin = false) {
 function Clock() {
   const [n, setN] = useState(Date.now()); useEffect(() => { const id = setInterval(() => setN(Date.now()), 15000); return () => clearInterval(id); }, []);
   const d = new Date(n + 5 * 3600e3), W = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"], M = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
-  return <span className="glass hidden flex-col justify-center rounded-full px-4 py-1 leading-tight md:flex"><b className="num text-[13px]">{String(d.getUTCHours()).padStart(2, "0")}:{String(d.getUTCMinutes()).padStart(2, "0")}</b><small className="text-[10.5px] text-muted-foreground">{W[d.getUTCDay()]}, {d.getUTCDate()} {M[d.getUTCMonth()]}</small></span>;
+  return <span className="glass hidden shrink-0 flex-col justify-center rounded-full px-4 py-1 leading-tight whitespace-nowrap md:flex"><b className="num text-[13px]">{String(d.getUTCHours()).padStart(2, "0")}:{String(d.getUTCMinutes()).padStart(2, "0")}</b><small className="text-[10.5px] text-muted-foreground">{W[d.getUTCDay()]}, {d.getUTCDate()} {M[d.getUTCMonth()]}</small></span>;
 }
 
 // выход: раздел из адреса убираем, чтобы следующий пользователь не начал с чужого («нет доступа»)
@@ -252,18 +252,19 @@ function Shell({ email }: { email: string }) {
         <div className="mb-6 flex min-h-11 items-center gap-2.5">
           {/* с кнопкой «Выйти» на узком телефоне название не помещается — оставляем только знак */}
           <span className={cn("glass flex min-w-0 shrink items-center overflow-hidden rounded-full px-4 py-2 sm:hidden", REST.length === 0 && "max-[439px]:[&_.flex-col]:hidden")}><Brand sub={false} /></span>
-          <span className="glass hidden items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] sm:flex"><b>Saif-Optics</b>{!special && <><span className="text-muted-foreground">›</span><span className="text-muted-foreground">{NAV.find((n) => n.id === tab)?.label}</span></>}</span>
-          {role && <span className="glass hidden items-center rounded-full px-3 py-2.5 text-[12.5px] text-muted-foreground md:flex">{role}
+          {/* с 640 px в тесной шапке (планшет, крупный текст) первой сжимается почта (блок справа занимает остаток), затем подписи слева — многоточием; кнопки не сжимаются */}
+          <span className="glass hidden min-w-0 items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] whitespace-nowrap sm:flex"><b className="min-w-0 truncate">Saif-Optics</b>{!special && <><span className="text-muted-foreground">›</span><span className="min-w-0 truncate text-muted-foreground">{NAV.find((n) => n.id === tab)?.label}</span></>}</span>
+          {role && <span title={role} className="glass hidden min-w-0 truncate rounded-full px-3 py-2.5 text-[12.5px] text-muted-foreground md:block">{role}
             {/* точки просмотра — маленькой подписью, только где хватает места */}
             {access.viewPoints.length > 0 && <span className="ml-1.5 hidden text-[11.5px] lg:inline">+ просмотр: {access.viewPoints.join(", ")}</span>}</span>}
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:flex-1 sm:justify-end">
             <Bell />
             <Clock />
             <SizeMenu sz={sz} />
             <Button variant="secondary" size="icon-lg" className="glass rounded-full" onClick={toggle} aria-label="Сменить тему">{dark ? <Sun /> : <Moon />}</Button>
             {REST.length === 0 && <PhoneLogout />}
-            <span className="glass hidden items-center gap-2 rounded-full py-1 pr-1 pl-4 text-[13px] sm:flex"><i className="size-2 rounded-full bg-plus" />{email}
-              <Button variant="ghost" size="sm" className="rounded-full" onClick={leave}><LogOut />Выйти</Button></span>
+            <span className="glass hidden w-44 max-w-fit min-w-0 grow items-center gap-2 rounded-full py-1 pr-1 pl-4 text-[13px] sm:flex"><i className="size-2 shrink-0 rounded-full bg-plus" /><span title={email} className="min-w-0 truncate">{email}</span>
+              <Button variant="ghost" size="sm" className="shrink-0 rounded-full" onClick={leave}><LogOut />Выйти</Button></span>
           </div>
         </div>
         {/* раздел меняется по ключу без AnimatePresence: новый не ждёт ухода старого (в скрытой вкладке уход не заканчивается — оставалась пустота), поэтому только подъём при входе */}

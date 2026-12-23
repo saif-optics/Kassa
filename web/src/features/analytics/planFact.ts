@@ -2,6 +2,7 @@
 // Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts),
 // finLines (logic.ts) и статей отчёта (settings/finance.hist). Сумма записей по строкам сверяется с итогом P&L: разница — в поле rest, в «Прочее» не прячется.
 // Свои плановые суммы — отдельный документ settings/planfact { [месяц]: { [строка]: сумма } }.
+import { AMOUNT_ERR, AMOUNT_MAX, AMOUNT_MAX_ERR, parseAmount } from "../../lib/amount";
 import type { Data, PayItem } from "../../lib/types";
 import type { Ctx, FinHist } from "./cost";
 import { taxPctOf } from "./cost";
@@ -94,7 +95,7 @@ function matchCat(d: Data, M: string): (name: string) => string | undefined {
 
 // ---------- свои плановые суммы (settings/planfact) ----------
 export type PfOwn = Partial<Record<PfKey, number>>;
-export const PF_MAX = 1e10;
+export const PF_MAX = AMOUNT_MAX;
 const okOwn = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= PF_MAX;
 /** свои суммы месяца из settings/planfact; неизвестные строки и битые числа пропускаются */
 export function pfOwnOf(raw: unknown, M: string): PfOwn {
@@ -113,14 +114,9 @@ export function pfMerge(raw: unknown, M: string, ch: Partial<Record<PfKey, numbe
   if (Object.keys(own).length) doc[M] = own; else delete doc[M];
   return { doc, errors };
 }
-export const PF_ERR = { num: "Впишите сумму цифрами целиком, например 1\u00a0500\u00a0000", max: "не больше 10 млрд" };
-/** сумма из поля формы: цифры и пробелы (любые, и неразрывные); копейки в конце («5 000 000,00») отбрасываются, только когда целая часть не короче
- *  4 цифр: «1,5» — это, скорее всего, полтора миллиона, а не один сум; пусто — null (считать самой); «1,5», буквы, минус, «млн», «1e5» — err */
-export function pfParse(s: string): { v: number | null; err?: string } {
-  const t = String(s ?? "").replace(/\s/g, ""); if (!t) return { v: null };
-  const m = /^(\d+)$/.exec(t) || /^([1-9]\d{3,})[.,]\d{1,2}$/.exec(t); if (!m) return { v: null, err: PF_ERR.num };
-  const v = Number(m[1]); return v > PF_MAX ? { v: null, err: PF_ERR.max } : { v };
-}
+export const PF_ERR = { num: AMOUNT_ERR, max: AMOUNT_MAX_ERR };
+/** сумма из поля формы — общий разбор lib/amount.ts */
+export const pfParse = parseAmount;
 
 // ---------- результат ----------
 /** запись, из которой сложилась сумма: pay — начисление из «Платежей» (за весь месяц сразу); part — часть строки «Зарплаты» */

@@ -5,6 +5,7 @@
 import "./freeze";
 import { kpiForPoints, planForPoints, toData, type Row } from "../src/lib/source";
 import { KPI_DEFAULT_SCALE, kpiForSeller, kpiMonth, lensBand, readKpiCfg, shiftSeller, splitEven, validateKpiCfg, kpiCfgOf } from "../src/features/pay/kpiLogic";
+import { AMOUNT_ERR, AMOUNT_MAX_ERR, parseAmount } from "../src/lib/amount";
 import { row } from "../src/features/pay/logic";
 
 let bad = 0, n = 0;
@@ -232,6 +233,13 @@ B.forEach(([p, a]) => eq(lensBand(KPI_DEFAULT_SCALE, p).a, a, "шкала " + p)
   ];
   bads.forEach(([w, f]) => { const c = baseCfg(); f(c); const v = validateKpiCfg(c); eq(v.ok, false, "настройки: " + w); });
   eq(validateKpiCfg("x").ok, false, "настройки: не объект");
+}
+
+// ---------- ввод сумм в форме «Настройки KPI» (lib/amount.ts) ----------
+{
+  eq(["1 500 000", "1\u00a0500\u00a0000", "5 000 000,00", "0", ""].map((s) => parseAmount(s)), [1500000, 1500000, 5000000, 0, null].map((v) => ({ v })), "ввод KPI: цифры, пробелы, копейки");
+  eq(["1 млн", "1,5", "-5", "1e5", "1.000.000", "50 тыс"].map((s) => parseAmount(s).err), Array(6).fill(AMOUNT_ERR), "ввод KPI: непонятное — ошибка, а не другое число");
+  eq(parseAmount("10 000 000 001"), { v: null, err: AMOUNT_MAX_ERR }, "ввод KPI: больше 10 млрд");
 }
 
 console.log(bad ? `FAIL ${bad} из ${n}` : `KPI: совпало ${n} из ${n}`);

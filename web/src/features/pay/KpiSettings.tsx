@@ -1,5 +1,6 @@
 // «Настройки KPI» (owner/admin): шкала бонуса за линзу, надбавка за план, режим точек, график смен, связки продавцов.
-// Сохраняется документ settings/kpi после validateKpiCfg; ошибки — toast, запись не идёт.
+// Сохраняется документ settings/kpi после validateKpiCfg; ошибки — toast, запись не идёт. Непонятный ввод в числовом поле не стирается:
+// красная рамка, подсказка под полем, «Сохранить» неактивна.
 import { useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -9,10 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Segments } from "@/components/Segments";
 import { useAccess } from "@/lib/access";
+import { parseAmount } from "@/lib/amount";
+import { cn } from "@/lib/utils";
 import { useMutations } from "@/lib/useData";
 import type { Data, KpiCfg, KpiMode } from "@/lib/types";
 import { useUsers } from "../tasks/common";
-import { fmt, num } from "./logic";
+import { fmt } from "./logic";
 import { KPI_DEFAULT_PLAN_BONUS, KPI_DEFAULT_SCALE, kpiCfgOf, validateKpiCfg } from "./kpiLogic";
 
 type DPer = { point: string; from: string; to: string };
@@ -30,11 +33,16 @@ const toDraft = (c: KpiCfg | null): Draft => {
     sellers: (c?.sellers || []).map((s) => ({ sid: s.sid, email: s.email || "", pay: s.pay || "", emp: s.emp || "", point: s.point || "", from: s.from || "", to: s.to || "", extra: (s.extra || []).map((e) => ({ point: e.point || "", from: e.from || "", to: e.to || "" })) })),
   };
 };
+const sum = (v: string) => parseAmount(v).v;
+const DAYS_ERR = "Впишите число дней цифрами, например 2";
+/** замечание к полю «дней подряд»: только цифры */
+const badDays = (v: string) => (/^\s*\d*\s*$/.test(v) ? "" : DAYS_ERR);
+const Err = ({ id, t }: { id: string; t?: string }) => (t ? <small id={id} role="alert" className="block pt-1 text-[12.5px] leading-snug text-minus">{t}</small> : null);
 const toRaw = (x: Draft) => ({
-  scale: x.scale.map((b, i, a) => ({ to: i === a.length - 1 ? null : num(b.to), a: num(b.a) })),
-  planBonus: num(x.planBonus),
+  scale: x.scale.map((b, i, a) => ({ to: i === a.length - 1 ? null : sum(b.to), a: sum(b.a) })),
+  planBonus: sum(x.planBonus),
   points: x.points,
-  shifts: Object.fromEntries(Object.entries(x.shifts).filter(([p]) => x.points[p] === "shift").map(([p, s]) => [p, { anchor: s.anchor, days: num(s.days), order: s.order.filter(Boolean), override: Object.fromEntries(s.override.filter((o) => o.date || o.sid).map((o) => [o.date, o.sid])) }])),
+  shifts: Object.fromEntries(Object.entries(x.shifts).filter(([p]) => x.points[p] === "shift").map(([p, s]) => [p, { anchor: s.anchor, days: sum(s.days), order: s.order.filter(Boolean), override: Object.fromEntries(s.override.filter((o) => o.date || o.sid).map((o) => [o.date, o.sid])) }])),
   sellers: x.sellers.map((s) => ({ sid: s.sid, email: s.email.trim().toLowerCase(), ...(s.pay ? { pay: s.pay } : {}), ...(s.emp ? { emp: s.emp } : {}), point: s.point, from: s.from || null, to: s.to || null, extra: s.extra.map((e) => ({ point: e.point, from: e.from || null, to: e.to || null })) })),
 });
 
@@ -64,7 +72,22 @@ function Form({ d, onClose }: { d: Data; onClose: () => void }) {
   const setShift = (p: string, f: (s: DShift) => void) => set((o) => { const s = (o.shifts[p] ||= { anchor: "", days: "2", order: [], override: [] }); f(s); return o; });
   const addSeller = () => set((o) => { const n = Math.max(0, ...o.sellers.map((s) => +s.sid.replace(/\D/g, "") || 0)) + 1; o.sellers.push({ sid: "s" + n, email: "", pay: "", emp: "", point: d.points[0] || "", from: "", to: "", extra: [] }); return o; });
   const delSeller = (sid: string) => set((o) => { o.sellers = o.sellers.filter((s) => s.sid !== sid); Object.values(o.shifts).forEach((s) => { s.order = s.order.filter((v) => v !== sid); s.override = s.override.filter((v) => v.sid !== sid); }); return o; });
+  // есть поле с непонятным вводом — сохранять нельзя (последняя граница шкалы и графики выключенных режимов не видны — не считаются)
+  const bad = x.scale.some((b, i, a) => (i < a.length - 1 && !!parseAmount(b.to).err) || !!parseAmount(b.a).err) || !!parseAmount(x.planBonus).err
+    || pts.some((p) => x.points[p] === "shift" && !!badDays(x.shifts[p]?.days ?? ""));
+  /** поле суммы: введённое остаётся как есть; пробелы между тысячами ставятся, когда ушли с поля и ввод понятен */
+  const sumField = ({ id, value, put, label, ph, className }: { id: string; value: string; put: (o: Draft, v: string) => void; label: string; ph?: string; className?: string }) => {
+    const p = parseAmount(value);
+    return (
+      <div className="min-w-0">
+        <Input inputMode="numeric" value={value} maxLength={60} placeholder={ph} aria-label={label} aria-invalid={!!p.err} aria-describedby={p.err ? id : undefined} className={cn("max-sm:h-10", p.err && "border-minus", className)}
+          onChange={(e) => set((o) => { put(o, e.target.value); return o; })} onBlur={() => { if (p.v != null && fmt(p.v) !== value) set((o) => { put(o, fmt(p.v!)); return o; }); }} />
+        <Err id={id} t={p.err} />
+      </div>
+    );
+  };
   const save = async () => {
+    if (bad) return;
     const v = validateKpiCfg(toRaw(x));
     if (!v.ok || !v.cfg) { toast.error(v.errors.slice(0, 4).join("; ") + (v.errors.length > 4 ? ` … и ещё ${v.errors.length - 4}` : "")); return; }
     setBusy(true);
@@ -76,16 +99,16 @@ function Form({ d, onClose }: { d: Data; onClose: () => void }) {
       <Sec title="Бонус за линзу" hint="Цена одной линзы меньше границы — берётся сумма строки. Последняя строка — «и выше».">
         <div className="flex flex-col gap-2">
           {x.scale.map((b, i, a) => (
-            <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
-              {i === a.length - 1 ? <span className="px-1 text-muted-foreground">и выше</span>
-                : <Input inputMode="numeric" value={b.to} onChange={(e) => set((o) => { o.scale[i].to = e.target.value; return o; })} onBlur={() => set((o) => { const v = num(o.scale[i].to); o.scale[i].to = v == null ? "" : fmt(v); return o; })} placeholder="до, сум" aria-label={`Строка ${i + 1}: цена линзы до`} className="max-sm:h-10" />}
-              <Input inputMode="numeric" value={b.a} onChange={(e) => set((o) => { o.scale[i].a = e.target.value; return o; })} onBlur={() => set((o) => { const v = num(o.scale[i].a); o.scale[i].a = v == null ? "" : fmt(v); return o; })} placeholder="ставка, сум" aria-label={`Строка ${i + 1}: ставка`} className="max-sm:h-10" />
-              {i < a.length - 1 && a.length > 2 ? <Button type="button" variant="ghost" size="icon-xs" aria-label={`Убрать строку ${i + 1}`} onClick={() => set((o) => { o.scale.splice(i, 1); return o; })}><X /></Button> : <span className="size-6 max-sm:size-10" />}
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-2">
+              {i === a.length - 1 ? <span className="px-1 py-1.5 text-muted-foreground max-sm:py-2.5">и выше</span>
+                : sumField({ id: `kpi-to-${i}`, value: b.to, put: (o, v) => { o.scale[i].to = v; }, label: `Строка ${i + 1}: цена линзы до`, ph: "до, сум" })}
+              {sumField({ id: `kpi-a-${i}`, value: b.a, put: (o, v) => { o.scale[i].a = v; }, label: `Строка ${i + 1}: ставка`, ph: "ставка, сум" })}
+              {i < a.length - 1 && a.length > 2 ? <Button type="button" variant="ghost" size="icon-xs" className="mt-1 max-sm:mt-0" aria-label={`Убрать строку ${i + 1}`} onClick={() => set((o) => { o.scale.splice(i, 1); return o; })}><X /></Button> : <span className="size-6 max-sm:size-10" />}
             </div>))}
           <Button type="button" variant="outline" size="sm" className="self-start max-sm:h-10" disabled={x.scale.length >= 12} onClick={() => set((o) => { o.scale.splice(o.scale.length - 1, 0, { to: "", a: "" }); return o; })}><Plus />Строка</Button>
         </div>
         <label className="flex flex-col gap-1"><Lab>Надбавка за выполненный план точки, сум</Lab>
-          <Input inputMode="numeric" value={x.planBonus} onChange={(e) => set((o) => { o.planBonus = e.target.value; return o; })} onBlur={() => set((o) => { const v = num(o.planBonus); o.planBonus = v == null ? "" : fmt(v); return o; })} aria-label="Надбавка за план" className="max-sm:h-10 sm:max-w-60" /></label>
+          {sumField({ id: "kpi-plan-bonus", value: x.planBonus, put: (o, v) => { o.planBonus = v; }, label: "Надбавка за план", className: "sm:max-w-60" })}</label>
       </Sec>
       <Sec title="Режим по точкам" hint="Общий — бонус дня делится поровну между продавцами точки; по сменам — бонус дня получает продавец по графику.">
         {pts.map((p) => (
@@ -96,9 +119,10 @@ function Form({ d, onClose }: { d: Data; onClose: () => void }) {
         const s = x.shifts[p] || { anchor: "", days: "2", order: [], override: [] };
         return (
           <Sec key={p} title={`График смен · ${p}`} hint="Продавец дня = порядок по кругу, каждый работает «дней подряд» от даты старта. Дни до старта — «уточнить».">
-            <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+            <div className="grid grid-cols-2 items-start gap-2 max-sm:grid-cols-1">
               <label className="flex flex-col gap-1"><Lab>Дата старта</Lab><Date2 value={s.anchor} onChange={(v) => setShift(p, (z) => { z.anchor = v; })} label={`Старт графика ${p}`} /></label>
-              <label className="flex flex-col gap-1"><Lab>Дней подряд</Lab><Input inputMode="numeric" value={s.days} onChange={(e) => setShift(p, (z) => { z.days = e.target.value; })} aria-label={`Дней подряд ${p}`} className="max-sm:h-10" /></label>
+              <label className="flex flex-col gap-1"><Lab>Дней подряд</Lab><Input inputMode="numeric" value={s.days} onChange={(e) => setShift(p, (z) => { z.days = e.target.value; })} aria-label={`Дней подряд ${p}`} aria-invalid={!!badDays(s.days)} className={cn("max-sm:h-10", badDays(s.days) && "border-minus")} />
+                <Err id={`kpi-days-${p}`} t={badDays(s.days)} /></label>
             </div>
             <Lab>Порядок продавцов</Lab>
             {s.order.map((sid, i) => (
@@ -138,9 +162,10 @@ function Form({ d, onClose }: { d: Data; onClose: () => void }) {
           </div>))}
         <Button type="button" variant="secondary" size="sm" className="self-start max-sm:h-10" onClick={addSeller}><Plus />Продавец</Button>
       </Sec>
-      <div className="sticky -bottom-4 -mx-4 -mb-4 flex gap-2 border-t border-border bg-background px-4 py-3 max-sm:flex-col">
-        <Button className="max-sm:h-10" disabled={busy} onClick={save}>Сохранить</Button>
+      <div className="sticky -bottom-4 z-20 -mx-4 -mb-4 flex gap-2 border-t border-border bg-background px-4 py-3 max-sm:flex-col">
+        <Button className="max-sm:h-10" disabled={busy || bad} onClick={save}>Сохранить</Button>
         <Button variant="outline" className="max-sm:h-10" onClick={onClose}>Отмена</Button>
+        {bad && <span className="self-center text-minus max-sm:order-first" role="status">Исправьте отмеченное поле.</span>}
       </div>
     </div>
   );

@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798036602.1687083,
-    "seen": 1798036744.3932855,
-    "ast_hash": "770a2e07c1a9f2a36f5a7d3346f1fb60",
+    "mtime": 1798065689.6417224,
+    "seen": 1798066838.4181912,
+    "ast_hash": "995ce69fdf87f0da12aca65e49216cbc",
     "semantic_hash": ""
   },
   "README.md": {
@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "web/src/App.tsx": {
-    "mtime": 1798039988.4143775,
-    "seen": 1798040160.0860603,
-    "ast_hash": "4d56520959f29efda375d370e761b9cd",
+    "mtime": 1798065837.2539747,
+    "seen": 1798066838.4135613,
+    "ast_hash": "31500548322cab5f4da5efd140a2c4d8",
     "semantic_hash": ""
   },
   "web/src/components/Card.tsx": {
@@ -804,9 +804,9 @@
     "semantic_hash": ""
   },
   "web/src/features/tasks/parts.tsx": {
-    "mtime": 1796988624.838013,
-    "seen": 1797001179.1460505,
-    "ast_hash": "39fb996e42e16c92582a5ab615e8b8ac",
+    "mtime": 1798066452.8535204,
+    "seen": 1798066838.417392,
+    "ast_hash": "8eaecb873ca27907b35c50f519f5fdb9",
     "semantic_hash": ""
   },
   "web/src/features/users/UsersPage.tsx": {
@@ -1590,9 +1590,9 @@
     "semantic_hash": ""
   },
   "web/scripts/kpi-check.ts": {
-    "mtime": 1797522260.780491,
-    "seen": 1797538052.359539,
-    "ast_hash": "b0f0634bcfc94a99d23aecd98d296685",
+    "mtime": 1798065227.7976978,
+    "seen": 1798066838.4132226,
+    "ast_hash": "c3a945c131342ae43c252bddd1d410a6",
     "semantic_hash": ""
   },
   "web/src/features/pay/KpiPanel.tsx": {
@@ -1602,9 +1602,9 @@
     "semantic_hash": ""
   },
   "web/src/features/pay/KpiSettings.tsx": {
-    "mtime": 1798014899.189668,
-    "seen": 1798015266.869906,
-    "ast_hash": "b4ebd11382ee3708df0e2e930e42b70b",
+    "mtime": 1798066317.6915915,
+    "seen": 1798066838.4158895,
+    "ast_hash": "92229ef0856d7900e7c2fd314852d091",
     "semantic_hash": ""
   },
   "web/src/features/pay/kpiLogic.ts": {
@@ -1650,9 +1650,9 @@
     "semantic_hash": ""
   },
   "web/src/features/analytics/FinBlocks.tsx": {
-    "mtime": 1798016573.7803595,
-    "seen": 1798017231.9022381,
-    "ast_hash": "507b7cabfff827db1b454aca954f7c55",
+    "mtime": 1798066224.611691,
+    "seen": 1798066838.4141881,
+    "ast_hash": "ee983121147f5ed82f75aad3ed10aef7",
     "semantic_hash": ""
   },
   "web/src/features/analytics/TabFin.tsx": {
@@ -1818,9 +1818,9 @@
     "semantic_hash": ""
   },
   "web/src/features/pay/MasterSettings.tsx": {
-    "mtime": 1798016831.3422866,
-    "seen": 1798017231.9038815,
-    "ast_hash": "f0336c9dc95cde8302cc8f1433e28b14",
+    "mtime": 1798065227.7946444,
+    "seen": 1798066838.415908,
+    "ast_hash": "68a58b6aeb884e7b49abef30ec78a754",
     "semantic_hash": ""
   },
   "web/src/features/pay/demoMaster.ts": {
@@ -1830,9 +1830,9 @@
     "semantic_hash": ""
   },
   "web/src/features/pay/masterLogic.ts": {
-    "mtime": 1798017632.7224286,
-    "seen": 1798017654.1394446,
-    "ast_hash": "e225dbe622e84eb9aeaa43ffce2a5950",
+    "mtime": 1798065249.2586446,
+    "seen": 1798066838.4161432,
+    "ast_hash": "40c0dc40ca2cf46dd047cd28f8a86771",
     "semantic_hash": ""
   },
   "web/scripts/radius-check.ts": {
@@ -1920,9 +1920,9 @@
     "semantic_hash": ""
   },
   ".claude/rules/design.md": {
-    "mtime": 1798036602.1681776,
-    "seen": 1798036744.393277,
-    "ast_hash": "56a726283400b6e18374a370afa087dc",
+    "mtime": 1798065463.1106246,
+    "seen": 1798066838.4180849,
+    "ast_hash": "af44534a43fef1b3e28f8657e8e78650",
     "semantic_hash": ""
   },
   ".claude/rules/graph.md": {
@@ -1998,9 +1998,27 @@
     "semantic_hash": ""
   },
   "web/src/features/analytics/planFact.ts": {
-    "mtime": 1798060781.2843013,
-    "seen": 1798061114.9720318,
-    "ast_hash": "d4dbdf48f221c4b07e6c1b05845bae54",
+    "mtime": 1798065249.2583258,
+    "seen": 1798066838.4145627,
+    "ast_hash": "a0faa0573d24c8f176f8fcb9adf307d8",
+    "semantic_hash": ""
+  },
+  "web/src/features/tasks/useFileDrop.ts": {
+    "mtime": 1798065253.0796158,
+    "seen": 1798066838.417394,
+    "ast_hash": "ac62adc7f5dc4c91b0ee3473bdb5aa2f",
+    "semantic_hash": ""
+  },
+  "web/src/lib/amount.ts": {
+    "mtime": 1798065227.778616,
+    "seen": 1798066838.4175134,
+    "ast_hash": "3472a1114e0b501e03e62c64e9baaf43",
+    "semantic_hash": ""
+  },
+  ".claude/agents/kassa-reader.md": {
+    "mtime": 1798066279.032958,
+    "seen": 1798066838.418006,
+    "ast_hash": "1d364e0a0ef5b03ffc1b6d511110ee4a",
     "semantic_hash": ""
   },
   "web/package-lock.json": {

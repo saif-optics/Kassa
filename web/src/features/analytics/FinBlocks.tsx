@@ -14,6 +14,7 @@ import type { InvMiss } from "./finWords";
 import { TAX_BASE_TXT } from "./logic";
 import type { TaxBase } from "./cost";
 import { dLong, dShort, fmt, fmtM, MONTHS, MONTHS_FULL, pl } from "./util";
+import { mln } from "./pace";
 
 /** сумма со знаком и «сум» не добавляем: подпись колонки или текста говорит сама */
 const sg = (n: number) => (n < 0 ? "−" : "") + fmt(Math.abs(n));
@@ -411,19 +412,27 @@ export function BlockUnit({ fm }: { fm: FinMonth }) {
   );
 }
 
+/** сумма в узкой таблице: в карточках на телефоне — целиком, в таблице — коротко («81,3 млн»), точная — при наведении */
+function useSum() {
+  const cards = useMedia("(max-width: 639px)"); // тот же порог, что cardsBelow="sm"
+  return (n: number | null | undefined) => (n == null ? <Dim /> : cards ? fmt(n) : <span title={fmt(n)} className="whitespace-nowrap">{mln(n)}</span>);
+}
+/** заголовок колонки в две строки, чтобы таблица помещалась в блок */
+const H = ({ children }: { children: string }) => <span className="inline-block max-w-24 leading-tight whitespace-normal">{children}</span>;
+
 // ============ 63. Выход в ноль ============
 const ST = { ok: ["Вышла в ноль", "bg-plus-soft text-plus"], will: ["Выйдет по прогнозу", "bg-warn-soft text-warn"], no: ["Не выходит", "bg-minus-soft text-minus"] } as const;
-const Chip = ({ st }: { st: FinBeRow["st"] }) => st ? <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap", ST[st][1])}>{ST[st][0]}</span> : <Dim />;
+const Chip = ({ st }: { st: FinBeRow["st"] }) => st ? <span className={cn("inline-block rounded-2xl px-2.5 py-0.5 text-center text-[12px] leading-tight font-semibold sm:max-w-28 sm:whitespace-normal max-sm:whitespace-nowrap", ST[st][1])}>{ST[st][0]}</span> : <Dim />;
 export function BlockBe({ fm, points }: { fm: FinMonth; points: string[] }) {
-  const be = fm.be;
+  const be = fm.be, sum = useSum();
   if (!be) return <Soft>«Окупаемость» не настроена: в «Плане» нет расходов точек, выход в ноль не посчитать.</Soft>;
   if (be.future) return <Soft>Месяц ещё не начался.</Soft>;
   const cols: RowColumn<FinBeRow>[] = [
-    { key: "p", title: "Точка", main: true, cell: (r) => r.p === "Сеть" ? <b>Сеть в целом</b> : <><Sw color={pointColor(points, r.p)} />{r.p}</> },
+    { key: "p", title: "Точка", main: true, cell: (r) => r.p === "Сеть" ? <b className="sm:inline-block sm:max-w-20 sm:leading-tight sm:whitespace-normal">Сеть в целом</b> : <><Sw color={pointColor(points, r.p)} />{r.p}</> },
     { key: "st", title: "Статус", align: "right", cell: (r) => <Chip st={r.st} /> },
-    { key: "need", title: "Нужно продать", align: "right", sub: true, cell: (r) => <><Lb>нужно</Lb>{fmt(r.need)}</> },
-    { key: "fact", title: "Продано", align: "right", sub: true, cell: (r) => <><Lb>продано</Lb>{fmt(r.fact)}</> },
-    ...(be.past ? [] : [{ key: "fc", title: "Прогноз", align: "right" as const, sub: true, cell: (r: FinBeRow) => <><Lb>прогноз</Lb>{fmt(r.forecast)}</> }]),
+    { key: "need", title: <H>Нужно продать</H>, align: "right", sub: true, cell: (r) => <><Lb>нужно</Lb>{sum(r.need)}</> },
+    { key: "fact", title: "Продано", align: "right", sub: true, cell: (r) => <><Lb>продано</Lb>{sum(r.fact)}</> },
+    ...(be.past ? [] : [{ key: "fc", title: "Прогноз", align: "right" as const, sub: true, cell: (r: FinBeRow) => <><Lb>прогноз</Lb>{sum(r.forecast)}</> }]),
   ];
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -462,15 +471,15 @@ export function BlockGap({ fm }: { fm: FinMonth }) {
 // ============ 65. Зарплаты в выручке ============
 type PayR = NonNullable<FinMonth["pay"]>["rows"][number];
 export function BlockPay({ fm, points }: { fm: FinMonth; points: string[] }) {
-  const p = fm.pay;
+  const p = fm.pay, sum = useSum();
   if (!p || !p.rows.length) return <Soft>Нет платежей-зарплат и бонусов за {monthName(fm.M)}.</Soft>;
   const pct = pc;
   const cols: RowColumn<PayR>[] = [
     { key: "p", title: "Точка", main: true, cell: (r) => <><Sw color={pointColor(points, r.p)} />{r.p}</> },
-    { key: "pct", title: "Доля выручки", align: "right", cell: (r) => <b>{pct(r.pct)}</b> },
-    { key: "fot", title: "Зарплаты и бонусы", align: "right", sub: true, cell: (r) => <><Lb>на зарплаты</Lb>{fmt(r.fot)}</> },
-    { key: "rev", title: "Выручка", align: "right", sub: true, cell: (r) => <><Lb>выручка</Lb>{fmt(r.rev)}</> },
-    { key: "per", title: "Выручка на продавца", align: "right", sub: true, cell: (r) => r.revPer == null ? <Dim /> : <><Lb>на продавца</Lb>{fmt(r.revPer)}{r.n > 0 && <small className="text-[12px] text-muted-foreground"> · {r.n} чел.</small>}</> },
+    { key: "pct", title: <H>Доля выручки</H>, align: "right", cell: (r) => <b>{pct(r.pct)}</b> },
+    { key: "fot", title: <H>Зарплаты и бонусы</H>, align: "right", sub: true, cell: (r) => <><Lb>на зарплаты</Lb>{sum(r.fot)}</> },
+    { key: "rev", title: "Выручка", align: "right", sub: true, cell: (r) => <><Lb>выручка</Lb>{sum(r.rev)}</> },
+    { key: "per", title: <H>Выручка на продавца</H>, align: "right", sub: true, cell: (r) => r.revPer == null ? <Dim /> : <><Lb>на продавца</Lb>{sum(r.revPer)}{r.n > 0 && <small className="text-[12px] text-muted-foreground sm:block"><span className="sm:hidden"> · </span>{r.n} чел.</small>}</> },
   ];
   return (
     <div className="flex min-w-0 flex-col gap-2">

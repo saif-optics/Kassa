@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarClock, Camera, Check, FileText, ImageIcon, Paperclip, Play, Send, Trash2, Undo2, X, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -21,7 +21,8 @@ import { isDemo } from "@/lib/source";
 import { useIsPhone } from "@/lib/useMedia";
 import { cn } from "@/lib/utils";
 import { MAXLEN, PTYPE_NAME, PTYPES, REASON_MIN, ST, errMsg, fmtD, fmtT, isOpen, isOverdue, todayTash, type CommentKind, type NewProblem, type PType, type ProblemType, type Status, type Task, type TaskComment, type TaskFile, type useTaskActions } from "./logic";
-import { ACCEPT, MAX_FILES, isImage, signedUrl, sizeText } from "./files";
+import { ACCEPT, isImage, signedUrl, sizeText } from "./files";
+import { DROP_CLS, addFiles, useFileDrop } from "./useFileDrop";
 import { assigneeName, pointPeople, problemPeople, reporterName, taskPeople, userName, type Who } from "./common";
 import { addDays, lc } from "./calendar";
 
@@ -56,24 +57,21 @@ export function FileList({ files }: { files: TaskFile[] }) {
   return <div className="flex flex-wrap gap-2" aria-label="Файлы">{files.map((f) => <FileThumb key={f.id} f={f} />)}</div>;
 }
 
-/** выбор фото/скриншота: «Снять фото» (камера телефона) и «Файл» (галерея, скриншот, PDF); выбранные — списком с удалением */
+/** выбор фото/скриншота: «Снять фото» (камера телефона) и «Файл» (галерея, скриншот, PDF); выбранные — списком с удалением.
+ *  Кнопки — это <label> вокруг поля файла (без программного .click(): в Chrome на macOS окно выбора могло не открыться);
+ *  вставка из буфера и перетаскивание — на всей форме (useFileDrop) */
 export function FilePick({ files, onChange, label = "Фото или скриншот" }: { files: File[]; onChange: (f: File[]) => void; label?: string }) {
-  const cam = useRef<HTMLInputElement>(null), pick = useRef<HTMLInputElement>(null), phone = useIsPhone();
-  const add = (list: FileList | null) => {
-    const a = Array.from(list || []); if (!a.length) return;
-    const next = [...files, ...a].slice(0, MAX_FILES);
-    if (files.length + a.length > MAX_FILES) toast.error(`Не больше ${MAX_FILES} файлов`);
-    onChange(next);
-  };
+  const phone = useIsPhone();
+  const add = (list: FileList | null) => addFiles(files, Array.from(list || []), onChange);
+  const btn = cn(buttonVariants({ variant: "secondary" }), "relative h-10 cursor-pointer rounded-full has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50");
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <Label className="text-[12.5px] text-muted-foreground">{label}</Label>
-      <div className="flex flex-wrap gap-2">
-        {phone && <Button type="button" variant="secondary" className="h-10 rounded-full" onClick={() => cam.current?.click()}><Camera />Снять фото</Button>}
-        <Button type="button" variant="secondary" className="h-10 rounded-full" onClick={() => pick.current?.click()}><Paperclip />{phone ? "Из галереи" : "Выбрать файл"}</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        {phone && <label className={btn}><Camera />Снять фото<input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { add(e.target.files); e.target.value = ""; }} /></label>}
+        <label className={btn}><Paperclip />{phone ? "Из галереи" : "Выбрать файл"}<input type="file" accept={ACCEPT} multiple className="sr-only" onChange={(e) => { add(e.target.files); e.target.value = ""; }} /></label>
+        {!phone && <span className="text-[12px] text-muted-foreground">или вставьте из буфера / перетащите</span>}
       </div>
-      <input ref={cam} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
-      <input ref={pick} type="file" accept={ACCEPT} multiple className="hidden" onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
       {files.length > 0 && (
         <ul className="flex flex-col gap-1">
           {files.map((f, i) => (
@@ -99,6 +97,7 @@ export function Details({ t, comments, files, w, act }: { t: Task; comments: Tas
   const [text, setText] = useState(""), [busy, setBusy] = useState(false), [ask, setAsk] = useState(false);
   // finish — сдача с фото; return — вернуть; reason — закрыть проблему без устранения; accept — принять проблему из «В работе» с комментарием
   const [mode, setMode] = useState<null | "finish" | "return" | "reason" | "accept">(null), [note, setNote] = useState(""), [pics, setPics] = useState<File[]>([]);
+  const drop = useFileDrop(pics, setPics);
   const problem = t.source === "seller", today = todayTash(), od = isOverdue(t, today);
   // блок «Устранение»: у новой проблемы без срока открыт всегда; в работе — по кнопке, при просрочке открыт сразу
   const takeable = admin && problem && (t.status === "new" || t.status === "work"), fresh = takeable && !t.due;
@@ -179,7 +178,7 @@ export function Details({ t, comments, files, w, act }: { t: Task; comments: Tas
       )}
       {mine && t.status === "done" && <p className="rounded-xl bg-warn-soft px-3 py-2 text-[12.5px] text-warn">Сдано — ждёт проверки владельца</p>}
       {mode === "finish" && (
-        <form onSubmit={finish} className="flex flex-col gap-2.5 rounded-xl border border-border/70 p-3">
+        <form onSubmit={finish} {...drop.bind} className={cn("flex flex-col gap-2.5 rounded-xl border border-border/70 p-3", drop.over && DROP_CLS)}>
           <b className="text-[13.5px]">Что сделано</b>
           <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAXLEN.comment} aria-label="Что сделано" placeholder="Коротко: что сделали" className="min-h-16 text-[14px]" autoFocus />
           <FilePick files={pics} onChange={setPics} label="Доказательство — фото или скриншот (обязательно)" />
@@ -324,6 +323,7 @@ const Buttons = ({ busy, ok, onClose }: { busy: boolean; ok: string; onClose: ()
 export function ProblemForm({ types, onSave, onClose }: { types: ProblemType[]; onSave: (v: NewProblem) => Promise<{ filesFailed?: string }>; onClose: () => void }) {
   const [type, setType] = useState<PType | "">(""), [urgent, setUrgent] = useState(false), [title, setTitle] = useState(""), [body, setBody] = useState("");
   const [pics, setPics] = useState<File[]>([]), [busy, setBusy] = useState(false);
+  const drop = useFileDrop(pics, setPics);
   const hint = types.find((x) => x.key === type)?.hint.trim() || "";
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -338,7 +338,7 @@ export function ProblemForm({ types, onSave, onClose }: { types: ProblemType[]; 
     setBusy(false);
   };
   return (
-    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={submit} {...drop.bind} className={cn("grid gap-3 rounded-xl sm:grid-cols-2", drop.over && DROP_CLS)}>
       <Field label="Что случилось" className="sm:col-span-2">
         {/* шесть типов: на телефоне (лист вне контейнера страницы) — сетка 3×2 без прокрутки, на широком — одна строка-пилюля */}
         <div role="radiogroup" aria-label="Тип проблемы" className="grid grid-cols-3 gap-1 rounded-3xl border border-border bg-muted/60 p-1 sm:inline-flex sm:w-fit sm:max-w-full sm:flex-wrap sm:rounded-full">
