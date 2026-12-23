@@ -1,11 +1,11 @@
 // KPI в блоке «Зарплаты»: пометки в строке, раскрытие (диапазоны, ожидающие долги, план точки, дни «уточнить»),
 // фиксация месяца и карточка «без продавца / не сопоставлено». Расчёт — kpiLogic.ts, здесь только показ.
-import { Lock, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/Tile";
 import { cn } from "@/lib/utils";
 import type { Data } from "@/lib/types";
-import { fmt, planVal, type MonthRow } from "./logic";
+import { fmt, fmtNb, planVal, type MonthRow } from "./logic";
 import { kpiCfgOf, kpiMonthOf, modeOf } from "./kpiLogic";
 import { fmtM } from "../plan/logic";
 import { dShort } from "../sales/logic";
@@ -20,12 +20,13 @@ export function kpiDiff(r: MonthRow) {
   return was === now ? null : { was, now };
 }
 
-/** строка «оклад · линзы · план» под названием сотрудника */
+/** строка «оклад · линзы · план» под названием сотрудника; работа мастера — четвёртым слагаемым, а без KPI — «оклад + работа мастера» */
 /** «оклад» — если месяц без своей суммы и надбавок, иначе «сумма месяца» */
-const baseWord = (r: MonthRow) => (r.mk?.plan != null || (r.mk?.adj || []).length ? "сумма месяца" : "оклад");
+export const baseWord = (r: MonthRow) => (r.mk?.plan != null || (r.mk?.adj || []).length ? "сумма месяца" : "оклад");
 export const kpiLine = (r: MonthRow) => {
-  const k = r.kpi!;
-  return `${baseWord(r)} ${fmt(planVal(r))} · линзы ${fmt(k.lens)} · план ${k.planBonus ? "+" + fmt(k.planBonus) : "0"}`;
+  const k = r.kpi, m = r.master;
+  if (!k) return `${baseWord(r)} ${fmtNb(planVal(r))}${m ? ` + работа мастера ${fmtNb(m.sum)}` : ""}`;
+  return `${baseWord(r)} ${fmtNb(planVal(r))} · линзы ${fmtNb(k.lens)} · план ${k.planBonus ? "+" + fmtNb(k.planBonus) : "0"}${m ? ` · работа мастера ${fmtNb(m.sum)}` : ""}`;
 };
 
 /** значки строки: ожидает, уточнить, двойной счёт, зафиксировано, пересчёт */
@@ -43,10 +44,11 @@ export function KpiChips({ r }: { r: MonthRow }) {
   );
 }
 
-const H = ({ children }: { children: React.ReactNode }) => <h4 className="mb-1 text-[13px] font-semibold">{children}</h4>;
+/** подзаголовок внутри раскрытой строки */
+export const H = ({ children }: { children: React.ReactNode }) => <h4 className="mb-1 text-[13px] font-semibold">{children}</h4>;
 
-/** раскрытие строки продавца; onFreeze / onUnfreeze — только у owner/admin */
-export function KpiDetails({ d, M, T, r, onFreeze, onUnfreeze }: { d: Data; M: string; T: string; r: MonthRow; onFreeze?: (rows: MonthRow[]) => void; onUnfreeze?: (r: MonthRow) => void }) {
+/** раскрытие строки продавца; onRefresh — «Обновить» зафиксированный месяц (только owner/admin; сама фиксация — кнопкой строки в Salary.tsx) */
+export function KpiDetails({ d, M, T, r, onRefresh }: { d: Data; M: string; T: string; r: MonthRow; onRefresh?: (r: MonthRow) => void }) {
   const k = r.kpi!, cfg = kpiCfgOf(d), km = kpiMonthOf(d, M, T), s = k.sid ? km.sellers[k.sid] : undefined, diff = kpiDiff(r);
   const pts = s ? Object.keys(s.byPoint) : [];
   const pend = pts.flatMap((p) => km.points[p]?.pending.items || []);
@@ -58,9 +60,9 @@ export function KpiDetails({ d, M, T, r, onFreeze, onUnfreeze }: { d: Data; M: s
     <div className="flex flex-col gap-3 border-t border-border pt-3 text-[13px]" onClick={(e) => e.stopPropagation()}>
       <div>
         <H>KPI за месяц{k.frozen ? " · зафиксировано" : ""}</H>
-        <p className="num text-muted-foreground">{baseWord(r)} {fmt(planVal(r))} + линзы {fmt(k.lens)} + план {fmt(k.planBonus)} = <b className="text-foreground">{fmt(r.am.a)}</b></p>
+        <p className="num text-muted-foreground">{baseWord(r)} {fmt(planVal(r))} + линзы {fmt(k.lens)} + план {fmt(k.planBonus)}{r.master ? ` + работа мастера ${fmt(r.master.sum)}` : ""} = <b className="text-foreground">{fmt(r.am.a)}</b></p>
         {diff && <p className="mt-1 flex flex-wrap items-center gap-2 text-warn">пересчёт: было {fmt(diff.was)}, сейчас {fmt(diff.now)}
-          {onFreeze && <Button type="button" size="xs" variant="secondary" className="max-sm:h-10" onClick={() => onFreeze([r])}><RefreshCw />Обновить</Button>}</p>}
+          {onRefresh && <Button type="button" size="xs" variant="secondary" className="max-sm:h-10" onClick={() => onRefresh(r)}><RefreshCw />Обновить</Button>}</p>}
         {k.dup && <p className="mt-1 text-minus">В надбавках месяца есть строка про бонус, KPI или план — возможен двойной счёт.</p>}
       </div>
       {pts.map((p) => {
@@ -95,10 +97,6 @@ export function KpiDetails({ d, M, T, r, onFreeze, onUnfreeze }: { d: Data; M: s
         <p className="text-muted-foreground">По графику продавец дня не определён, бонус этих дней поделён. По графику точки: {order.length ? order.map((x) => sellerName(d, cfg?.sellers.find((y) => y.sid === x)?.pay, x)).join(", ") : "график не задан"}.</p>
         <p className="num">{[...s.unclearDays].sort().map(dShort).join(", ")}</p>
       </div>}
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        {onFreeze && !k.frozen && k.live && <Button size="sm" variant="secondary" className="max-sm:h-10" onClick={() => onFreeze([r])}><Lock />Зафиксировать KPI месяца</Button>}
-        {onUnfreeze && k.frozen && <Button size="sm" variant="outline" className="max-sm:h-10" onClick={() => onUnfreeze(r)}>Снять фиксацию</Button>}
-      </div>
     </div>
   );
 }

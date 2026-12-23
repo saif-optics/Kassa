@@ -18,6 +18,7 @@ const ST: Record<Status, [ChipTone, string]> = {
 };
 export function statusText(r: MonthRow, T: string, short?: boolean) {
   if (r.st === "late") { const n = dDiff(r.due, T); return `Просрочено · ${n} ${short ? "дн." : pl(n, "день", "дня", "дней")}`; }
+  if (r.st === "soon" && r.due < T) return "До конца месяца"; // работа мастера идущего месяца ещё копится
   if (r.st === "soon") { const n = dDiff(T, r.due); return n === 1 ? "Завтра" : `Через ${n} ${short ? "дн." : pl(n, "день", "дня", "дней")}`; }
   return ST[r.st][1];
 }

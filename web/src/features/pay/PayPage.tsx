@@ -13,7 +13,7 @@ import { DUR, EASE, fade } from "@/lib/motion";
 import { useIsPhone, uiZ } from "@/lib/useMedia";
 import type { Data, PayItem, PayMark } from "@/lib/types";
 import { useMutations } from "@/lib/useData";
-import { MN, addM, baseAmount, dDiff, dLong, debtOf, dim, fmt, isOn, list, mName, monthRows, pl, todayTash, totals, type MonthRow } from "./logic";
+import { MN, addM, baseAmount, dDiff, dLong, debtOf, dim, dueLeft, fmt, freezePatch, isOn, list, mName, monthRows, pl, todayTash, totals, type FreezeLayer, type MonthRow } from "./logic";
 import { MonthList } from "./MonthList";
 import { PayStrip } from "./Strip";
 import { ByCat, Debts, Soon, Source } from "./Side";
@@ -24,6 +24,8 @@ const SHOW_MONEY = false;
 import { Editor } from "./Editor";
 import { Salary } from "./Salary";
 import { KpiSettings } from "./KpiSettings";
+import { MasterSettings } from "./MasterSettings";
+import { masterCfgOf, masterToggle, masterWhere, type MasterLine } from "./masterLogic";
 import { AdvanceSheet } from "./Advance";
 import { advMonthOk } from "./advLogic";
 import { useAccess } from "@/lib/access";
@@ -38,7 +40,7 @@ export function PayPage({ d }: { d: Data }) {
   const [view, setView] = useState<"all" | "late" | "ok">("all");
   const [open, setOpen] = useState<string | null>(null), [setsOpen, setSetsOpen] = useState(false), [foldKey, setFoldKey] = useState(0);
   const [edit, setEdit] = useState<string | null>(null), [newKind, setNewKind] = useState<PayItem["kind"]>("fixed"), [newDate, setNewDate] = useState("");
-  const [kpiOpen, setKpiOpen] = useState(false);
+  const [kpiOpen, setKpiOpen] = useState(false), [masterOpen, setMasterOpen] = useState(false);
   const [sel, setSel] = useState(""), [sOpen, setSOpen] = useState<string | null>(null), [advId, setAdvId] = useState<string | null>(null);
   const { isAdmin } = useAccess();
   const [tab, setTab] = useState<PayItem["kind"]>(() => (ls.get("tab", "fixed") as PayItem["kind"]));
@@ -69,23 +71,31 @@ export function PayPage({ d }: { d: Data }) {
     run(mu.putMark(id, M, { plan: v == null || Math.round(v) === base ? null : Math.round(v) }), v == null ? "Сумма месяца сброшена" : `Сумма на ${MN[+M.slice(5, 7) - 1].toLowerCase()} сохранена`); };
   const onPaid = (r: MonthRow, v: number | null) => { const man = v == null ? null : Math.max(0, Math.round(v) - r.auto);
     run(mu.putMark(r.it.id, M, { amount: man || null, date: M === T.slice(0, 7) ? T : r.due }), "Оплата сохранена"); };
-  const onToggle = (r: MonthRow) => {
+  // onlyDue — отметить только то, что уже пора платить (работа мастера идущего месяца остаётся копиться)
+  const onToggle = (r: MonthRow, onlyDue = false) => {
     if (r.st === "ok" && r.auto && !r.man) { onOpen(r.it.id); return; }
     const un = r.st === "ok" && r.man > 0;
-    run(mu.putMark(r.it.id, M, un ? { amount: null } : { amount: Math.max(0, r.am.a - r.auto) || r.am.a, date: M === T.slice(0, 7) ? T : r.due }), un ? "Отметка снята" : "Оплата отмечена");
+    run(mu.putMark(r.it.id, M, un ? { amount: null } : { amount: Math.max(0, r.am.a - r.auto - (onlyDue ? r.notDue || 0 : 0)) || r.am.a, date: M === T.slice(0, 7) ? T : r.due }), un ? "Отметка снята" : "Оплата отмечена");
   };
   const onChange = (it: PayItem, patch: Partial<PayItem>) => run(mu.putItem(it.id, { ...it, ...patch }));
   const addNew = (k: PayItem["kind"]) => { setNewKind(k); setNewDate(""); setEdit("new"); };
   // разовый платёж на дату: из календаря — выбранный день, из шапки — сегодня или первый день будущего месяца
   const planOn = (date: string) => { setNewKind("plan"); setNewDate(date); setEdit("new"); };
   const onAdj = (id: string, next: NonNullable<PayMark["adj"]>) => run(mu.putMark(id, M, { adj: next.length ? next : null }), "Сохранено");
-  // KPI: зафиксировать (или обновить) месяц живым расчётом; снять фиксацию
-  const onFreeze = (rs: MonthRow[]) => {
-    const L = rs.filter((r) => r.kpi?.live);
-    if (!L.length) { toast.error("За этот месяц расчёта KPI нет"); return; }
-    run(Promise.all(L.map((r) => mu.putMark(r.it.id, M, { kpi: { lens: r.kpi!.live!.lens, planBonus: r.kpi!.live!.planBonus, pending: r.kpi!.live!.pending, at: Date.now() } }))).then(() => undefined), "KPI зафиксирован");
+  // KPI и работа мастера: зафиксировать месяц живым расчётом — одной записью на строку; only — обновить только свой слой; снять фиксацию — обоих сразу
+  const onFreeze = (rs: MonthRow[], only?: FreezeLayer) => {
+    const L = rs.flatMap((r) => { const p = freezePatch(r, Date.now(), only); return p ? [{ r, p }] : []; });
+    if (!L.length) { toast.error("За этот месяц расчёта начислений нет"); return; }
+    run(Promise.all(L.map(({ r, p }) => mu.putMark(r.it.id, M, p))).then(() => undefined), only ? "Сумма месяца обновлена" : L.some((x) => x.p.master) ? "Начисления месяца зафиксированы" : "KPI зафиксирован");
   };
-  const onUnfreeze = (r: MonthRow) => run(mu.putMark(r.it.id, M, { kpi: null }), "Фиксация снята");
+  const onUnfreeze = (r: MonthRow) => run(mu.putMark(r.it.id, M, { kpi: null, master: null }), "Фиксация снята");
+  // чек мастера: «считать / не считать» — ключ чека в settings/master (skip, force); в ответе — в какой месяц он попал
+  const onMasterCheck = (lines: MasterLine[], on: boolean) => {
+    const cfg = masterCfgOf(d); if (!cfg) return;
+    const next = masterToggle(d, cfg, lines, on, T), w = masterWhere(d, next, lines[0].key), m = w.M ? mName(w.M).toLowerCase() : "";
+    const text = !w.M ? "Чек не считается" : `${on ? "Чек считается" : "Чек снова считается автоматически"}: ${fmt(w.sum)} за ${m}` + (w.frozen ? ". Месяц зафиксирован — нажмите «Взять» в строке мастера" : "");
+    run(mu.putDoc("settings", "master", { ...next, updatedAt: Date.now() }), text);
+  };
   // Excel грузится только по нажатию — сайт остаётся лёгким
   const xlsx = async () => {
     try {
@@ -99,7 +109,7 @@ export function PayPage({ d }: { d: Data }) {
   };
 
   const mi = MN[+M.slice(5, 7) - 1].toLowerCase();
-  const lateSum = rows.filter((r) => r.st === "late").reduce((s, r) => s + r.left, 0);
+  const lateSum = rows.filter((r) => r.st === "late").reduce((s, r) => s + dueLeft(r), 0);
   const shown = view === "late" ? rows.filter((r) => r.st === "late") : view === "ok" ? rows.filter((r) => r.st === "ok") : rows;
   // месяцы для переключателя: пять назад и два вперёд от сегодняшнего, плюс выбранный (ряд прокручивается)
   const lo = M < addM(T.slice(0, 7), -5) ? M : addM(T.slice(0, 7), -5), hi = M > addM(T.slice(0, 7), 2) ? M : addM(T.slice(0, 7), 2);
@@ -149,7 +159,7 @@ export function PayPage({ d }: { d: Data }) {
               {phone && <div className="min-w-0">{filter}</div>}
               <Scroll>
                 {listRows.length || grouped
-                  ? <MonthList foldKey={foldKey} d={d} M={M} T={T} rows={listRows} group={grouped ? { n: salRows.length, left: salRows.reduce((s, r) => s + r.left, 0), late: salRows.filter((r) => r.st === "late").length, onOpen: () => toSalary() } : undefined} open={open} setOpen={setOpen} onPlan={onPlan} onPaid={onPaid} onToggle={onToggle}
+                  ? <MonthList foldKey={foldKey} d={d} M={M} T={T} rows={listRows} group={grouped ? { n: salRows.length, left: salRows.reduce((s, r) => s + r.left, 0), late: salRows.filter((r) => r.st === "late").length, onOpen: () => toSalary() } : undefined} open={open} setOpen={setOpen} onPlan={onPlan} onPaid={onPaid} onToggle={(r) => onToggle(r)}
                     onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} onEdit={setEdit} />
                   : empty}
               </Scroll>
@@ -167,7 +177,7 @@ export function PayPage({ d }: { d: Data }) {
                 {([["fixed", "постоянных"], ["plan", "разовых"], ["debt", "долга"]] as const).map(([k, l]) => <div key={k} className="flex flex-col"><b className="num text-[28px] leading-none font-extrabold">{kindN(k)}</b><small className="mt-1 text-xs text-muted-foreground">{l}</small></div>)}
               </div>
             </Piece>
-            <Soon rows={rows} T={T} cur={cur} onOpen={onOpen} onToggle={onToggle} />
+            <Soon rows={rows} T={T} cur={cur} onOpen={onOpen} onToggle={(r) => onToggle(r, true)} />
             <Debts debts={debts} points={d.points} onEdit={setEdit} onAdd={() => addNew("debt")} />
             <ByCat rows={rows} />
             <Source rows={rows} mi={mi} />
@@ -178,7 +188,8 @@ export function PayPage({ d }: { d: Data }) {
         <motion.div {...fade} className="mt-3.5">
           <Puzzle flow className="auto-rows-auto!">
             {SHOW_MONEY && <Money d={d} T={T} start={start} />}
-            <Salary d={d} M={M} rows={salRows} T={T} mi={mi} open={sOpen} setOpen={setSOpen} onAdvance={isAdmin && advMonthOk(M, T) ? (r) => setAdvId(r.it.id) : undefined} onAdj={onAdj} onEdit={setEdit} onToggle={onToggle} onPlan={onPlan} onPaid={onPaid} onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} onFreeze={isAdmin ? onFreeze : undefined} onUnfreeze={isAdmin ? onUnfreeze : undefined} onKpiSettings={isAdmin ? () => setKpiOpen(true) : undefined} />
+            <Salary d={d} M={M} rows={salRows} T={T} mi={mi} open={sOpen} setOpen={setSOpen} onAdvance={isAdmin && advMonthOk(M, T) ? (r) => setAdvId(r.it.id) : undefined} onAdj={onAdj} onEdit={setEdit} onToggle={(r) => onToggle(r)} onPlan={onPlan} onPaid={onPaid} onReset={(id) => run(mu.putMark(id, M, { plan: null }), "Вернула общую сумму")} onFreeze={isAdmin ? onFreeze : undefined} onRefresh={isAdmin ? (r, only) => onFreeze([r], only) : undefined} onUnfreeze={isAdmin ? onUnfreeze : undefined} onKpiSettings={isAdmin ? () => setKpiOpen(true) : undefined}
+              onMasterSettings={isAdmin ? () => setMasterOpen(true) : undefined} onMasterCheck={isAdmin ? onMasterCheck : undefined} />
           </Puzzle>
         </motion.div>
       </RowHCtx.Provider>
@@ -190,6 +201,7 @@ export function PayPage({ d }: { d: Data }) {
         </SheetContent>
       </Sheet>
       {isAdmin && <KpiSettings d={d} open={kpiOpen} onClose={() => setKpiOpen(false)} />}
+      {isAdmin && <MasterSettings d={d} open={masterOpen} onClose={() => setMasterOpen(false)} />}
       {advRow && <AdvanceSheet key={advRow.it.id + M} d={d} M={M} T={T} r={advRow} onClose={() => setAdvId(null)} />}
       <Editor d={d} M={M} open={edit} newKind={newKind} newDate={newDate} onClose={() => { setEdit(null); setNewDate(""); }}
         onSave={(id, it) => mu.putItem(id, it).then(() => { toast.success("Сохранено"); }).catch((e) => { err(e); throw e; })}

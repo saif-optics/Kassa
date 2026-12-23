@@ -3,7 +3,7 @@
 import type { Data } from "../../lib/types";
 import { isClosed, joinRu, ptGen } from "../../lib/closed";
 import { cashState, compute, KASSA_POINTS, lastM, recFor } from "../kassa/logic";
-import { addM, dDiff, monthRows } from "../pay/logic";
+import { addM, dDiff, dueLeft, monthRows } from "../pay/logic";
 import { repDocs, rsDays } from "../report/logic";
 import {
   addD, checkKey, dLong, dShort, fmt, fmtM, isLens, monthTitle, pctF, plStats, plural, planEnv, plCalc, sumOf, MONTHS_FULL,
@@ -173,9 +173,9 @@ export function homeData(d: Data, today: string, extra?: HomeExtra) {
   if (tkOver.length) taskAlerts.push({ tone: "minus", icon: "tasks", title: `Просроченные задания: ${tkOver.length}`, sub: names(tkOver), go: { tab: "tasks" } });
   if (tkCheck.length && full) taskAlerts.push({ tone: "warn", icon: "tasks", title: `Ждут проверки: ${tkCheck.length}`, sub: names(tkCheck), go: { tab: "tasks" } });
   // просрочка: три последних месяца; «late» (не оплачен) и «part» (оплачен частично) с истёкшим сроком и остатком
-  const late = [addM(m, -2), addM(m, -1), m].flatMap((M) => monthRows(d, M, today)).filter((r) => (r.st === "late" || r.st === "part") && r.due < today && r.left > 0);
+  const late = [addM(m, -2), addM(m, -1), m].flatMap((M) => monthRows(d, M, today)).filter((r) => (r.st === "late" || r.st === "part") && r.due < today && dueLeft(r) > 0);
   if (late.length) alerts.push({ tone: "minus", icon: "pay", title: late.length === 1 ? "Просрочен платёж" : `Просрочено платежей: ${late.length}`,
-    sub: late.slice(0, 2).map((r) => r.it.name).join(", ") + (late.length > 2 ? ` и ещё ${late.length - 2}` : "") + " · " + fmtM(late.reduce((a, r) => a + (r.left || r.am.a), 0)), go: { tab: "pay" } });
+    sub: late.slice(0, 2).map((r) => r.it.name).join(", ") + (late.length > 2 ? ` и ещё ${late.length - 2}` : "") + " · " + fmtM(late.reduce((a, r) => a + dueLeft(r), 0)), go: { tab: "pay" } });
   if (cashDiff != null && Math.abs(cashDiff) >= 1000) alerts.push({ tone: "minus", icon: "cash", title: cashDiff < 0 ? "Недостача в кассе" : "Излишек в кассе", sub: diffLabel + (cs ? " · пересчёт " + timeAt(cs.at || 0) : ""), go: { tab: "kassa" } });
   const rep = repDocs(d), hasRs = (x: string) => !!rep[x] && rep[x].rsEnd != null, repKeys = Object.keys(rep).filter((x) => /^\d{4}-\d\d-\d\d$/.test(x) && hasRs(x)).sort();
   const days7: string[] = []; for (let i = 7; i >= 1; i--) { const x = addD(today, -i); if (wdayOf(x) !== 0) days7.push(x); }

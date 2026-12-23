@@ -162,12 +162,13 @@ export function HBars({ items, rank, dot, cols, pts }: { items: HBar[]; rank?: b
 
 /** подпись столбика в две строки: длинная (больше 7 знаков) делится по первому пробелу — «Наличные / продажи» */
 const split2 = (t: string) => { const i = t.indexOf(" "); return t.length > 7 && i > 0 ? [t.slice(0, i), t.slice(i + 1)] : [t]; };
-function Tick2({ x, y, payload }: { x?: number; y?: number; payload?: { value?: unknown } }) {
+function Tick2({ x, y, payload, fs = 11.5 }: { x?: number; y?: number; payload?: { value?: unknown }; fs?: number }) {
   const lines = split2(String(payload?.value ?? ""));
-  return <text x={x} y={(y || 0) + 10} textAnchor="middle" fill={TICK.fill} fontSize={11.5}>{lines.map((l, k) => <tspan key={k} x={x} dy={k ? 13 : 0}>{l}</tspan>)}</text>;
+  return <text x={x} y={(y || 0) + 10} textAnchor="middle" fill={TICK.fill} fontSize={fs} letterSpacing={fs < 11 ? "-.02em" : undefined}>{lines.map((l, k) => <tspan key={k} x={x} dy={k ? 13 : 0}>{l}</tspan>)}</text>;
 }
-/** all — подписи всех столбиков (без пропуска налезающих): ширину под них даёт родитель (лесенки «Финансов» с прокруткой вбок) */
-export function WaterfallC({ steps, h, all }: { steps: { label: string; value: number; type: "start" | "minus" | "total" }[]; h?: "fill"; all?: boolean }) {
+/** all — подписи всех столбиков (без пропуска налезающих): ширину под них даёт родитель (лесенки «Финансов» с прокруткой вбок);
+ *  tip — куда выводить подсказку вместо места у столбика (на телефоне — над графиком: внутри прокрутки её обрезает край). Столбик с нулём не рисуется */
+export function WaterfallC({ steps, h, all, tip }: { steps: { label: string; value: number; type: "start" | "minus" | "total" }[]; h?: "fill"; all?: boolean; tip?: HTMLElement | null }) {
   const phone = useIsPhone(), yw = phone ? 46 : 60;
   // есть подпись в две строки — оси место на вторую строку, иначе она наезжает на суммы под столбиками («До кред.» на «284 млн»)
   const axH = steps.some((s) => split2(s.label).length > 1) ? 46 : 36;
@@ -184,11 +185,11 @@ export function WaterfallC({ steps, h, all }: { steps: { label: string; value: n
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 22, right: 6, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={GRID} vertical={false} />
-          <XAxis dataKey="l" tick={{ ...TICK, fontSize: 11.5 }} tickLine={false} axisLine={false} {...(all ? { interval: 0, height: axH, tick: <Tick2 /> } : {})} />
+          <XAxis dataKey="l" tick={{ ...TICK, fontSize: 11.5 }} tickLine={false} axisLine={false} {...(all ? { interval: 0, height: axH, tick: <Tick2 fs={steps.length > 13 ? 10.5 : 11.5} /> } : {})} />
           <YAxis tick={TICK} tickLine={false} axisLine={false} width={yw} tickFormatter={(v: number) => fmtM(v)} />
-          <Tooltip {...TT} cursor={{ fill: "var(--muted)" }} formatter={(_: unknown, __: unknown, p: { payload?: { v: number } }) => [fmt(p.payload?.v || 0), ""]} separator="" />
-          <Bar dataKey="base" stackId="w" fill="transparent" isAnimationActive={false} />
-          <Bar dataKey="d" stackId="w" radius={[5, 5, 0, 0]} maxBarSize={70} minPointSize={4} isAnimationActive={false} label={{ position: "top", fontSize: 10.5, fill: "var(--foreground)", formatter: (_: unknown) => "" }}>
+          <Tooltip {...TT} portal={tip} cursor={{ fill: "var(--muted)" }} formatter={(_: unknown, __: unknown, p: { payload?: { v: number } }) => [fmt(p.payload?.v || 0), ""]} separator="" />
+          <Bar dataKey="base" stackId="w" fill="transparent" tooltipType="none" isAnimationActive={false} />
+          <Bar dataKey="d" stackId="w" radius={[5, 5, 0, 0]} maxBarSize={70} minPointSize={(_, i) => (data[i]?.v ? 4 : 0)} isAnimationActive={false} label={{ position: "top", fontSize: 10.5, fill: "var(--foreground)", formatter: (_: unknown) => "" }}>
             {data.map((x, i) => <Cell key={i} fill={x.col} />)}
           </Bar>
         </BarChart>

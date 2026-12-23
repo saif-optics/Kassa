@@ -22,8 +22,8 @@ const monthName = (M: string) => MONTHS[+M.slice(5, 7) - 1] + " " + M.slice(0, 4
 
 /** короткие подписи столбиков лесенки (полные длинные подписи не помещаются под столбиком; длинные делятся на две строки) */
 const SHORT: Record<string, string> = {
-  "Валовая прибыль": "Валовая", "Платежи точек": "Точки", "Расходы дня": "Расх. дня", "Общие расходы": "Общие", "Прочие расходы (Общее)": "Прочие", "Налог с оборота": "Налог", "Бонусы продавцам": "Бонусы",
-  "Чистая прибыль": "Чистая", "Проценты по кредиту": "Проценты", "Разница отчёта": "Разница", "Другие приходы": "Прочее", "Расходы кассы": "Расходы", "Сдача и размен": "Размен", "До менеджера": "До мен.", "Менеджеру": "Менедж.", "До кредита": "До кред.",
+  "Валовая прибыль": "Валовая", "Платежи точек": "Точки", "Расходы дня": "Расх. дня", "Общие расходы": "Общие", "Прочие расходы (Общее)": "Прочие", "Налог с оборота": "Налог", "Бонусы продавцам": "Бонусы", "Мастеру за работу": "Работа мастера",
+  "Чистая прибыль": "Чистая", "Проценты по кредиту": "Проценты кредита", "Разница отчёта": "Разница", "Другие приходы": "Прочее", "Расходы кассы": "Расходы", "Сдача и размен": "Размен", "До менеджера": "До мен.", "Менеджеру": "Менедж.", "До кредита": "До кред.",
 };
 /** на телефоне — ещё короче, одним словом: столбики узкие */
 const PHONE: Record<string, string> = { "Начало месяца": "Начало", "Наличные продажи": "Продажи", "В резерв": "Резерв", "Должно быть": "Итог", "Средний чек": "Чек", "Собственнику": "Итог" };
@@ -47,18 +47,20 @@ function Big({ label, v, cls, sub }: { label: string; v: ReactNode; cls?: string
  *  ширина столбика — по самому длинному слову подписи и самой длинной сумме, чтобы все подписи и суммы были видны.
  *  fill — график растягивается по высоте блока (не ниже 260 px), когда текст слева выше графика */
 function Ladder({ steps, fill }: { steps: FinStep[]; fill?: boolean }) {
-  const phone = useIsPhone(), ref = useRef<HTMLDivElement>(null), sh = useScrollShade(ref), st = short(steps, phone);
+  const phone = useIsPhone(), ref = useRef<HTMLDivElement>(null), sh = useScrollShade(ref), st = short(steps, phone), [tip, setTip] = useState<HTMLDivElement | null>(null);
   // ширина столбика: самое длинное слово подписи (11,5 px ≈ 6,2 px на букву) и самое длинное число суммы (12 px жирным ≈ 6,4 px на компьютере,
   // 6,8 px на телефоне); сумма под столбиком в две строки — число, ниже «млн»/«тыс» (см. WaterfallC), поэтому считаем только число.
   // На компьютере столбик не уже 48 px и не уже числа: график растягивается на всю ширину блока, прокрутка лишь если места совсем нет
   const word = Math.max(...st.map((x) => Math.max(...x.label.split(" ").map((w) => w.length))));
   const num = Math.max(...st.map((x) => (x.value < 0 ? 1 : 0) + fmtM(Math.abs(x.value)).split(" ")[0].length));
-  const col = phone ? Math.max(46, Math.ceil(word * 6.2) + 8, Math.ceil(num * 6.8) + 12) : Math.max(48, Math.ceil(num * 6.4) + 10);
+  const col = phone ? Math.max(46, Math.ceil(word * 6.2) + 8, Math.ceil(num * 6.8) + 12) : Math.max(st.length > 13 ? 52 : 48, Math.ceil(num * 6.4) + 10);
   return (
     <div className={cn("relative -mx-1", fill && "flex flex-1 flex-col")}>
       <div ref={ref} data-scroll-ok className={cn("overflow-x-auto px-1", fill && "flex flex-1 flex-col")}>
-        <div className={cn(fill && "flex flex-1 flex-col")} style={{ minWidth: (phone ? 52 : 66) + st.length * col, minHeight: fill ? 260 : undefined }}><WaterfallC steps={st} h={fill ? "fill" : undefined} all /></div>
+        <div className={cn(fill && "flex flex-1 flex-col")} style={{ minWidth: (phone ? 52 : 66) + st.length * col, minHeight: fill ? 260 : undefined }}><WaterfallC steps={st} h={fill ? "fill" : undefined} all tip={phone ? tip : undefined} /></div>
       </div>
+      {/* подсказка на телефоне — здесь, по центру видимой части: у столбика её обрезал бы край прокрутки */}
+      {phone && <div ref={setTip} className="pointer-events-none absolute inset-x-1 top-0 z-10 flex justify-center" />}
       <Shades l={sh.l} r={sh.r} />
     </div>
   );
@@ -473,7 +475,7 @@ export function BlockPay({ fm, points }: { fm: FinMonth; points: string[] }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <RowCards<PayR> columns={cols} rows={p.rows} rowKey={(r) => r.p} cardsBelow="sm" dense />
-      <p className="pz-s">Всего по сети: зарплаты и бонусы {fmt(p.total.fot)}{p.common > 0 && <> (с общими {fmt(p.common)})</>} — <b>{pct(p.total.pct)}</b> выручки {fmt(p.total.rev)}.</p>
+      <p className="pz-s">Всего по сети: зарплаты и бонусы {fmt(p.total.fot)}{p.common > 0 && <> (с общими {fmt(p.common)})</>}{p.total.master !== 0 && <>, в т.ч. мастеру за работу {fmt(p.total.master)}</>} — <b>{pct(p.total.pct)}</b> выручки {fmt(p.total.rev)}.</p>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { bankKey, entKey, invMatchOf, isMoveCur, mgrWordsOf, type InvMiss } from
 import { BE_ARTS, beDaySkipWord, beMonthly, beMonthOf, beRates, beCfgOf, dayArt, type BeMonth, type BeStatus } from "../plan/beLogic";
 import { plCalc, planEnv, plPoints, monthEnd } from "../plan/logic";
 import { kpiCfgOf, kpiMonthOf, modeOf, periodsOf, shiftSeller, type KpiMonth } from "../pay/kpiLogic";
+import { masterByPoint } from "../pay/masterLogic";
 import { addM, adjSum, debtOf, debtTotals, dueOf, hitsOf, inRange, isOn, list, markOf, matcher, todayTash, type DebtLine } from "../pay/logic";
 import { forecast, startBalances } from "../pay/forecast";
 import { cashState, compute, recFor, reserve, val } from "../kassa/logic";
@@ -89,9 +90,11 @@ export interface FinPLMoney {
   steps: FinStep[];
 }
 /** №60 «по месяцу» (одна колонка): выручка без погашений долгов − товар − платежи точек − расходы дня (факт) − общие − прочие расходы
- *  Кассы с точкой «Общее» (не подхваченные платежами) − налог − бонусы = до кредита; − кредит − менеджеру = чистая */
+ *  Кассы с точкой «Общее» (не подхваченные платежами) − налог − бонусы − мастеру за работу = до кредита; − кредит − менеджеру = чистая */
 export interface FinPLCol {
   rev: number; goods: number; gp: number; fixed: number; day: number; common: number; other: number; tax: number; bonus: number;
+  /** мастеру за работу (settings/master, masterByPoint): по точкам продажи, отдельно от окладов и бонусов продавцам */
+  master: number;
   before: number; credit: number; mgr: number; net: number; steps: FinStep[];
 }
 /** «Вне P&L» под лесенкой (только цифры): тело кредита, налог, уплаченный в этом месяце за прошлый (справочно; при базе fact не показывается),
@@ -120,7 +123,7 @@ export interface FinPLHist {
 }
 export interface FinPLMonth {
   cur: FinPLCol;
-  /** идущий месяц: выручка по прогнозу «Плана», товар/налог/бонусы — пропорционально выручке; расходы дня и прочие — до конца месяца
+  /** идущий месяц: выручка по прогнозу «Плана», товар/налог/бонусы/мастеру за работу — пропорционально выручке; расходы дня и прочие — до конца месяца
    *  по доле прошедших рабочих дней; платежи, общие и кредит — те же (за весь месяц) */
   fc: FinPLCol | null;
   /** погашения долгов месяца — с 19.12.2026 входят в выручку и валовую «по месяцу» без маржи (как в отчётах), в средний чек — нет */
@@ -245,9 +248,10 @@ export interface FinGap {
   days: { d: string; cash: number; bank: number }[];
 }
 
-/** №65 зарплаты в выручке (выручка — продажи без погашений долгов); последняя строка p «Общее» (если есть) — общие оклады сети и бонусы без точки, rev 0, pct null; total.fot = Σ строк */
-export interface FinPayRow { p: string; rev: number; salary: number; bonus: number; fot: number; pct: number | null; n: number; nSrc: "kpi" | "pay" | "none"; revPer: number | null }
-export interface FinPay { rows: FinPayRow[]; common: number; total: { rev: number; fot: number; pct: number | null } }
+/** №65 зарплаты в выручке (выручка — продажи без погашений долгов); последняя строка p «Общее» (если есть) — общие оклады сети и бонусы без точки, rev 0, pct null; total.fot = Σ строк.
+ *  master — мастеру за работу (по точке продажи), входит в fot */
+export interface FinPayRow { p: string; rev: number; salary: number; bonus: number; master: number; fot: number; pct: number | null; n: number; nSrc: "kpi" | "pay" | "none"; revPer: number | null }
+export interface FinPay { rows: FinPayRow[]; common: number; total: { rev: number; fot: number; pct: number | null; master: number } }
 
 /** №66 долги покупателей на конец месяца (по пометкам продаж; у Сергели пометок нет) */
 export interface FinCust { sum: number; n: number; top: { date: string; point: string; product: string; rest: number }[]; newN: number; newSum: number; closedN: number; asOf: string }
@@ -288,17 +292,17 @@ export interface FinMonth {
 
 // ---------- общая часть месяца: прибыль «по месяцу» сети и точек ----------
 /** rev — с погашениями (с 19.12.2026), sales — только продажи (без погашений): по нему №68 решает, торговала ли точка в месяце */
-export interface FinPointPL { p: string; rev: number; sales: number; goods: number; gp: number; fixed: number; day: number; common: number; tax: number; bonus: number; before: number; credit: number; net: number }
+export interface FinPointPL { p: string; rev: number; sales: number; goods: number; gp: number; fixed: number; day: number; common: number; tax: number; bonus: number; master: number; before: number; credit: number; net: number }
 interface Core {
   M: string; be: BeMonth | null; kpi: KpiMonth; pts: string[]; list: S[]; repaid: number; cover: number;
-  rev: number; goods: number; gp: number; fixed: number; day: number; common: number; other: number; tax: number; bonus: number; credit: number;
+  rev: number; goods: number; gp: number; fixed: number; day: number; common: number; other: number; tax: number; bonus: number; master: number; credit: number;
   /** с 19.12.2026: tax по базе settings/finance.taxBase; credit — проценты (creditFull − тело), creditFull — be.credit.total;
    *  cogsAdj — поправка себестоимости в goods; adjFixed/adjCommon — штрафы и надбавки окладов (только для №60, в fixed/common не входят) */
   taxBase: TaxBase; taxUsed: TaxBase; taxNote: string; creditFull: number; creditBody: number; creditRate: number | null; creditSrc: string | null; creditNote: string; creditOn: boolean;
   cogsAdj: number; adjFixed: number; adjCommon: number; fines: number; raises: number;
   /** рабочие дни месяца (по «Плану») и прошедшие до сегодня включительно — для прогноза расходов дня */
   work: number; elapsed: number;
-  points: Record<string, FinPointPL>; bonusBy: Record<string, number>; salaryBy: Record<string, number>;
+  points: Record<string, FinPointPL>; bonusBy: Record<string, number>; masterBy: Record<string, number>; salaryBy: Record<string, number>;
   arts: { key: string; name: string; a: number }[]; commonArts: { key: string; name: string; a: number }[];
   /** строки «Прочих расходов (Общее)» по убыванию суммы (для №69) */
   otherRows: { d: string; n: string; a: number }[];
@@ -361,6 +365,8 @@ function core(c: Ctx, M: string, today: string): Core {
     for (const [p, x] of Object.entries(s.byPoint)) bonusBy[p] = (bonusBy[p] || 0) + x.lens;
     if (s.planBonus && s.point) bonusBy[s.point] = (bonusBy[s.point] || 0) + s.planBonus;
   }
+  // работа мастера — по точке продажи, теми же суммами, что в строках зарплаты; в окладе (beMonthly) её нет — двойного счёта не будет
+  const masterBy = masterByPoint(d, M, today);
   const catch_ = catcherOf(d), points: Record<string, FinPointPL> = {}, salaryBy: Record<string, number> = {};
   const artSum: Record<string, number> = {};
   for (const p of pts) {
@@ -370,9 +376,9 @@ function core(c: Ctx, M: string, today: string): Core {
     salaryBy[p] = bp ? bp.arts.find((a) => a.key === "salary")?.value || 0 : 0;
     const day = dayArt(d, p, [M], catch_).auto;
     // кредит точки — весь платёж (его делят №63 и №68), проценты без тела считаются только для сети в №60
-    const pRev = R(gq.rev) + rp, pgp = R(gq.gp) + rp - adjOf(p), common = bp ? bp.common : 0, credit = bp ? bp.credit : 0, tax = taxPt(pl, pRev), bonus = R(bonusBy[p] || 0);
-    const before = pgp - fixed - day - common - tax - bonus;
-    points[p] = { p, rev: pRev, sales: R(gq.rev), goods: pRev - pgp, gp: pgp, fixed, day, common, tax, bonus, before, credit, net: before - credit };
+    const pRev = R(gq.rev) + rp, pgp = R(gq.gp) + rp - adjOf(p), common = bp ? bp.common : 0, credit = bp ? bp.credit : 0, tax = taxPt(pl, pRev), bonus = R(bonusBy[p] || 0), master = R(masterBy[p] || 0);
+    const before = pgp - fixed - day - common - tax - bonus - master;
+    points[p] = { p, rev: pRev, sales: R(gq.rev), goods: pRev - pgp, gp: pgp, fixed, day, common, tax, bonus, master, before, credit, net: before - credit };
   }
   const fixed = pts.reduce((x, p) => x + points[p].fixed, 0), day = pts.reduce((x, p) => x + points[p].day, 0);
   const arts = BE_ARTS.filter((a) => a.key !== "day").map((a) => ({ key: a.key as string, name: a.name, a: artSum[a.key] || 0 }));
@@ -399,19 +405,19 @@ function core(c: Ctx, M: string, today: string): Core {
   const r: Core = {
     M, be, kpi, pts, list: lst, repaid, cover: g.cover,
     rev, goods: rev - gp, gp, fixed, day, common: be ? be.common.total : 0, other, tax: tx.tax, work, elapsed,
-    bonus: R(Object.values(kpi.sellers).reduce((x, s) => x + s.total, 0)), credit: creditFull - creditBody,
+    bonus: R(Object.values(kpi.sellers).reduce((x, s) => x + s.total, 0)), master: R(Object.values(masterBy).reduce((x, a) => x + a, 0)), credit: creditFull - creditBody,
     taxBase: tx.base, taxUsed: tx.used, taxNote: tx.note, creditFull, creditBody, creditRate: cs.rate, creditSrc: cs.src, creditOn: cs.on,
     creditNote: cs.on && creditFull > 0 && !cs.rate ? "курс не найден — весь платёж в процентах" : cs.on && cs.src && cs.src !== "текст" ? cs.src : "",
     cogsAdj, adjFixed: sa.fixed, adjCommon: sa.common, fines: sa.fines, raises: sa.raises,
-    points, bonusBy, salaryBy, arts, commonArts: be ? be.common.arts.map((a) => ({ key: a.key as string, name: a.name, a: a.value })) : [], otherRows,
+    points, bonusBy, masterBy, salaryBy, arts, commonArts: be ? be.common.arts.map((a) => ({ key: a.key as string, name: a.name, a: a.value })) : [], otherRows,
   };
   mc.set(key, r);
   return r;
 }
 
 // ---------- №60 ----------
-function plCol(x: { rev: number; goods: number; fixed: number; day: number; common: number; other: number; tax: number; bonus: number; credit: number; mgr: number }, creditLabel = "Кредит"): FinPLCol {
-  const gp = x.rev - x.goods, before = gp - x.fixed - x.day - x.common - x.other - x.tax - x.bonus, net = before - x.credit - x.mgr;
+function plCol(x: { rev: number; goods: number; fixed: number; day: number; common: number; other: number; tax: number; bonus: number; master: number; credit: number; mgr: number }, creditLabel = "Кредит"): FinPLCol {
+  const gp = x.rev - x.goods, before = gp - x.fixed - x.day - x.common - x.other - x.tax - x.bonus - x.master, net = before - x.credit - x.mgr;
   const steps: FinStep[] = [
     { label: "Выручка", value: x.rev, type: "start" },
     { label: "Товар", value: -x.goods, type: "minus" },
@@ -422,12 +428,13 @@ function plCol(x: { rev: number; goods: number; fixed: number; day: number; comm
     { label: "Прочие расходы (Общее)", value: -x.other, type: "minus" },
     { label: "Налог с оборота", value: -x.tax, type: "minus" },
     { label: "Бонусы продавцам", value: -x.bonus, type: "minus" },
+    ...(x.master ? [{ label: "Мастеру за работу", value: -x.master, type: "minus" as const }] : []),
     { label: "До кредита", value: before, type: "total" },
     { label: creditLabel, value: -x.credit, type: "minus" },
   ];
   if (x.mgr) steps.push({ label: "Менеджеру", value: -x.mgr, type: "minus" });
   steps.push({ label: "Чистая прибыль", value: net, type: "total" });
-  return { rev: x.rev, goods: x.goods, gp, fixed: x.fixed, day: x.day, common: x.common, other: x.other, tax: x.tax, bonus: x.bonus, before, credit: x.credit, mgr: x.mgr, net, steps };
+  return { rev: x.rev, goods: x.goods, gp, fixed: x.fixed, day: x.day, common: x.common, other: x.other, tax: x.tax, bonus: x.bonus, master: x.master, before, credit: x.credit, mgr: x.mgr, net, steps };
 }
 
 /** лесенка месяца по отчёту: выручка − товар = валовая − расходы (opex; без процентов, если они внутри opex) − налог − проценты (отдельной строкой)
@@ -510,7 +517,7 @@ function plOf(c: Ctx, M: string, K: Core, live: boolean, today: string): FinPL {
   if (has) {
     const mgr = o?.mgr ? R(o.mgr.a) : 0, cl = K.creditOn ? "Проценты по кредиту" : "Кредит";
     // штрафы и надбавки окладов — только здесь (в «Платежах точек» и «Общих»), пороги «Окупаемости» их не видят
-    const base = { rev: K.rev, goods: K.goods, fixed: K.fixed + K.adjFixed, day: K.day, common: K.common + K.adjCommon, other: K.other, tax: K.tax, bonus: K.bonus, credit: K.credit, mgr };
+    const base = { rev: K.rev, goods: K.goods, fixed: K.fixed + K.adjFixed, day: K.day, common: K.common + K.adjCommon, other: K.other, tax: K.tax, bonus: K.bonus, master: K.master, credit: K.credit, mgr };
     let fc: FinPLCol | null = null;
     if (live && K.be && !K.be.future) {
       // прогноз «Плана» — по всем продажам месяца (с погашениями): к выручке — остаток прогноза. Сначала масштабируем базу (товар без поправки,
@@ -519,7 +526,7 @@ function plOf(c: Ctx, M: string, K: Core, live: boolean, today: string): FinPL {
       const pr = (x: number) => (K.rev > 0 ? R((x * fcRev) / K.rev) : 0);
       // расходы дня и прочие — как выручка: факт за прошедшие рабочие дни растягивается на весь месяц
       const wk = (x: number) => (K.elapsed > 0 && K.work > K.elapsed ? R((x * K.work) / K.elapsed) : x);
-      fc = plCol({ ...base, rev: fcRev, goods: pr(K.goods - K.cogsAdj) + K.cogsAdj, tax: K.taxUsed === "fact" ? K.tax : pr(K.tax), bonus: pr(K.bonus), day: wk(K.day), other: wk(K.other) }, cl);
+      fc = plCol({ ...base, rev: fcRev, goods: pr(K.goods - K.cogsAdj) + K.cogsAdj, tax: K.taxUsed === "fact" ? K.tax : pr(K.tax), bonus: pr(K.bonus), master: pr(K.master), day: wk(K.day), other: wk(K.other) }, cl);
     }
     month = {
       cur: plCol(base, cl), fc, repaid: K.repaid, arts: K.arts, commonArts: K.commonArts, cover: K.cover, noBe: !K.be,
@@ -796,22 +803,22 @@ function gapOf(d: Data, M: string, today: string): FinGap | null {
 
 // ---------- №65 ----------
 function payOfPts(d: Data, M: string, K: Core): FinPay | null {
-  if (!K.be && !K.kpi.on) return null;
+  if (!K.be && !K.kpi.on && !K.master) return null;
   const cfg = kpiCfgOf(d), from = M + "-01", to = monthEnd(M);
   const rows: FinPayRow[] = K.pts.map((p) => {
-    const x = K.points[p], salary = K.salaryBy[p] || 0, bonus = R(K.bonusBy[p] || 0), fot = salary + bonus;
+    const x = K.points[p], salary = K.salaryBy[p] || 0, bonus = R(K.bonusBy[p] || 0), master = R(K.masterBy[p] || 0), fot = salary + bonus + master;
     let n = cfg ? cfg.sellers.filter((s) => periodsOf(s).some((q) => q.point === p && (!q.from || q.from <= to) && (!q.to || q.to >= from))).length : 0, nSrc: FinPayRow["nSrc"] = n ? "kpi" : "none";
     if (!n) { n = list(d).filter((it: PayItem) => isOn(it) && inRange(it, M) && it.kind === "fixed" && it.cat === "salary" && String(it.point || "").trim() === p).length; if (n) nSrc = "pay"; }
     // выручка — только продажи, без погашений долгов (решение 19.12.2026: доля зарплат считается к продажам месяца)
     const rv = x.sales;
-    return { p, rev: rv, salary, bonus, fot, pct: rv > 0 ? fot / rv : null, n, nSrc, revPer: n && rv ? R(rv / n) : null };
+    return { p, rev: rv, salary, bonus, master, fot, pct: rv > 0 ? fot / rv : null, n, nSrc, revPer: n && rv ? R(rv / n) : null };
   });
   // «Общее»: оклады общих расходов сети и бонусы KPI не на точках месяца (линзы чужой точки, надбавка без точки) — Σ бонусов строк = Σ sellers.total
   const common = K.be ? K.be.common.arts.find((a) => a.key === "salary")?.value || 0 : 0;
-  const rest = K.bonus - rows.reduce((a, r) => a + r.bonus, 0);
-  if (common || rest) rows.push({ p: "Общее", rev: 0, salary: common, bonus: rest, fot: common + rest, pct: null, n: 0, nSrc: "none", revPer: null });
+  const rest = K.bonus - rows.reduce((a, r) => a + r.bonus, 0), restM = K.master - rows.reduce((a, r) => a + r.master, 0);
+  if (common || rest || restM) rows.push({ p: "Общее", rev: 0, salary: common, bonus: rest, master: restM, fot: common + rest + restM, pct: null, n: 0, nSrc: "none", revPer: null });
   const rev = K.rev - K.repaid, fot = rows.reduce((a, r) => a + r.fot, 0);
-  return { rows, common, total: { rev, fot, pct: rev > 0 ? fot / rev : null } };
+  return { rows, common, total: { rev, fot, pct: rev > 0 ? fot / rev : null, master: K.master } };
 }
 
 // ---------- №66 ----------

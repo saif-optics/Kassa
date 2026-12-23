@@ -35,8 +35,8 @@ export function lensBand(scale: KpiBand[], unitPrice: number): KpiBand & { i: nu
 export const isKpiLens = (s: SaleRow) => isLens(s) && !isRepay(s as SaleX) && (+s.sum || 0) !== 0;
 /** число линз в строке: qty < 1 или не число → 1, дробное — вверх; у возврата берётся модуль */
 export const lensQty = (s: { qty?: number }) => { const q = Math.abs(Number(s.qty)); return isFinite(q) && q >= 1 ? Math.ceil(q) : 1; };
-const DEPOSIT = /задат|предоплат|аванс/i;
-const checkKeyOf = (s: SaleRow) => s.date + "|" + s.point + "|" + (s.check ? String(s.check) : "_" + s.id); // как в sales/debts.ts
+export const DEPOSIT = /задат|предоплат|аванс/i;
+export const checkKeyOf = (s: SaleRow) => s.date + "|" + s.point + "|" + (s.check ? String(s.check) : "_" + s.id); // как в sales/debts.ts
 
 // ---------- настройки ----------
 function readPeriod(v: unknown): KpiPeriod | null {
@@ -234,7 +234,8 @@ export interface KpiMonth {
 }
 
 const debtCache = new WeakMap<object, { byKey: Map<string, Debt>; orphans: Orphan[]; zeros: Map<string, SaleX[]> }>();
-function debtIndex(sales: SaleX[]) {
+/** долги из пометок продаж по ключу чека, погашения без продажи и строки с sum 0 в чеках с долгом (кэш на массив продаж) */
+export function debtIndex(sales: SaleX[]) {
   let x = debtCache.get(sales);
   if (!x) {
     const info = debtsOf(sales, "0000-01-01", "9999-12-31");

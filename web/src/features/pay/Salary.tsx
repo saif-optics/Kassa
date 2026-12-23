@@ -1,6 +1,6 @@
 // Блок «Зарплаты»: сотрудники месяца (платежи статьи «Зарплаты») — начислено, выдано, осталось; надбавки и штрафы правятся в раскрытой строке.
 import { useState } from "react";
-import { Banknote, Check, Lock, Plus, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { Banknote, Check, Lock, Plus, RotateCcw, SlidersHorizontal, Wrench, X } from "lucide-react";
 import { toast } from "sonner";
 import { InlineNumber } from "@/components/Inline";
 import { Button } from "@/components/ui/button";
@@ -10,11 +10,12 @@ import { RowCards, type RowColumn } from "@/components/RowCards";
 import { Segments } from "@/components/Segments";
 import { cn } from "@/lib/utils";
 import type { Data, PayMark } from "@/lib/types";
-import { SRC, baseAmount, dLong, fmt, num, planVal, type MonthRow } from "./logic";
+import { SRC, baseAmount, canFreeze, dLong, fmt, num, planVal, withoutTxt, type FreezeLayer, type MonthRow } from "./logic";
 import { StatusChip } from "./parts";
 import { advFromCash } from "./advLogic";
 import { fmtM } from "../plan/logic";
 import { KpiChips, KpiDetails, KpiExtras, kpiLine } from "./KpiPanel";
+import { MasterChips, MasterDetails, MasterExtras, type OnMasterCheck } from "./MasterPanel";
 
 type Adj = NonNullable<PayMark["adj"]>;
 const srcName = (r: MonthRow) => (r.it.local ? "Касса точки" : SRC[r.it.src] || "—");
@@ -45,15 +46,20 @@ function AdjForm({ onAdd }: { onAdd: (a: Adj[number]) => void }) {
 }
 
 /** onAdvance — «Выдать аванс» (owner/admin, текущий и прошлый месяц); нет — кнопки нет */
-type Kpi = { admin?: boolean; onFreeze?: (rows: MonthRow[]) => void; onUnfreeze?: (r: MonthRow) => void; onKpiSettings?: () => void };
+/** фиксация KPI и работы мастера, настройки и переключатель чека мастера — только owner/admin; onRefresh — переписать зафиксированное живым расчётом, только свой слой */
+type Kpi = { onFreeze?: (rows: MonthRow[]) => void; onRefresh?: (r: MonthRow, only: FreezeLayer) => void; onUnfreeze?: (r: MonthRow) => void; onKpiSettings?: () => void; onMasterSettings?: () => void; onMasterCheck?: OnMasterCheck };
+/** что фиксирует кнопка: KPI, работу мастера или оба слоя — и за какой месяц (mi) */
+const freezeTxt = (rows: MonthRow[], mi: string) => `Зафиксировать ${!rows.some((r) => r.master) ? "KPI" : rows.some((r) => r.kpi) ? "KPI и работу мастера" : "работу мастера"} за ${mi}`;
+/** на телефоне длинная подпись кнопки фиксации переносится, а не вылезает за край */
+const FREEZE_BTN = "max-sm:h-auto max-sm:min-h-10 max-sm:py-2 max-sm:whitespace-normal";
 type Acts = Kpi & { onAdvance?: (r: MonthRow) => void; onAdj: (id: string, next: Adj) => void; onEdit: (id: string) => void; onToggle: (r: MonthRow) => void; onPlan: (id: string, v: number | null) => void; onPaid: (r: MonthRow, v: number | null) => void; onReset: (id: string) => void };
-function Details({ d, M, T, r, onAdvance, onAdj, onEdit, onToggle, onPlan, onPaid, onReset, onFreeze, onUnfreeze }: { d: Data; M: string; T: string; r: MonthRow } & Acts) {
+function Details({ d, M, T, mi, r, onAdvance, onAdj, onEdit, onToggle, onPlan, onPaid, onReset, onFreeze, onRefresh, onUnfreeze, onMasterCheck }: { d: Data; M: string; T: string; mi: string; r: MonthRow } & Acts) {
   const adj = r.mk?.adj || [], plus = adj.filter((x) => x.a > 0).reduce((s, x) => s + x.a, 0), minus = adj.filter((x) => x.a < 0).reduce((s, x) => s + x.a, 0);
   const baseA = baseAmount(d, r.it, M).a;
   return (
     <div className="flex flex-col gap-3 text-[13px]" onClick={(e) => e.stopPropagation()}>
       <div className="grid gap-1 sm:grid-cols-2 sm:gap-x-6">
-        <div className="flex items-center justify-between gap-3"><span>Сумма на месяц{r.kpi ? <small className="text-muted-foreground"> без KPI</small> : null}</span><InlineNumber value={planVal(r)} label={r.kpi ? "Сумма за месяц без KPI" : "Сумма за месяц"} onSave={(v) => onPlan(r.it.id, v)} className="w-28 max-sm:min-h-10" /></div>
+        <div className="flex items-center justify-between gap-3"><span className="min-w-0">Сумма на месяц{withoutTxt(r) ? <small className="block text-[12.5px] text-muted-foreground">{withoutTxt(r)}</small> : null}</span><InlineNumber value={planVal(r)} label={["Сумма за месяц", withoutTxt(r)].filter(Boolean).join(" ")} onSave={(v) => onPlan(r.it.id, v)} className="w-28 max-sm:min-h-10" /></div>
         <div className="flex items-center justify-between gap-3"><span>По выписке и вручную</span><InlineNumber value={r.paid || null} placeholder="—" label="Оплачено" onSave={(v) => onPaid(r, v)} className={cn("w-28 max-sm:min-h-10", r.paid > 0 && "text-plus")} /></div>
       </div>
       <div>
@@ -72,11 +78,16 @@ function Details({ d, M, T, r, onAdvance, onAdj, onEdit, onToggle, onPlan, onPai
               <Button type="button" variant="ghost" size="icon-xs" className="max-sm:size-10" aria-label={`Удалить: ${x.n}`} onClick={(e) => { e.stopPropagation(); onAdj(r.it.id, adj.filter((_, j) => j !== i)); }}><X /></Button></span>
           </div>
         ))}
-        {adj.length > 0 && !r.am.own && <p className="num mt-1 text-muted-foreground">оклад {fmt(baseA)}{plus ? ` + надбавки ${fmt(plus)}` : ""}{minus ? ` − штрафы ${fmt(-minus)}` : ""}{r.kpi ? ` + KPI ${fmt(r.kpi.lens + r.kpi.planBonus)}` : ""} = <b className="text-foreground">{fmt(r.am.a)}</b></p>}
+        {adj.length > 0 && !r.am.own && <p className="num mt-1 text-muted-foreground">оклад {fmt(baseA)}{plus ? ` + надбавки ${fmt(plus)}` : ""}{minus ? ` − штрафы ${fmt(-minus)}` : ""}{r.kpi ? ` + KPI ${fmt(r.kpi.lens + r.kpi.planBonus)}` : ""}{r.master ? ` + работа мастера ${fmt(r.master.sum)}` : ""} = <b className="text-foreground">{fmt(r.am.a)}</b></p>}
         {!adj.length && <p className="text-muted-foreground">Нет. Добавьте надбавку или штраф за этот месяц.</p>}
         <AdjForm onAdd={(x) => onAdj(r.it.id, [...adj, x])} />
       </div>
-      {r.kpi && <KpiDetails d={d} M={M} T={T} r={r} onFreeze={onFreeze} onUnfreeze={onUnfreeze} />}
+      {r.kpi && <KpiDetails d={d} M={M} T={T} r={r} onRefresh={onRefresh && ((x) => onRefresh(x, "kpi"))} />}
+      {r.master && <MasterDetails d={d} M={M} T={T} r={r} onRefresh={onRefresh && ((x) => onRefresh(x, "master"))} onCheck={onMasterCheck} />}
+      {((onFreeze && canFreeze(r)) || (onUnfreeze && (r.kpi?.frozen || r.master?.frozen))) && <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        {onFreeze && canFreeze(r) && <Button size="sm" variant="secondary" className={FREEZE_BTN} onClick={() => onFreeze([r])}><Lock />{freezeTxt([r], mi)}</Button>}
+        {onUnfreeze && (r.kpi?.frozen || r.master?.frozen) && <Button size="sm" variant="outline" className="max-sm:h-10" onClick={() => onUnfreeze(r)}>Снять фиксацию за {mi}</Button>}
+      </div>}
       {onAdvance && !advFromCash(r.it) && <p className="text-muted-foreground">Выплаты по этому сотруднику идут с р/с — аванс из кассы сюда не засчитается.</p>}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {onAdvance && advFromCash(r.it) && <Button size="sm" variant="secondary" className="max-sm:h-10" onClick={() => onAdvance(r)}><Banknote />Выдать аванс</Button>}
@@ -90,10 +101,10 @@ function Details({ d, M, T, r, onAdvance, onAdj, onEdit, onToggle, onPlan, onPai
 
 type Props = { d: Data; M: string; rows: MonthRow[]; T: string; mi: string; open: string | null; setOpen: (id: string | null) => void } & Acts;
 
-export function Salary({ d, M, rows, T, mi, open, setOpen, onAdvance, onAdj, onEdit, onToggle, onPlan, onPaid, onReset, onFreeze, onUnfreeze, onKpiSettings }: Props) {
-  const tt = salaryTotals(rows), kpiRows = rows.filter((r) => r.kpi), canFreeze = kpiRows.some((r) => r.kpi!.live && !r.kpi!.frozen);
+export function Salary({ d, M, rows, T, mi, open, setOpen, onAdvance, onAdj, onEdit, onToggle, onPlan, onPaid, onReset, onFreeze, onRefresh, onUnfreeze, onKpiSettings, onMasterSettings, onMasterCheck }: Props) {
+  const tt = salaryTotals(rows), toFreeze = rows.filter(canFreeze);
   const cols: RowColumn<MonthRow>[] = [
-    { key: "name", title: "Сотрудник", main: true, cell: (r) => r.kpi ? <span className="block min-w-0">{r.it.name}<small className="num block text-[11.5px] font-normal text-muted-foreground">{kpiLine(r)}</small><KpiChips r={r} /></span> : r.it.name },
+    { key: "name", title: "Сотрудник", main: true, cell: (r) => r.kpi || r.master ? <span className="block min-w-0">{r.it.name}<small className="num block text-[11.5px] font-normal whitespace-normal text-muted-foreground">{kpiLine(r)}</small>{r.master ? <MasterChips r={r} /> : <KpiChips r={r} />}</span> : r.it.name },
     { key: "src", title: "Откуда", sub: true, cell: (r) => srcName(r) },
     { key: "acc", title: "Начислено", cell: (r) => <span className="block text-right">{fmt(r.am.a)}{r.am.adj ? <small className={cn("block text-[11.5px] font-normal", r.am.adj > 0 ? "text-plus" : "text-minus")}>{r.am.adj > 0 ? "+" : "−"}{fmt(Math.abs(r.am.adj))} корр.</small> : null}</span> },
     { key: "paid", title: "Выдано", cell: (r) => <span className={cn("block text-right", r.paid > 0 && "text-plus")}>{r.paid ? fmt(r.paid) : "—"}</span> },
@@ -112,14 +123,16 @@ export function Salary({ d, M, rows, T, mi, open, setOpen, onAdvance, onAdj, onE
         <div className="flex flex-col gap-3">
           <i id="pay-salary" aria-hidden="true" className="block h-0" />
           <div className={cn("grid grid-cols-1 gap-2", tt.founder.n ? "@min-[640px]/main:grid-cols-4" : "@min-[640px]/main:grid-cols-3")}>{cell("Наличными", tt.cash)}{cell("Со счёта", tt.bank)}{tt.founder.n > 0 && cell("Учредитель", tt.founder)}{cell("Всего", tt.all)}</div>
-          {(onKpiSettings || (onFreeze && canFreeze)) && <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {onFreeze && canFreeze && <Button size="sm" variant="secondary" className="max-sm:h-10" onClick={() => onFreeze(kpiRows.filter((r) => r.kpi!.live && !r.kpi!.frozen))}><Lock />Зафиксировать KPI месяца</Button>}
+          {(onKpiSettings || onMasterSettings || (onFreeze && toFreeze.length > 0)) && <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            {onFreeze && toFreeze.length > 0 && <Button size="sm" variant="secondary" className={FREEZE_BTN} onClick={() => onFreeze(toFreeze)}><Lock />{freezeTxt(toFreeze, mi)}</Button>}
             {onKpiSettings && <Button size="sm" variant="outline" className="max-sm:h-10" onClick={onKpiSettings}><SlidersHorizontal />Настройки KPI</Button>}
+            {onMasterSettings && <Button size="sm" variant="outline" className="max-sm:h-10" onClick={onMasterSettings}><Wrench />Работа мастера</Button>}
           </div>}
           <RowCards<MonthRow> columns={cols} rows={rows} rowKey={(r) => r.it.id} dense cardsBelow="lg" expandedKey={open} onExpandChange={setOpen}
             rowClass={(r) => (r.st === "ok" ? "opacity-90" : undefined)} empty="В этом месяце зарплатных платежей нет."
-            expand={(r) => <Details d={d} M={M} T={T} r={r} onAdvance={onAdvance} onAdj={onAdj} onEdit={onEdit} onToggle={onToggle} onPlan={onPlan} onPaid={onPaid} onReset={onReset} onFreeze={onFreeze} onUnfreeze={onUnfreeze} />} />
+            expand={(r) => <div className="w-0 min-w-full whitespace-normal"><Details d={d} M={M} T={T} mi={mi} r={r} onAdvance={onAdvance} onAdj={onAdj} onEdit={onEdit} onToggle={onToggle} onPlan={onPlan} onPaid={onPaid} onReset={onReset} onFreeze={onFreeze} onRefresh={onRefresh} onUnfreeze={onUnfreeze} onMasterCheck={onMasterCheck} /></div>} />
           <KpiExtras d={d} M={M} T={T} />
+          <MasterExtras d={d} M={M} T={T} onCheck={onMasterCheck} onSettings={onMasterSettings} />
         </div>
     </Piece>
   );

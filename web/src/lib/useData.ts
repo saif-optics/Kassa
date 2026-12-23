@@ -82,7 +82,7 @@ export function useMutations() {
       const next: Record<string, unknown> = { ...cur, ...p };
       Object.keys(next).forEach((x) => next[x] == null && delete next[x]);
       if (Array.isArray(next.adj) && !next.adj.length) delete next.adj; // пустой список надбавок не храним
-      if (next.amount == null && next.plan == null && next.adj == null && next.kpi == null) {
+      if (next.amount == null && next.plan == null && next.adj == null && next.kpi == null && next.master == null) {
         patch((d) => { const marks = { ...d.marks }; delete marks[k]; return { ...d, marks }; });
         await safe(delDoc("paymarks", k)); return;
       }

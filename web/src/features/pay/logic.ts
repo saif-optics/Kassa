@@ -2,6 +2,7 @@
 // Чистые функции: на вход данные и «сегодня», на выход строки месяца и долги.
 import type { Data, PayItem, PayMark } from "../../lib/types";
 import { kpiRow, type KpiRowInfo } from "./kpiLogic";
+import { masterRow, type MasterRowInfo } from "./masterLogic";
 
 export const MN = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 export const MNg = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
@@ -18,16 +19,20 @@ export const wd = (d: string) => WD[new Date(d + "T12:00:00Z").getUTCDay()];
 export const dLong = (d: string) => +d.slice(8) + " " + MNg[+d.slice(5, 7) - 1];
 export const mName = (m: string) => MN[+m.slice(5, 7) - 1] + " " + m.slice(0, 4);
 export const fmt = (n: number) => (n < 0 ? "−" : "") + Math.round(Math.abs(+n || 0)).toLocaleString("ru-RU").replace(/[\s  ,]/g, " ");
+/** та же сумма, но разряды не отрываются при переносе строки («760 000» не делится на «760» и «000») */
+export const fmtNb = (n: number) => fmt(n).replace(/ /g, "\u00a0");
 export const num = (v: unknown): number | null => { if (v == null) return null; const t = String(v).replace(/[\s  ]/g, "").replace(/[−–]/g, "-").replace(/,/g, ".").replace(/[^\d.-]/g, ""); if (!t || t === "-") return null; const x = parseFloat(t); return isFinite(x) ? x : null; };
 export const pl = (n: number, a: string, b: string, c: string) => { n = Math.abs(n) % 100; const d = n % 10; return n > 10 && n < 20 ? c : d === 1 ? a : d >= 2 && d <= 4 ? b : c; };
 
 export type Status = "ok" | "part" | "late" | "today" | "soon";
 /** adj — сумма надбавок (+) и штрафов (−) месяца; есть только если они заданы */
-/** noKpi — сумма месяца без KPI (только у строк с kpi): её показывает и сохраняет поле «Сумма на месяц» */
+/** noKpi — сумма месяца без KPI и работы мастера (только у строк с такими слоями): её показывает и сохраняет поле «Сумма на месяц» */
 export interface Amount { a: number; est?: boolean; base?: number; usd?: number; own?: boolean; adj?: number; noKpi?: number }
 export interface Hit { d: string; n: string; a: number; f: string }
-/** kpi — слой KPI продавца (только у строк зарплаты с привязанным продавцом или зафиксированным KPI месяца): am.a уже включает lens + planBonus */
-export interface MonthRow { it: PayItem; due: string; am: Amount; hits: Hit[]; mk: PayMark | null; auto: number; man: number; paid: number; left: number; st: Status; kpi?: KpiRowInfo }
+/** kpi — слой KPI продавца (только у строк зарплаты с привязанным продавцом или зафиксированным KPI месяца): am.a уже включает lens + planBonus.
+ *  master — слой «работа мастера» (строка получателя из settings/master или с фиксацией): am.a включает и его sum.
+ *  notDue — часть остатка, срок которой ещё не наступил: работа мастера идущего месяца копится до его конца и просрочкой не считается */
+export interface MonthRow { it: PayItem; due: string; am: Amount; hits: Hit[]; mk: PayMark | null; auto: number; man: number; paid: number; left: number; st: Status; kpi?: KpiRowInfo; master?: MasterRowInfo; notDue?: number }
 
 export const isOn = (it: PayItem) => it.on !== false;
 export const inRange = (it: PayItem, M: string) => (!it.from || M >= it.from) && (!it.to || M <= it.to);
@@ -91,17 +96,38 @@ export function row(d: Data, it: PayItem, M: string, T = todayTash()): MonthRow 
   const am0 = amountOf(d, it, M), hits = hitsOf(d, it, M), mk = markOf(d, it, M);
   // KPI продавца — отдельный слой поверх суммы месяца (amountOf не меняется): начислено = прежняя сумма + линзы + надбавка за план
   const kpi = it.cat === "salary" ? kpiRow(d, it.id, M, mk, T) : null;
-  const am = kpi ? { ...am0, a: Math.max(0, am0.a + kpi.lens + kpi.planBonus), noKpi: am0.a } : am0;
+  // работа мастера — такой же слой (masterLogic.ts); оба складываются один раз, noKpi — сумма без обоих.
+  // Ниже нуля строка не опускается (возвратов больше, чем оклад), а в P&L минус остаётся как есть — см. masterByPoint
+  const master = it.cat === "salary" ? masterRow(d, it.id, M, mk, T) : null;
+  const am = kpi || master ? { ...am0, a: Math.max(0, am0.a + (kpi ? kpi.lens + kpi.planBonus : 0) + (master ? master.sum : 0)), noKpi: am0.a } : am0;
   const auto = hits.reduce((s, h) => s + h.a, 0), man = mk && mk.amount != null ? +mk.amount || 0 : 0, paid = auto + man;
-  const left = Math.max(0, am.a - paid);
+  const left = Math.max(0, am.a - paid), notDue = master && M === T.slice(0, 7) ? Math.min(left, Math.max(0, master.sum)) : 0;
   let st: Status;
-  if ((am.a > 0 && paid >= am.a * 0.98) || (!am.a && paid > 0)) st = "ok"; else if (paid > 0) st = "part"; else if (due < T) st = "late"; else if (due === T) st = "today"; else st = "soon";
+  // допуск 2 % (курс, округление) — не для строк с работой мастера: иначе долг мастеру 50 000 спрятался бы под «Оплачено»
+  if ((am.a > 0 && (master && master.sum ? left <= 0 : paid >= am.a * 0.98)) || (!am.a && paid > 0)) st = "ok"; else if (paid > 0) st = "part"; else if (due < T) st = notDue > 0 && left <= notDue ? "soon" : "late"; else if (due === T) st = "today"; else st = "soon";
   const r: MonthRow = { it, due, am, hits, mk, auto, man, paid, left, st };
   if (kpi) r.kpi = kpi;
+  if (master) r.master = master;
+  if (notDue > 0) r.notDue = notDue;
   return r;
 }
-/** сумма месяца для правки «Сумма на месяц»: без KPI (иначе KPI попал бы в свою сумму месяца и посчитался дважды) */
+/** сумма месяца для правки «Сумма на месяц»: без KPI и работы мастера (иначе они попали бы в свою сумму месяца и посчитались дважды) */
 export const planVal = (r: MonthRow) => r.am.noKpi ?? r.am.a;
+/** подпись к planVal: без чего сумма; "" — слоёв нет */
+export const withoutTxt = (r: MonthRow) => (r.kpi && r.master ? "без KPI и работы мастера" : r.kpi ? "без KPI" : r.master ? "без работы мастера" : "");
+/** остаток, срок которого уже наступил (для просрочки): без работы мастера, которая ещё копится в идущем месяце */
+export const dueLeft = (r: MonthRow) => r.left - (r.notDue || 0);
+/** у строки есть незафиксированное начисление месяца (KPI или работа мастера) */
+export const canFreeze = (r: MonthRow) => !!((r.kpi?.live && !r.kpi.frozen) || (r.master?.live && !r.master.frozen));
+/** фиксация месяца одной записью отметки: живые KPI и работа мастера. Уже зафиксированный слой не трогаем.
+ *  only — «Обновить» в своём блоке: переписать живым расчётом один слой (KPI или работу мастера), второй не менять; null — фиксировать нечего */
+export type FreezeLayer = "kpi" | "master";
+export function freezePatch(r: MonthRow, at: number, only?: FreezeLayer): Pick<PayMark, "kpi" | "master"> | null {
+  const k = r.kpi?.live, m = r.master?.live, p: Pick<PayMark, "kpi" | "master"> = {};
+  if (k && (only ? only === "kpi" : !r.kpi!.frozen)) p.kpi = { lens: k.lens, planBonus: k.planBonus, pending: k.pending, at };
+  if (m && (only ? only === "master" : !r.master!.frozen)) p.master = { sum: m.sum, pending: m.pending, by: m.by, items: m.items, at };
+  return p.kpi || p.master ? p : null;
+}
 export const monthRows = (d: Data, M: string, T = todayTash()) => list(d).map((it) => row(d, it, M, T)).filter((r): r is MonthRow => !!r).sort((a, b) => a.due.localeCompare(b.due) || b.am.a - a.am.a);
 /** сколько месяцев начислено по долгу, который копится: от from до min(текущий месяц по Ташкенту, to) включительно; from позже — 0 */
 export function accrueMonths(it: PayItem, T = todayTash()) {

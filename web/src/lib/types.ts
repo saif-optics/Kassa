@@ -50,6 +50,9 @@ export interface PayMark {
   at?: number;
   /** зафиксированный KPI месяца (кнопка владельца): строка зарплаты берёт его вместо живого расчёта */
   kpi?: { lens: number; planBonus: number; pending: number; at?: number };
+  /** зафиксированная работа мастера за месяц (та же кнопка, что у KPI): sum — начислено, by — по точкам продажи (для P&L),
+   *  items — какие чеки вошли и по какой ставке за пару (у возврата — с минусом): по ним чек не оплачивается дважды, а возврат снимает ровно начисленное */
+  master?: { sum: number; pending: number; by?: Record<string, number>; items?: Record<string, number>; at?: number };
 }
 
 export interface Sale {
@@ -128,6 +131,26 @@ export interface KpiCfg {
   sellers: KpiSeller[];
   /** у ограниченной роли: sid вошедшего продавца (из урезанного документа), null — связки нет */
   me?: string | null;
+  updatedAt?: number;
+}
+
+// ---------- Работа мастера: docs settings/master (расчёт — features/pay/masterLogic.ts); читают только owner и admin ----------
+/** получатель работы мастера: pay — id строки зарплаты (payments, cat salary), point — точка продажи; from/to — даты продаж включительно, null — без границы */
+export interface MasterWorker { pay: string; point: string; from?: string | null; to?: string | null }
+/** чек, включённый владельцем вручную: k — ключ чека, at — день включения (от него зависит месяц начисления); null — прежняя запись без даты */
+export interface MasterForce { k: string; at: string | null }
+export interface MasterCfg {
+  /** шкала за пару: цена пары без платы мастеру меньше to (null — без верхней границы) → a сум мастеру */
+  scale: KpiBand[];
+  /** где считается; нет ни одной точки — функция выключена */
+  points: Record<string, boolean>;
+  /** первая дата продаж, за которую начисляется */
+  from: string;
+  workers: MasterWorker[];
+  /** ручные поправки по ключу чека: skip — не считать; force — начислить чек, который сам не начисляется (долг, «проверить возврат», «с нашей оправой»).
+   *  Один ключ в обоих списках не бывает: при чтении остаётся skip */
+  skip: string[];
+  force: MasterForce[];
   updatedAt?: number;
 }
 

@@ -13,6 +13,7 @@
     "kpi-check": "tsx scripts/kpi-check.ts",
     "be-check": "tsx scripts/be-check.ts",
     "fin-check": "tsx scripts/fin-check.ts",
+    "master-check": "tsx scripts/master-check.ts",
     "stock-sum-check": "tsx scripts/stock-sum-check.ts",
     "office-scene-check": "tsx scripts/office-scene-check.ts"
   },

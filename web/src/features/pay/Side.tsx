@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { Bar, Chip, Piece, Scroll } from "../analytics/Puzzle";
 import { Glow, TONE_VAR } from "@/components/TileDeco";
 import type { PayItem } from "@/lib/types";
-import { CATS, dDiff, dLong, fmt, groupName, type MonthRow } from "./logic";
+import { CATS, dDiff, dLong, dueLeft, fmt, groupName, type MonthRow } from "./logic";
 import { fmtM, monthTitle } from "../plan/logic";
 import { pointColor } from "../analytics/base";
 
@@ -13,9 +13,10 @@ const empty = (t: string) => <p className="text-[13px] text-muted-foreground">{t
 const ISO = "[&>.pz-in]:isolate";
 
 type SoonP = { rows: MonthRow[]; T: string; cur: boolean; onOpen: (id: string) => void; onToggle: (r: MonthRow) => void };
+/** «Ближайшие 7 дней»: только то, что уже пора платить, — работа мастера идущего месяца копится до его конца и сюда не входит (dueLeft) */
 export function Soon({ rows, T, cur, onOpen, onToggle }: SoonP) {
-  const L = cur ? rows.filter((r) => r.st !== "ok" && (r.due < T || dDiff(T, r.due) <= 7)) : [];
-  const need = L.reduce((s, r) => s + r.left, 0);
+  const L = cur ? rows.filter((r) => r.st !== "ok" && dueLeft(r) > 0 && (r.due < T || dDiff(T, r.due) <= 7)) : [];
+  const need = L.reduce((s, r) => s + dueLeft(r), 0);
   return (
     <Piece d={[7, 0, 5, 1]} m={[3, 230]} f={[2, 0]} title="Ближайшие 7 дней" className={ISO}
       right={L.length ? <Chip tone="bad">нужно {fmtM(need)}</Chip> : undefined}>
@@ -28,7 +29,7 @@ export function Soon({ rows, T, cur, onOpen, onToggle }: SoonP) {
               <b className="truncate text-[14px] font-semibold">{r.it.name}</b>
               <small className="truncate text-xs text-muted-foreground">{dLong(r.due)}{r.st === "late" ? " · просрочено" : r.st === "part" ? " · частично" : ""}</small>
             </button>
-            <b className="num shrink-0 text-[15px]">{fmt(r.left)}</b>
+            <b className="num shrink-0 text-[15px]">{fmt(dueLeft(r))}</b>
             <button type="button" onClick={() => onToggle(r)} title="Отметить оплаченным" aria-label={`${r.it.name}: отметить оплаченным`}
               className="grid size-7 max-sm:size-10 shrink-0 place-items-center rounded-lg bg-plus-soft text-plus outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-primary/50"><Check className="size-4" /></button>
           </div>

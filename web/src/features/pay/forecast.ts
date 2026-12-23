@@ -6,7 +6,7 @@ import { inKassa } from "../kassa/logic";
 import { isClosed } from "../../lib/closed";
 import { repDocs } from "../report/logic";
 import { addDays, dow } from "../tasks/calendar";
-import { addM, dim, isOn, list, matcher, monthRows } from "./logic";
+import { addM, dim, dueLeft, isOn, list, matcher, monthRows } from "./logic";
 
 export interface FDay { d: string; cashOut: number; bankOut: number; cashIn: number; bankIn: number; cash: number; bank: number }
 export interface Forecast {
@@ -52,9 +52,10 @@ export function forecast(d: Data, T: string, M: string, cash0: number, bank0: nu
   for (let m = cm; m <= M; m = addM(m, 1)) {
     for (const r of monthRows(d, m, T)) {
       if (r.left <= 0 || r.it.src === "founder" || (r.it.src === "cash" && r.it.local)) continue;
-      const day = m === cm && r.due < T ? T : r.due; // просроченное текущего месяца — на сегодня
-      const o = out[day] || (out[day] = [0, 0]);
-      if (r.it.src === "cash") o[0] += r.left; else if (r.it.src === "bank") o[1] += r.left;
+      const past = m === cm && r.due < T, now = dueLeft(r); // просроченное текущего месяца — на сегодня; now — без работы мастера, как в «Ближайших 7 днях»
+      const put = (day: string, a: number) => { const o = out[day] || (out[day] = [0, 0]); if (r.it.src === "cash") o[0] += a; else if (r.it.src === "bank") o[1] += a; };
+      if (now > 0) put(past ? T : r.due, now);
+      if (r.left > now) put(m + "-" + String(dim(m)).padStart(2, "0"), r.left - now); // работа мастера ещё копится — на конец месяца
     }
   }
   const avg = avgIncome(d, T), end = M + "-" + String(dim(M)).padStart(2, "0"), days: FDay[] = [];

@@ -19,7 +19,7 @@ import { MiniRing } from "../plan/parts";
 import { pointColor } from "../plan/Points";
 import { addD, fmt, fmtM, pctF, planEnv, plural } from "../plan/logic";
 import { payOf } from "../sales/logic";
-import { addM, dLong as dLongP, monthRows } from "../pay/logic";
+import { addM, dLong as dLongP, dueLeft, monthRows } from "../pay/logic";
 import { homeData, dateTitle, type AlertIcon, type AlertItem } from "./logic";
 import { WeekChart } from "./WeekChart";
 import { hashOf } from "@/lib/go";
@@ -107,6 +107,7 @@ function HomeFull({ d }: { d: Data }) {
   const week = useMemo(() => {
     const m = today.slice(0, 7), end = addD(today, 7);
     const all = [addM(m, -2), addM(m, -1), m, addM(m, 1)].flatMap((M) => monthRows(d, M, today))
+      .map((r) => (r.notDue ? { ...r, left: dueLeft(r) } : r)) // работа мастера идущего месяца ещё не к оплате
       .filter((r) => r.st !== "ok" && r.left > 0).sort((x, y) => x.due.localeCompare(y.due));
     const rows = all.filter((r) => r.due <= end);
     const extra = rows.length <= 2 ? all.filter((r) => r.due > end).slice(0, 4 - rows.length) : [];
@@ -120,7 +121,7 @@ function HomeFull({ d }: { d: Data }) {
   const dayPay = useMemo(() => { const o: Record<string, number> = {}; planEnv(d, today).sales.filter((x) => x.date === h.lastDay).forEach((x) => Object.entries(payOf(x as Parameters<typeof payOf>[0])).forEach(([n, v]) => (o[n] = (o[n] || 0) + v))); return o; }, [d, today, h.lastDay]);
   // суммы справа в пунктах «Требует внимания»: просрочка по платежам и разница кассы
   const lateSum = useMemo(() => [addM(today.slice(0, 7), -2), addM(today.slice(0, 7), -1), today.slice(0, 7)].flatMap((M) => monthRows(d, M, today))
-    .filter((r) => (r.st === "late" || r.st === "part") && r.due < today && r.left > 0).reduce((s, r) => s + (r.left || r.am.a), 0), [d, today]);
+    .filter((r) => (r.st === "late" || r.st === "part") && r.due < today && dueLeft(r) > 0).reduce((s, r) => s + dueLeft(r), 0), [d, today]);
   const alertSum = (x: { icon: AlertIcon }) => x.icon === "pay" && lateSum ? fmtM(lateSum) : x.icon === "cash" && t.cash.diff != null && Math.abs(t.cash.diff) >= 1000 ? sgn(t.cash.diff) : "";
   const secsAll = h.sections.filter((s) => canTab(a, s.id)), secs = phone ? secsAll.slice(0, 8) : secsAll;
   // плитки разделов: рядом с заданиями и расходами (от 1600) — 2 колонки; рядом с расходами — 3; на всю ширину — по месту; уже 1024 — вне мозаики

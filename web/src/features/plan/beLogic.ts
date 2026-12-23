@@ -175,7 +175,7 @@ export type BeRes = BeMonth | { on: false; M: string };
 // ---------- платежи ----------
 /** сумма платежа на месяц для порога: своя сумма месяца (mk.plan) как есть; иначе базовая (amount или usd × курс), годовой — / 12.
  *  Годовой платёж со своей суммой месяца не делится на 12: своя сумма месяца — это то, что владелец назначил именно на этот месяц.
- *  Надбавки и штрафы месяца (adj) и KPI порог не меняют. */
+ *  Надбавки и штрафы месяца (adj), KPI и работа мастера (settings/master) порог не меняют: плату мастеру вносит клиент внутри цены линз. */
 export function beMonthly(d: Data, it: PayItem, M: string): { a: number; note?: string } {
   const mk = markOf(d, it, M);
   if (mk && mk.plan != null) return { a: Math.round(+mk.plan || 0), note: "своя сумма месяца" };

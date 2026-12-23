@@ -38,11 +38,12 @@ const toRaw = (x: Draft) => ({
   sellers: x.sellers.map((s) => ({ sid: s.sid, email: s.email.trim().toLowerCase(), ...(s.pay ? { pay: s.pay } : {}), ...(s.emp ? { emp: s.emp } : {}), point: s.point, from: s.from || null, to: s.to || null, extra: s.extra.map((e) => ({ point: e.point, from: e.from || null, to: e.to || null })) })),
 });
 
-const Lab = ({ children }: { children: React.ReactNode }) => <span className="text-[12px] text-muted-foreground">{children}</span>;
-const Sec = ({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) => (
+/** подпись поля, блок и поля формы настроек — общие с «Работой мастера» (MasterSettings.tsx) */
+export const Lab = ({ children }: { children: React.ReactNode }) => <span className="text-[12px] text-muted-foreground">{children}</span>;
+export const Sec = ({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) => (
   <section className="flex flex-col gap-2"><div><h3 className="text-[15px] font-bold">{title}</h3>{hint && <p className="text-[12.5px] text-muted-foreground">{hint}</p>}</div>{children}</section>
 );
-function Pick({ value, onChange, options, label, none }: { value: string; onChange: (v: string) => void; options: [string, string][]; label: string; none?: string }) {
+export function Pick({ value, onChange, options, label, none }: { value: string; onChange: (v: string) => void; options: [string, string][]; label: string; none?: string }) {
   return (
     <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)}>
       <SelectTrigger size="sm" className="w-full max-sm:h-10" aria-label={label}><SelectValue placeholder={none || "Выбрать"} /></SelectTrigger>
@@ -50,7 +51,7 @@ function Pick({ value, onChange, options, label, none }: { value: string; onChan
     </Select>
   );
 }
-const Date2 = ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => <Input type="date" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="max-sm:h-10" />;
+export const Date2 = ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => <Input type="date" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="max-sm:h-10" />;
 
 function Form({ d, onClose }: { d: Data; onClose: () => void }) {
   const mu = useMutations(), access = useAccess(), users = useUsers(access);
