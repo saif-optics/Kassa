@@ -14,7 +14,7 @@ import { Segments } from "@/components/Segments";
 import { Bento, Item } from "@/components/Grid";
 import { Chip, Tile, TileBody, TileLabel, TileSub, TileValue } from "@/components/Tile";
 import { Button } from "@/components/ui/button";
-import { DUR, EASE, land, useReducedMotion } from "@/lib/motion";
+import { DUR, EASE, land, useReducedMotion, STAGGER } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "@/lib/useMedia";
 import type { Data } from "@/lib/types";
@@ -259,7 +259,7 @@ export function BzStock({ reg, head, ctl, file }: { reg: Reg; head: Head; ctl: C
                       <span className="num text-[13px] font-bold">{fmt(x.q)}</span>
                       <div className="flex min-h-0 w-full flex-1 items-end justify-center">
                         <motion.div className={cn("w-full max-w-12 rounded-t-xl transition-opacity group-hover:opacity-100", on ? "opacity-100" : "opacity-40")} style={{ background: CATC[i % CATC.length], minHeight: x.q ? 4 : 0 }}
-                          initial={{ height: reduce ? h : "0%" }} animate={{ height: h }} transition={{ duration: DUR.slow, ease: EASE.expo, delay: 0.15 + i * 0.07 }} />
+                          initial={{ height: reduce ? h : "0%" }} animate={{ height: h }} transition={{ duration: DUR.slow, ease: EASE.expo, delay: DUR.fast + i * STAGGER }} />
                       </div>
                       <span className="line-clamp-2 w-full text-center text-[11px] leading-tight break-words text-muted-foreground">{x.c}</span>
                     </button>);

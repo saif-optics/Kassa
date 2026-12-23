@@ -14,6 +14,7 @@ import { useMutations } from "@/lib/useData";
 import { useIsPhone } from "@/lib/useMedia";
 import { buildPlanDoc, fmt, parseAmt, plPoints, plPrevShares, type PlanCalc, type PlanCfg, type PlanEnv } from "./logic";
 import { DUR, EASE } from "@/lib/motion";
+import { toastDone } from "@/components/Done";
 
 const comma = (v: number | undefined) => String(v ?? 0).replace(".", ",");
 
@@ -38,7 +39,7 @@ export function PlanSettings({ i = 0, d, env, cfg, month, K, open, setOpen }: { 
     const r = buildPlanDoc((d.rows.settings || {}).plan as Record<string, unknown> | undefined, cfg, month, total, sh, sel);
     if (!r.ok) { setMsg({ t: r.msg, bad: true }); return; }
     setBusy(true);
-    try { await mu.putDoc("settings", "plan", r.doc); setMsg({ t: "Сохранено" }); toast.success("План сохранён"); }
+    try { await mu.putDoc("settings", "plan", r.doc); setMsg({ t: "Сохранено" }); toastDone("План сохранён"); }
     catch { setMsg({ t: "Не удалось сохранить", bad: true }); toast.error("Не удалось сохранить план"); }
     finally { setBusy(false); }
   };

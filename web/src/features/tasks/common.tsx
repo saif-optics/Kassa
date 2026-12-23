@@ -106,7 +106,7 @@ export function dueWords(t: Task, today: string): { text: string; over: boolean 
 /** строка списка дня: задание с галочкой и полоской важности или событие с плиткой даты */
 export function DayRow({ it, w, today, day, onToggle, onOpen, card, i = 0 }: { it: CalItem; w: Who; today: string; day: string; onToggle: (t: Task) => void; onOpen: (it: CalItem) => void; card?: boolean; i?: number }) {
   void i;
-  const wrap = cn("flex min-w-0 items-center gap-3", card ? "glass rounded-[22px] px-4 py-3.5" : "border-t border-border/70 py-2.5 first:border-t-0");
+  const wrap = cn("flex min-w-0 items-center gap-3", card ? "glass rounded-[22px] px-4 py-3.5" : "border-t border-border/70 py-2.5 group-first/leave:border-t-0");
   const open = (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(it); } };
   if (it.kind === "event" && it.event) {
     const e: CalEvent = it.event, d = e.starts_on < day ? day : e.starts_on;

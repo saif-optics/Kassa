@@ -132,7 +132,7 @@ function HomeFull({ d }: { d: Data }) {
       <div ref={SG.ref} className={cn("grid gap-2 @min-[640px]/main:gap-2.5", !narrow && "min-h-0 flex-1 auto-rows-fr")} style={SL.style}>
         {secs.map((s, j) => { const n = nav[s.id], I = n.icon; return (
           <button key={s.id} type="button" onClick={GO(s.id)} style={SL.span(j)}
-            className="glass-inner relative flex min-w-0 items-center gap-2.5 rounded-[18px] px-3 py-2 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[.98] @min-[640px]/main:px-3.5 @min-[1600px]/main:gap-2 @min-[1600px]/main:px-2.5">
+            className="glass-inner relative flex min-w-0 items-center gap-2.5 rounded-[18px] px-3 py-2 text-left transition-[transform,box-shadow] duration-(--dur-fast) hover:-translate-y-0.5 hover:shadow-md active:scale-[.98] @min-[640px]/main:px-3.5 @min-[1600px]/main:gap-2 @min-[1600px]/main:px-2.5">
             <span className="grid size-8 shrink-0 place-items-center rounded-[10px]" style={tint(n.color)}><I className="size-[18px]" strokeWidth={1.9} /></span>
             <span className="min-w-0 flex-1"><b className="block truncate text-[15px] font-bold">{n.label}</b><span className="line-clamp-2 text-[13px] leading-tight text-muted-foreground @min-[640px]/main:text-sm">{s.line}</span></span>
             {s.badge > 0 && <span className="num absolute top-1.5 right-1.5 grid min-w-5 place-items-center rounded-full bg-minus px-1.5 text-xs leading-5 font-bold text-white">{s.badge}</span>}

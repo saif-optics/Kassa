@@ -9,6 +9,7 @@ import { Card } from "@/components/Card";
 import { MONTHS_GEN, TONE_COL, WD, WD_FULL, addMonths, ddmm, dow, eventWhen, monthTitle, monthWeeks, type CalItem, type Tone } from "./calendar";
 import { DateTile, DayRow, ScopeChip, mixC, scopeWords, type Who } from "./common";
 import type { CalEvent, Task } from "./logic";
+import { Leave, useLeaving } from "@/components/Leaving";
 
 export interface CalP {
   ym: string; setYm: (ym: string) => void; sel: string; setSel: (d: string) => void; today: string;
@@ -146,8 +147,9 @@ function EventLine({ e, P }: { e: CalEvent; P: CalP }) {
 }
 
 function DayList({ P, card }: { P: CalP; card?: boolean }) {
-  if (!P.dayItems.length) return <Empty>На этот день ничего нет</Empty>;
-  const rows = P.dayItems.map((it, i) => <DayRow key={it.key} it={it} w={P.w} today={P.today} day={P.sel} onToggle={P.onToggle} onOpen={P.onOpen} card={card} i={i} />);
+  const [view, gone] = useLeaving(P.dayItems, (it) => (it.task?.id || it.event?.id) as string);
+  if (!view.length) return <Empty>На этот день ничего нет</Empty>;
+  const rows = view.map(({ row: it, k, leaving }, i) => <Leave key={it.key} leaving={leaving} gap={card ? 10 : 0} onGone={() => gone(k)}><DayRow it={it} w={P.w} today={P.today} day={P.sel} onToggle={P.onToggle} onOpen={P.onOpen} card={card} i={i} /></Leave>);
   return card ? <div className="flex flex-col gap-2.5">{rows}</div> : <div>{rows}</div>;
 }
 

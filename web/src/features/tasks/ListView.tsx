@@ -18,6 +18,7 @@ import { TONE_COL, eventWhen, isOver, upcoming, type Tone } from "./calendar";
 import { Check22, DateTile, agoText, assigneeName, dueWords, scopeWords, type Who } from "./common";
 import { PRI, ST, isNewProblem, type CalEvent, type Priority, type Status, type Task, type TaskFile } from "./logic";
 import { FileList } from "./parts";
+import { Leave, useLeaving } from "@/components/Leaving";
 
 type LP = {
   tasks: Task[]; events: CalEvent[]; eventsOk: boolean; files: TaskFile[]; w: Who; today: string;
@@ -123,8 +124,9 @@ function Mini({ t, w, today, files, onOpen, onToggle, thumbs }: { t: Task; w: Wh
  *  fill — сетка тянется на высоту блока, ряды делят лишнее место поровну */
 function Cards({ rows, max, render, min = 19, fill }: { rows: Task[]; max: number; render: (t: Task, i: number) => ReactNode; min?: number; fill?: boolean }) {
   const [ref, w] = useWidth<HTMLDivElement>();
-  const k = w ? pickCols(rows.length, w, min * remPx(), 8, max) : 1, L = fillLayout(rows.length, k);
-  return <div ref={ref} className={cn("grid min-w-0 gap-2", fill && "flex-1 content-stretch")} style={L.style}>{rows.map((t, i) => <div key={t.id} className="min-w-0" style={L.span(i)}>{render(t, i)}</div>)}</div>;
+  const [view, gone] = useLeaving(rows, (t) => t.id);
+  const k = w ? pickCols(view.length, w, min * remPx(), 8, max) : 1, L = fillLayout(view.length, k);
+  return <div ref={ref} className={cn("grid min-w-0 gap-2", fill && "flex-1 content-stretch")} style={L.style}>{view.map(({ row: t, leaving }, i) => <Leave key={t.id} leaving={leaving} gap={k === 1 ? 8 : 0} onGone={() => gone(t.id)} className="min-w-0" style={L.span(i)}>{render(t, i)}</Leave>)}</div>;
 }
 
 function Head({ k, n, big, sub }: { k: Key; n: number; big?: boolean; sub?: string }) {

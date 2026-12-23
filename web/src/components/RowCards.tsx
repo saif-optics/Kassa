@@ -1,13 +1,14 @@
 // Таблица, которая на телефоне становится карточками. main/sub/первая правая колонка — в шапке карточки,
 // остальное — в раскрывающейся части (подпись/значение) и expand.
-import { Fragment, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { animate, AnimatePresence, motion } from "motion/react";
 import { ChevronDown } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { DUR, EASE, land } from "@/lib/motion";
+import { DUR, EASE, land, leaveRow, useReducedMotion } from "@/lib/motion";
 import { useMedia } from "@/lib/useMedia";
 import { Shades, useScrollShade } from "@/components/ScrollShade";
+import { Leave, useLeaving, type Kept } from "@/components/Leaving";
 
 export type RowColumn<T> = { key: string; title: ReactNode; cell: (row: T) => ReactNode; align?: "right"; main?: boolean; sub?: boolean; hideMobile?: boolean; width?: string };
 
@@ -25,8 +26,36 @@ const LAND_MAX = 12; // анимируем посадку только перв�
 
 export function RowCards<T>(p: Props<T>) {
   const phone = useMedia(`(max-width: ${{ sm: 639, md: 767, lg: 1023, xl: 1439 }[p.cardsBelow ?? "lg"]}px)`);
-  if (!p.rows.length) return <div className="rounded-2xl px-4 py-8 text-center text-[13.5px] text-muted-foreground">{p.empty ?? "Нет данных"}</div>;
-  return phone ? <Cards {...p} /> : <Grid {...p} />;
+  const [view, gone] = useLeaving(p.rows, p.rowKey);
+  if (!view.length) return <div className="rounded-2xl px-4 py-8 text-center text-[13.5px] text-muted-foreground">{p.empty ?? "Нет данных"}</div>;
+  return phone ? <Cards {...p} view={view} gone={gone} /> : <Grid {...p} view={view} gone={gone} />;
+}
+
+/** строки вместе с уходящими (удалёнными) — см. Leaving */
+type Live<T> = Props<T> & { view: Kept<T>[]; gone: (k: string) => void };
+
+// строка таблицы: <tr> ниже содержимого не сжать, поэтому у уходящей схлопываются обёртки и поля ячеек
+function LeaveTr({ leaving, onGone, children, ...p }: React.ComponentProps<typeof TableRow> & { leaving: boolean; onGone?: () => void }) {
+  const ref = useRef<HTMLTableRowElement>(null), reduce = !!useReducedMotion();
+  useLayoutEffect(() => {
+    const tr = ref.current;
+    if (!leaving || !tr) return;
+    const run = [leaveRow(tr, true)]; // прозрачность всей строки
+    if (!reduce) for (const td of Array.from(tr.cells)) {
+      const box = td.firstElementChild as HTMLElement | null, s = getComputedStyle(td);
+      if (box) run.push(leaveRow(box, false, { paddingTop: [0, 0] }));
+      run.push(animate(td, { paddingTop: [parseFloat(s.paddingTop), 0], paddingBottom: [parseFloat(s.paddingBottom), 0] }, { duration: DUR.fast, ease: EASE.out }));
+    }
+    let live = true;
+    void Promise.all(run.map((a) => a.finished)).then(() => { if (live) onGone?.(); });
+    return () => {
+      live = false; run.forEach((a) => a.stop());
+      // stop() оставляет значения в стиле — сбрасываем, иначе вернувшаяся строка (удаление не прошло) останется сплющенной
+      tr.style.opacity = "";
+      for (const td of Array.from(tr.cells)) { td.style.paddingTop = td.style.paddingBottom = ""; const box = td.firstElementChild as HTMLElement | null; if (box) box.style.height = box.style.opacity = box.style.paddingTop = ""; }
+    };
+  }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <TableRow ref={ref} inert={leaving || undefined} data-leaving={leaving || undefined} {...p}>{children}</TableRow>;
 }
 
 // раскрытие: своё состояние, а если передан expandedKey или onExpandChange — управляет внешний код
@@ -37,7 +66,7 @@ function useOpenKey(p: { expandedKey?: string | null; onExpandChange?: (key: str
   return [open, toggle] as const;
 }
 
-function Grid<T>({ cardsBelow: _c, columns, rows, rowKey, expand, onRowClick, stickyHead, dense, footer, className, rowClass, selectedKey, ...ex }: Props<T>) {
+function Grid<T>({ cardsBelow: _c, columns, rows: _r, view, gone, rowKey: _k, expand, onRowClick, stickyHead, dense, footer, className, rowClass, selectedKey, ...ex }: Live<T>) {
   const [open, toggle] = useOpenKey(ex);
   const click = (r: T, k: string) => { if (expand) toggle(k); onRowClick?.(r); };
   const act = !!(expand || onRowClick), py = dense ? "py-1.5" : "py-2.5";
@@ -52,15 +81,16 @@ function Grid<T>({ cardsBelow: _c, columns, rows, rowKey, expand, onRowClick, st
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((r) => {
-            const k = rowKey(r), on = open === k;
+          {view.map(({ row: r, k, leaving }) => {
+            const on = open === k;
+            const box = (x: ReactNode) => (leaving ? <div className="overflow-hidden">{x}</div> : x);
             return (
               <Fragment key={k}>
-                <TableRow className={cn(act && "cursor-pointer", rowClass?.(r), selectedKey === k && "bg-primary/10 hover:bg-primary/15")} aria-selected={selectedKey != null ? selectedKey === k : undefined} data-state={on ? "selected" : undefined} tabIndex={act ? 0 : undefined} aria-expanded={expand ? on : undefined}
+                <LeaveTr leaving={leaving} onGone={() => gone(k)} className={cn(act && "cursor-pointer", rowClass?.(r), selectedKey === k && "bg-primary/10 hover:bg-primary/15")} aria-selected={selectedKey != null ? selectedKey === k : undefined} data-state={on ? "selected" : undefined} tabIndex={act ? 0 : undefined} aria-expanded={expand ? on : undefined}
                   onClick={() => click(r, k)} onKeyDown={act ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); click(r, k); } } : undefined}>
-                  {columns.map((c) => <TableCell key={c.key} className={cn(py, "num", c.align === "right" && "text-right", c.main && "font-semibold", c.hideMobile && "max-[1439px]:hidden")}>{c.cell(r)}</TableCell>)}
-                </TableRow>
-                {expand && on && <TableRow className="hover:bg-transparent"><TableCell colSpan={columns.length} className="bg-muted/40 text-[13px]">{expand(r)}</TableCell></TableRow>}
+                  {columns.map((c) => <TableCell key={c.key} className={cn(py, "num", c.align === "right" && "text-right", c.main && "font-semibold", c.hideMobile && "max-[1439px]:hidden")}>{box(c.cell(r))}</TableCell>)}
+                </LeaveTr>
+                {expand && on && <LeaveTr leaving={leaving} className="hover:bg-transparent"><TableCell colSpan={columns.length} className="bg-muted/40 text-[13px]">{box(expand(r))}</TableCell></LeaveTr>}
               </Fragment>
             );
           })}
@@ -73,14 +103,14 @@ function Grid<T>({ cardsBelow: _c, columns, rows, rowKey, expand, onRowClick, st
   );
 }
 
-function Cards<T>({ cardsBelow: _c, columns, rows, rowKey, expand, onRowClick, dense, footer, className, rowClass, ...ex }: Props<T>) {
+function Cards<T>({ cardsBelow: _c, columns, rows: _r, view, gone, rowKey: _k, expand, onRowClick, dense, footer, className, rowClass, ...ex }: Live<T>) {
   const [open, toggle] = useOpenKey(ex);
   const main = columns.filter((c) => c.main), right = columns.find((c) => c.align === "right"), sub = columns.filter((c) => c.sub);
   const used = new Set([...main, ...sub, ...(right ? [right] : [])].map((c) => c.key));
   const more = columns.filter((c) => !used.has(c.key) && !c.hideMobile);
   return (
     <div className={cn("flex flex-col", dense ? "gap-1.5" : "gap-2", className)}>
-      {rows.map((r, i) => { const k = rowKey(r); return <RowCard key={k} i={i} row={r} main={main} right={right} sub={sub} more={more} expand={expand} onRowClick={onRowClick} dense={dense} open={open === k} onToggle={() => toggle(k)} className={rowClass?.(r)} />; })}
+      {view.map(({ row: r, k, leaving }, i) => <Leave key={k} leaving={leaving} gap={dense ? 6 : 8} onGone={() => gone(k)}><RowCard i={i} row={r} main={main} right={right} sub={sub} more={more} expand={expand} onRowClick={onRowClick} dense={dense} open={open === k} onToggle={() => toggle(k)} className={rowClass?.(r)} /></Leave>)}
       {footer && <div className="px-1 pt-1 text-[13px]">{footer}</div>}
     </div>
   );

@@ -3434,7 +3434,7 @@
 ],
 [
 "Его используют",
-"ReconPage.tsx, TasksPage.tsx, BzStockView.tsx, AnalyticsPage.tsx, PayPage.tsx (всего 47)"
+"ReconPage.tsx, TasksPage.tsx, BzStockView.tsx, AnalyticsPage.tsx, PayPage.tsx (всего 48)"
 ]
 ],
 "ref_node_fs": [
@@ -3524,7 +3524,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, TasksPage.tsx (всего 143)"
+"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, TasksPage.tsx (всего 144)"
 ]
 ],
 "ref_react_dom": [
@@ -12732,7 +12732,7 @@
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, access.ts, motion.ts (всего 11)"
+"react, utils.ts, web_src_lib_utils_cn, motion.ts, access.ts (всего 11)"
 ],
 [
 "Файл подключают",
@@ -12791,6 +12791,72 @@
 [
 "Его используют",
 "Card (всего 1)"
+]
+],
+"web_src_components_done": [
+[
+"Что это",
+"Файл"
+],
+[
+"Где",
+"Сайт, «общие компоненты» · web/src/components/Done.tsx, строка 1"
+],
+[
+"Что делает",
+"Галочка успеха: кольцо и галочка дорисовываются. Только для редких действий (сохранение настроек, пересчёт кассы) — ставится значком уведомления sonner, поэтому кнопки и вёрстка не сдвигаются. При «уменьшить движение» — сразу готовая."
+],
+[
+"Внутри",
+"2 частей (функции, значения)"
+],
+[
+"Подключает",
+"motion.ts, motion, sonner, web_src_lib_motion_usereducedmotion, DONE (всего 5)"
+],
+[
+"Файл подключают",
+"FinPlan.tsx, KassaPage.tsx, KpiSettings.tsx, MasterSettings.tsx, plan/Settings.tsx (всего 5)"
+]
+],
+"web_src_components_done_done": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Сайт, «общие компоненты» · web/src/components/Done.tsx, строка 7"
+],
+[
+"Что делает",
+"о файле: Галочка успеха: кольцо и галочка дорисовываются. Только для редких действий (сохранение настроек, пересчёт кассы) — ставится значком уведомления sonner, поэтому кнопки и вёрстка не сдвигаются. При «уменьшить движение» — сразу готовая."
+],
+[
+"Его используют",
+"toastDone (всего 1)"
+]
+],
+"web_src_components_done_toastdone": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Сайт, «общие компоненты» · web/src/components/Done.tsx, строка 21"
+],
+[
+"Что делает",
+"уведомление об успехе редкого действия — с дорисовывающейся галочкой"
+],
+[
+"Вызывает",
+"Done (всего 1)"
+],
+[
+"Его используют",
+"FinPlan.tsx, KassaPage.tsx, KpiSettings.tsx, KassaPage, MasterSettings.tsx (всего 9)"
 ]
 ],
 "web_src_components_filtersheet": [
@@ -13028,7 +13094,7 @@
 ],
 [
 "Файл подключают",
-"SalesPage.tsx, ReconPage.tsx, BzStockView.tsx, StockFile.tsx, KassaPage.tsx (всего 7)"
+"SalesPage.tsx, ReconPage.tsx, BzStockView.tsx, KassaPage.tsx, StockFile.tsx (всего 7)"
 ]
 ],
 "web_src_components_grid_bento": [
@@ -13092,7 +13158,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, BzStockView.tsx, SalesPage, StockFile.tsx (всего 15)"
+"SalesPage.tsx, ReconPage.tsx, BzStockView.tsx, SalesPage, KassaPage.tsx (всего 15)"
 ]
 ],
 "web_src_components_grid_r16": [
@@ -13229,6 +13295,94 @@
 [
 "Что делает",
 "о файле: Поля, которые правятся прямо на месте: выглядят как текст, по нажатию — поле ввода. Сохраняют по Enter или когда поле теряет фокус; Esc — отменить."
+]
+],
+"web_src_components_leaving": [
+[
+"Что это",
+"Файл"
+],
+[
+"Где",
+"Сайт, «общие компоненты» · web/src/components/Leaving.tsx, строка 1"
+],
+[
+"Что делает",
+"Уход удалённой строки: данные меняются сразу, а в списке на ~0,2 с остаётся её «тень», которая схлопывается и пропадает. Фильтр, страница и смена месяца так не анимируются — только записи, помеченные markRemoved. Без layout-анимаций: длинные списки не тормозят."
+],
+[
+"Внутри",
+"3 частей (функции, значения)"
+],
+[
+"Подключает",
+"react, utils.ts, web_src_lib_utils_cn, motion.ts, web_src_lib_motion_usereducedmotion (всего 8)"
+],
+[
+"Файл подключают",
+"ListView.tsx, ProblemsView.tsx, RowCards.tsx, CalendarView.tsx (всего 4)"
+]
+],
+"web_src_components_leaving_kept": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Сайт, «общие компоненты» · web/src/components/Leaving.tsx, строка 8"
+],
+[
+"Что делает",
+"о файле: Уход удалённой строки: данные меняются сразу, а в списке на ~0,2 с остаётся её «тень», которая схлопывается и пропадает. Фильтр, страница и смена месяца так не анимируются — только записи, помеченные markRemoved. Без layout-анимаций: длинные списки не тормозят."
+],
+[
+"Его используют",
+"RowCards.tsx (всего 1)"
+]
+],
+"web_src_components_leaving_leave": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Сайт, «общие компоненты» · web/src/components/Leaving.tsx, строка 27"
+],
+[
+"Что делает",
+"обёртка строки-блока (карточка, плитка); gap — зазор списка в px, смыкается вместе со строкой"
+],
+[
+"Вызывает",
+"leaveRow (всего 1)"
+],
+[
+"Его используют",
+"ListView.tsx, ProblemsView.tsx, RowCards.tsx, CalendarView.tsx, Cards (всего 7)"
+]
+],
+"web_src_components_leaving_useleaving": [
+[
+"Что это",
+"Функция-«хук» (общая логика экрана)"
+],
+[
+"Где",
+"Сайт, «общие компоненты» · web/src/components/Leaving.tsx, строка 11"
+],
+[
+"Что делает",
+"строки списка плюс уходящие на прежних местах; key — id записи; done(k) — тень отыграла"
+],
+[
+"Вызывает",
+"wasRemoved (всего 1)"
+],
+[
+"Его используют",
+"ListView.tsx, ProblemsView.tsx, RowCards.tsx, CalendarView.tsx, RowCards (всего 8)"
 ]
 ],
 "web_src_components_login": [
@@ -13510,11 +13664,11 @@
 ],
 [
 "Внутри",
-"7 частей (функции, значения)"
+"9 частей (функции, значения)"
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, lucide-react, useMedia.ts (всего 21)"
+"react, utils.ts, web_src_lib_utils_cn, lucide-react, useMedia.ts (всего 27)"
 ],
 [
 "Файл подключают",
@@ -13528,7 +13682,7 @@
 ],
 [
 "Где",
-"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 76"
+"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 106"
 ],
 [
 "Что делает",
@@ -13536,7 +13690,7 @@
 ],
 [
 "Вызывает",
-"RowCard, useOpenKey (всего 2)"
+"Leave, RowCard, useOpenKey (всего 3)"
 ],
 [
 "Его используют",
@@ -13550,7 +13704,7 @@
 ],
 [
 "Где",
-"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 40"
+"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 69"
 ],
 [
 "Что делает",
@@ -13558,11 +13712,47 @@
 ],
 [
 "Вызывает",
-"useScrollShade, Shades, Table, TableBody, TableCell (всего 9)"
+"useScrollShade, Shades, LeaveTr, TableRow, Table (всего 10)"
 ],
 [
 "Его используют",
 "RowCards (всего 1)"
+]
+],
+"web_src_components_rowcards_leavetr": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 38"
+],
+[
+"Что делает",
+"строка таблицы: <tr> ниже содержимого не сжать, поэтому у уходящей схлопываются обёртки и поля ячеек"
+],
+[
+"Вызывает",
+"leaveRow, TableRow (всего 2)"
+],
+[
+"Его используют",
+"Grid (всего 1)"
+]
+],
+"web_src_components_rowcards_live": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 35"
+],
+[
+"Что делает",
+"строки вместе с уходящими (удалёнными) — см. Leaving"
 ]
 ],
 "web_src_components_rowcards_props": [
@@ -13572,7 +13762,7 @@
 ],
 [
 "Где",
-"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 14"
+"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 15"
 ],
 [
 "Что делает",
@@ -13586,7 +13776,7 @@
 ],
 [
 "Где",
-"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 89"
+"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 119"
 ],
 [
 "Что делает",
@@ -13608,7 +13798,7 @@
 ],
 [
 "Где",
-"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 26"
+"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 27"
 ],
 [
 "Что делает",
@@ -13616,7 +13806,7 @@
 ],
 [
 "Вызывает",
-"useMedia, Grid, Cards (всего 3)"
+"useMedia, Grid, useLeaving, Cards (всего 4)"
 ],
 [
 "Его используют",
@@ -13630,7 +13820,7 @@
 ],
 [
 "Где",
-"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 12"
+"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 13"
 ],
 [
 "Что делает",
@@ -13648,7 +13838,7 @@
 ],
 [
 "Где",
-"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 33"
+"Сайт, «общие компоненты» · web/src/components/RowCards.tsx, строка 62"
 ],
 [
 "Что делает",
@@ -13798,7 +13988,7 @@
 ],
 [
 "Файл подключают",
-"FinBlocks.tsx, Puzzle.tsx, Segments.tsx, RowCards.tsx (всего 4)"
+"FinBlocks.tsx, RowCards.tsx, Puzzle.tsx, Segments.tsx (всего 4)"
 ]
 ],
 "web_src_components_scrollshade_edgeshades": [
@@ -13834,7 +14024,7 @@
 ],
 [
 "Его используют",
-"FinBlocks.tsx, Segments, Segments.tsx, RowCards.tsx, Grid (всего 6)"
+"FinBlocks.tsx, Segments, RowCards.tsx, Segments.tsx, Grid (всего 6)"
 ]
 ],
 "web_src_components_scrollshade_usescrollshade": [
@@ -13852,7 +14042,7 @@
 ],
 [
 "Его используют",
-"FinBlocks.tsx, Segments, Puzzle.tsx, Segments.tsx, RowCards.tsx (всего 8)"
+"FinBlocks.tsx, Segments, RowCards.tsx, Puzzle.tsx, Segments.tsx (всего 8)"
 ]
 ],
 "web_src_components_scrollshade_usescrollshadey": [
@@ -13892,7 +14082,7 @@
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, motion.ts, FlowPill.tsx (всего 10)"
+"react, utils.ts, web_src_lib_utils_cn, motion.ts, web_src_lib_motion_usereducedmotion (всего 10)"
 ],
 [
 "Файл подключают",
@@ -15174,7 +15364,7 @@
 ],
 [
 "Его используют",
-"RowCards.tsx, Grid (всего 2)"
+"RowCards.tsx, Grid, LeaveTr (всего 3)"
 ]
 ],
 "web_src_components_ui_tabs": [
@@ -20442,7 +20632,7 @@
 ],
 [
 "Подключает",
-"fin.ts, Button, react, useIsPhone, utils.ts (всего 62)"
+"fin.ts, Button, react, useIsPhone, utils.ts (всего 64)"
 ],
 [
 "Файл подключают",
@@ -20456,7 +20646,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 61"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 62"
 ],
 [
 "Что делает",
@@ -20478,7 +20668,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 106"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 107"
 ],
 [
 "Что делает",
@@ -20500,7 +20690,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 28"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 29"
 ],
 [
 "Что делает",
@@ -20518,7 +20708,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 73"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 74"
 ],
 [
 "Что делает",
@@ -20540,7 +20730,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 44"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 45"
 ],
 [
 "Что делает",
@@ -20562,7 +20752,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 24"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 25"
 ],
 [
 "Что делает",
@@ -20580,7 +20770,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 27"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 28"
 ],
 [
 "Что делает",
@@ -20602,7 +20792,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 163"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 164"
 ],
 [
 "Что делает",
@@ -20610,7 +20800,7 @@
 ],
 [
 "Вызывает",
-"Button, useIsPhone, fmt, Input, SheetContent (всего 17)"
+"Button, useIsPhone, fmt, Input, SheetContent (всего 18)"
 ],
 [
 "Его используют",
@@ -20624,7 +20814,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 41"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 42"
 ],
 [
 "Что делает",
@@ -20646,7 +20836,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 39"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 40"
 ],
 [
 "Что делает",
@@ -20664,7 +20854,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 32"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 33"
 ],
 [
 "Что делает",
@@ -20682,7 +20872,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 34"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 35"
 ],
 [
 "Что делает",
@@ -20700,7 +20890,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 25"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 26"
 ],
 [
 "Что делает",
@@ -20718,7 +20908,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 37"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 38"
 ],
 [
 "Что делает",
@@ -20736,7 +20926,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 35"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 36"
 ],
 [
 "Что делает",
@@ -20750,7 +20940,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 30"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 31"
 ],
 [
 "Что делает",
@@ -20772,7 +20962,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 36"
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 37"
 ],
 [
 "Что делает",
@@ -24026,7 +24216,7 @@
 ],
 [
 "Его используют",
-"PayPage.tsx, PlanPage.tsx, TabMore.tsx, LensPage.tsx, PayPage (всего 19)"
+"PayPage.tsx, PlanPage.tsx, TabMore.tsx, LensPage.tsx, CalendarView.tsx (всего 19)"
 ]
 ],
 "web_src_features_analytics_puzzle_pzstrip": [
@@ -24088,7 +24278,7 @@
 ],
 [
 "Его используют",
-"PayPage.tsx, TabMore.tsx, PayPage, CalendarView.tsx, TabRevenue.tsx (всего 33)"
+"PayPage.tsx, TabMore.tsx, CalendarView.tsx, PayPage, TabRevenue.tsx (всего 33)"
 ]
 ],
 "web_src_features_analytics_puzzle_tone": [
@@ -26210,7 +26400,7 @@
 ],
 [
 "Подключает",
-"Button, lucide-react, Segments, button.tsx, Staff.tsx (всего 39)"
+"Button, lucide-react, Segments, button.tsx, motion.ts (всего 39)"
 ],
 [
 "Файл подключают",
@@ -32294,7 +32484,7 @@
 ],
 [
 "Подключает",
-"react, Segments, RowCards, Segments.tsx, RowCards.tsx (всего 14)"
+"react, Segments, RowCards.tsx, RowCards, Segments.tsx (всего 14)"
 ],
 [
 "Файл подключают",
@@ -33502,7 +33692,7 @@
 ],
 [
 "Подключает",
-"Button, react, pay/logic.ts, lucide-react, lib/types.ts (всего 72)"
+"Button, react, pay/logic.ts, lucide-react, lib/types.ts (всего 74)"
 ],
 [
 "Файл подключают",
@@ -33516,7 +33706,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Касса» · web/src/features/kassa/KassaPage.tsx, строка 29"
+"Раздел сайта «Касса» · web/src/features/kassa/KassaPage.tsx, строка 30"
 ],
 [
 "Что делает",
@@ -33530,7 +33720,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Касса» · web/src/features/kassa/KassaPage.tsx, строка 42"
+"Раздел сайта «Касса» · web/src/features/kassa/KassaPage.tsx, строка 43"
 ],
 [
 "Что делает",
@@ -33538,7 +33728,7 @@
 ],
 [
 "Вызывает",
-"Button, Segments, Card, SheetContent, Sheet (всего 47)"
+"Button, Segments, Card, SheetContent, Sheet (всего 48)"
 ]
 ],
 "web_src_features_kassa_logic": [
@@ -43198,7 +43388,7 @@
 ],
 [
 "Подключает",
-"Button, react, fmt, utils.ts, web_src_lib_utils_cn (всего 41)"
+"Button, react, fmt, utils.ts, web_src_lib_utils_cn (всего 43)"
 ],
 [
 "Файл подключают",
@@ -43212,7 +43402,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 39"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 40"
 ],
 [
 "Что делает",
@@ -43230,7 +43420,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 62"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 63"
 ],
 [
 "Что делает",
@@ -43252,7 +43442,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 21"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 22"
 ],
 [
 "Что делает",
@@ -43266,7 +43456,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 24"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 25"
 ],
 [
 "Что делает",
@@ -43280,7 +43470,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 22"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 23"
 ],
 [
 "Что делает",
@@ -43294,7 +43484,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 23"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 24"
 ],
 [
 "Что делает",
@@ -43308,7 +43498,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 40"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 41"
 ],
 [
 "Что делает",
@@ -43326,7 +43516,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 64"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 65"
 ],
 [
 "Что делает",
@@ -43334,7 +43524,7 @@
 ],
 [
 "Вызывает",
-"Button, fmt, Segments, Input, useMutations (всего 18)"
+"Button, fmt, Segments, Input, useMutations (всего 19)"
 ],
 [
 "Его используют",
@@ -43348,7 +43538,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 174"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 175"
 ],
 [
 "Что делает",
@@ -43370,7 +43560,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 50"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 51"
 ],
 [
 "Что делает",
@@ -43388,7 +43578,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 26"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 27"
 ],
 [
 "Что делает",
@@ -43402,7 +43592,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 54"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 55"
 ],
 [
 "Что делает",
@@ -43424,7 +43614,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 51"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 52"
 ],
 [
 "Что делает",
@@ -43442,7 +43632,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 36"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 37"
 ],
 [
 "Что делает",
@@ -43460,7 +43650,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 28"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 29"
 ],
 [
 "Что делает",
@@ -43482,7 +43672,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 41"
+"Раздел сайта «Платежи» · web/src/features/pay/KpiSettings.tsx, строка 42"
 ],
 [
 "Что делает",
@@ -45670,7 +45860,7 @@
 ],
 [
 "Подключает",
-"Button, react, fmt, utils.ts, web_src_lib_utils_cn (всего 37)"
+"Button, react, fmt, utils.ts, web_src_lib_utils_cn (всего 38)"
 ],
 [
 "Файл подключают",
@@ -45746,7 +45936,7 @@
 ],
 [
 "Вызывает",
-"Button, fmt, Input, useMutations, Switch (всего 17)"
+"Button, fmt, Input, useMutations, Switch (всего 18)"
 ],
 [
 "Его используют",
@@ -46046,7 +46236,7 @@
 ],
 [
 "Подключает",
-"utils.ts, web_src_lib_utils_cn, pay/logic.ts, lucide-react, Tile.tsx (всего 16)"
+"utils.ts, web_src_lib_utils_cn, pay/logic.ts, lucide-react, motion.ts (всего 17)"
 ],
 [
 "Файл подключают",
@@ -46092,7 +46282,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/parts.tsx, строка 44"
+"Раздел сайта «Платежи» · web/src/features/pay/parts.tsx, строка 45"
 ],
 [
 "Что делает",
@@ -46110,7 +46300,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Платежи» · web/src/features/pay/parts.tsx, строка 57"
+"Раздел сайта «Платежи» · web/src/features/pay/parts.tsx, строка 58"
 ],
 [
 "Что делает",
@@ -49310,7 +49500,7 @@
 ],
 [
 "Подключает",
-"motion.ts, motion, DUR, EASE, recharts (всего 5)"
+"motion.ts, motion, DUR, EASE, web_src_lib_motion_usereducedmotion (всего 6)"
 ],
 [
 "Файл подключают",
@@ -49356,7 +49546,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/parts.tsx, строка 46"
+"Раздел сайта «План» · web/src/features/plan/parts.tsx, строка 47"
 ],
 [
 "Что делает",
@@ -49374,7 +49564,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/parts.tsx, строка 58"
+"Раздел сайта «План» · web/src/features/plan/parts.tsx, строка 60"
 ],
 [
 "Что делает",
@@ -49392,7 +49582,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/parts.tsx, строка 70"
+"Раздел сайта «План» · web/src/features/plan/parts.tsx, строка 73"
 ],
 [
 "Что делает",
@@ -49610,7 +49800,7 @@
 ],
 [
 "Вызывает",
-"Card, fmtM1, collapse, Meter, colorOf (всего 8)"
+"Card, collapse, fmtM1, Meter, colorOf (всего 8)"
 ],
 [
 "Его используют",
@@ -50122,7 +50312,7 @@
 ],
 [
 "Подключает",
-"Button, react, useIsPhone, utils.ts, web_src_lib_utils_cn (всего 35)"
+"Button, react, useIsPhone, utils.ts, web_src_lib_utils_cn (всего 37)"
 ],
 [
 "Файл подключают",
@@ -50136,7 +50326,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/Settings.tsx, строка 18"
+"Раздел сайта «План» · web/src/features/plan/Settings.tsx, строка 19"
 ],
 [
 "Что делает",
@@ -50154,7 +50344,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/Settings.tsx, строка 25"
+"Раздел сайта «План» · web/src/features/plan/Settings.tsx, строка 26"
 ],
 [
 "Что делает",
@@ -50162,7 +50352,7 @@
 ],
 [
 "Вызывает",
-"Button, useIsPhone, Card, Input, RowCards (всего 14)"
+"Button, useIsPhone, Card, Input, RowCards (всего 15)"
 ],
 [
 "Его используют",
@@ -50176,7 +50366,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/Settings.tsx, строка 21"
+"Раздел сайта «План» · web/src/features/plan/Settings.tsx, строка 22"
 ],
 [
 "Что делает",
@@ -59752,7 +59942,7 @@
 ],
 [
 "Подключает",
-"Button, react, useIsPhone, fmt, utils.ts (всего 76)"
+"Button, react, useIsPhone, fmt, utils.ts (всего 77)"
 ],
 [
 "Файл подключают",
@@ -61376,7 +61566,7 @@
 ],
 [
 "Подключает",
-"utils.ts, web_src_lib_utils_cn, lucide-react, fmt, Tile.tsx (всего 21)"
+"utils.ts, web_src_lib_utils_cn, lucide-react, fmt, motion.ts (всего 21)"
 ],
 [
 "Файл подключают",
@@ -63582,7 +63772,7 @@
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, pay/logic.ts, lucide-react (всего 36)"
+"react, utils.ts, web_src_lib_utils_cn, pay/logic.ts, lucide-react (всего 39)"
 ],
 [
 "Файл подключают",
@@ -63596,7 +63786,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 196"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 198"
 ],
 [
 "Что делает",
@@ -63604,7 +63794,7 @@
 ],
 [
 "Вызывает",
-"Card, EventLine, MiniCal, DayList, dayTitle (всего 5)"
+"Card, DayList, EventLine, MiniCal, dayTitle (всего 5)"
 ],
 [
 "Его используют",
@@ -63618,7 +63808,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 172"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 174"
 ],
 [
 "Что делает",
@@ -63626,7 +63816,7 @@
 ],
 [
 "Вызывает",
-"Piece, Scroll, Puzzle, Grid, DayList (всего 9)"
+"Piece, Scroll, Puzzle, DayList, Grid (всего 9)"
 ],
 [
 "Его используют",
@@ -63640,7 +63830,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 13"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 14"
 ],
 [
 "Что делает",
@@ -63662,7 +63852,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 148"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 149"
 ],
 [
 "Что делает",
@@ -63670,7 +63860,7 @@
 ],
 [
 "Вызывает",
-"DayRow, Empty (всего 2)"
+"Leave, useLeaving, DayRow, Empty (всего 4)"
 ],
 [
 "Его используют",
@@ -63684,7 +63874,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 22"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 23"
 ],
 [
 "Что делает",
@@ -63706,7 +63896,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 21"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 22"
 ],
 [
 "Что делает",
@@ -63728,7 +63918,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 133"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 134"
 ],
 [
 "Что делает",
@@ -63746,7 +63936,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 135"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 136"
 ],
 [
 "Что делает",
@@ -63768,7 +63958,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 67"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 68"
 ],
 [
 "Что делает",
@@ -63790,7 +63980,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 38"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 39"
 ],
 [
 "Что делает",
@@ -63812,7 +64002,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 19"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 20"
 ],
 [
 "Что делает",
@@ -63830,7 +64020,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 27"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 28"
 ],
 [
 "Что делает",
@@ -63852,7 +64042,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 108"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 109"
 ],
 [
 "Что делает",
@@ -63874,7 +64064,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 155"
+"Раздел сайта «Задания» · web/src/features/tasks/CalendarView.tsx, строка 157"
 ],
 [
 "Что делает",
@@ -63912,7 +64102,7 @@
 ],
 [
 "Файл подключают",
-"TasksPage.tsx, tasks/parts.tsx, forms.tsx, ListView.tsx, KpiSettings.tsx (всего 8)"
+"TasksPage.tsx, tasks/parts.tsx, forms.tsx, ListView.tsx, ProblemsView.tsx (всего 8)"
 ]
 ],
 "web_src_features_tasks_common_agotext": [
@@ -65312,7 +65502,7 @@
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, lucide-react, tasks/parts.tsx (всего 42)"
+"react, utils.ts, web_src_lib_utils_cn, lucide-react, tasks/parts.tsx (всего 45)"
 ],
 [
 "Файл подключают",
@@ -65326,7 +65516,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 43"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 44"
 ],
 [
 "Что делает",
@@ -65348,7 +65538,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 124"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 125"
 ],
 [
 "Что делает",
@@ -65356,7 +65546,7 @@
 ],
 [
 "Вызывает",
-"fillLayout, pickCols, useWidth, remPx (всего 4)"
+"Leave, fillLayout, useLeaving, pickCols, useWidth (всего 6)"
 ],
 [
 "Его используют",
@@ -65370,7 +65560,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 141"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 143"
 ],
 [
 "Что делает",
@@ -65392,7 +65582,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 177"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 179"
 ],
 [
 "Что делает",
@@ -65410,7 +65600,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 156"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 158"
 ],
 [
 "Что делает",
@@ -65432,7 +65622,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 29"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 30"
 ],
 [
 "Что делает",
@@ -65446,7 +65636,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 130"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 132"
 ],
 [
 "Что делает",
@@ -65464,7 +65654,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 28"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 29"
 ],
 [
 "Что делает",
@@ -65478,7 +65668,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 37"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 38"
 ],
 [
 "Что делает",
@@ -65496,7 +65686,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 181"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 183"
 ],
 [
 "Что делает",
@@ -65504,7 +65694,7 @@
 ],
 [
 "Вызывает",
-"Fold, Events, pickCols, scopeWords, useModel (всего 16)"
+"Fold, Events, Cards, pickCols, scopeWords (всего 16)"
 ],
 [
 "Его используют",
@@ -65518,7 +65708,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 22"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 23"
 ],
 [
 "Что делает",
@@ -65532,7 +65722,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 96"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 97"
 ],
 [
 "Что делает",
@@ -65554,7 +65744,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 38"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 39"
 ],
 [
 "Что делает",
@@ -65572,7 +65762,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 83"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 84"
 ],
 [
 "Что делает",
@@ -65590,7 +65780,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 35"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 36"
 ],
 [
 "Что делает",
@@ -65608,7 +65798,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 34"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 35"
 ],
 [
 "Что делает",
@@ -65622,7 +65812,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 51"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 52"
 ],
 [
 "Что делает",
@@ -65656,7 +65846,7 @@
 ],
 [
 "Подключает",
-"source.ts, access.ts, client, @tanstack/react-query, tasks/demo.ts (всего 15)"
+"source.ts, access.ts, client, @tanstack/react-query, tasks/demo.ts (всего 17)"
 ],
 [
 "Файл подключают",
@@ -65670,7 +65860,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 199"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 200"
 ],
 [
 "Что делает",
@@ -65684,7 +65874,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 30"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 31"
 ],
 [
 "Что делает",
@@ -65702,7 +65892,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 72"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 73"
 ],
 [
 "Что делает",
@@ -65720,7 +65910,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 73"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 74"
 ],
 [
 "Что делает",
@@ -65738,7 +65928,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 34"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 35"
 ],
 [
 "Что делает",
@@ -65756,7 +65946,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 116"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 117"
 ],
 [
 "Что делает",
@@ -65774,7 +65964,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 38"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 39"
 ],
 [
 "Что делает",
@@ -65788,7 +65978,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 169"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 170"
 ],
 [
 "Что делает",
@@ -65810,7 +66000,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 136"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 137"
 ],
 [
 "Что делает",
@@ -65832,7 +66022,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 62"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 63"
 ],
 [
 "Что делает",
@@ -65850,7 +66040,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 63"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 64"
 ],
 [
 "Что делает",
@@ -65868,7 +66058,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 65"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 66"
 ],
 [
 "Что делает",
@@ -65886,7 +66076,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 69"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 70"
 ],
 [
 "Что делает",
@@ -65904,7 +66094,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 70"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 71"
 ],
 [
 "Что делает",
@@ -65926,7 +66116,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 185"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 186"
 ],
 [
 "Что делает",
@@ -65940,7 +66130,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 43"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 44"
 ],
 [
 "Что делает",
@@ -65958,7 +66148,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 44"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 45"
 ],
 [
 "Что делает",
@@ -65976,7 +66166,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 129"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 130"
 ],
 [
 "Что делает",
@@ -65994,7 +66184,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 110"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 111"
 ],
 [
 "Что делает",
@@ -66016,7 +66206,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 200"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 201"
 ],
 [
 "Что делает",
@@ -66034,7 +66224,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 201"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 202"
 ],
 [
 "Что делает",
@@ -66052,7 +66242,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 204"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 205"
 ],
 [
 "Что делает",
@@ -66070,7 +66260,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 197"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 198"
 ],
 [
 "Что делает",
@@ -66088,7 +66278,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 81"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 82"
 ],
 [
 "Что делает",
@@ -66106,7 +66296,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 76"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 77"
 ],
 [
 "Что делает",
@@ -66128,7 +66318,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 40"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 41"
 ],
 [
 "Что делает",
@@ -66146,7 +66336,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 14"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 15"
 ],
 [
 "Что делает",
@@ -66164,7 +66354,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 101"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 102"
 ],
 [
 "Что делает",
@@ -66186,7 +66376,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 203"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 204"
 ],
 [
 "Что делает",
@@ -66200,7 +66390,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 52"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 53"
 ],
 [
 "Что делает",
@@ -66218,7 +66408,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 54"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 55"
 ],
 [
 "Что делает",
@@ -66236,7 +66426,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 19"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 20"
 ],
 [
 "Что делает",
@@ -66254,7 +66444,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 51"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 52"
 ],
 [
 "Что делает",
@@ -66272,7 +66462,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 47"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 48"
 ],
 [
 "Что делает",
@@ -66290,7 +66480,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 67"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 68"
 ],
 [
 "Что делает",
@@ -66308,7 +66498,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 18"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 19"
 ],
 [
 "Что делает",
@@ -66326,7 +66516,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 42"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 43"
 ],
 [
 "Что делает",
@@ -66344,7 +66534,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 41"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 42"
 ],
 [
 "Что делает",
@@ -66362,7 +66552,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 16"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 17"
 ],
 [
 "Что делает",
@@ -66380,7 +66570,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 20"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 21"
 ],
 [
 "Что делает",
@@ -66398,7 +66588,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 13"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 14"
 ],
 [
 "Что делает",
@@ -66416,7 +66606,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 35"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 36"
 ],
 [
 "Что делает",
@@ -66434,7 +66624,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 36"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 37"
 ],
 [
 "Что делает",
@@ -66452,7 +66642,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 37"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 38"
 ],
 [
 "Что делает",
@@ -66466,7 +66656,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 87"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 88"
 ],
 [
 "Что делает",
@@ -66488,7 +66678,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 61"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 62"
 ],
 [
 "Что делает",
@@ -66506,7 +66696,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 192"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 193"
 ],
 [
 "Что делает",
@@ -66528,7 +66718,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 207"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 208"
 ],
 [
 "Что делает",
@@ -66536,7 +66726,7 @@
 ],
 [
 "Вызывает",
-"client, tasks/demo.ts, lc, uploadFiles, removeObjects (всего 6)"
+"client, tasks/demo.ts, lc, uploadFiles, markRemoved (всего 7)"
 ],
 [
 "Его используют",
@@ -66550,7 +66740,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 187"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 188"
 ],
 [
 "Что делает",
@@ -66572,7 +66762,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 133"
+"Раздел сайта «Задания» · web/src/features/tasks/logic.ts, строка 134"
 ],
 [
 "Что делает",
@@ -66932,11 +67122,11 @@
 ],
 [
 "Внутри",
-"6 частей (функции, значения)"
+"7 частей (функции, значения)"
 ],
 [
 "Подключает",
-"react, useIsPhone, utils.ts, web_src_lib_utils_cn, pay/logic.ts (всего 51)"
+"react, useIsPhone, utils.ts, web_src_lib_utils_cn, pay/logic.ts (всего 54)"
 ],
 [
 "Файл подключают",
@@ -66950,7 +67140,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 24"
+"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 25"
 ],
 [
 "Что делает",
@@ -66964,7 +67154,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 29"
+"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 30"
 ],
 [
 "Что делает",
@@ -66986,7 +67176,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 25"
+"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 26"
 ],
 [
 "Что делает",
@@ -67000,11 +67190,33 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 23"
+"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 24"
 ],
 [
 "Что делает",
 "о файле: Вкладка «Проблемы» раздела «Задания»: только проблемы с точки (source seller). Сверху итоги — новые (без срока, ждут решения владельца), в работе (просрочено красным), ждут проверки, решено за 14 дней; фильтры — точка, тип, только срочные; группы — «Срочные и новые», «В работе», «Ждут проверки»…"
+]
+],
+"web_src_features_tasks_problemsview_kept": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 33"
+],
+[
+"Что делает",
+"столбик карточек проблем: удалённая схлопывается, а не пропадает рывком"
+],
+[
+"Вызывает",
+"Leave, useLeaving (всего 2)"
+],
+[
+"Его используют",
+"ProblemsView (всего 1)"
 ]
 ],
 "web_src_features_tasks_problemsview_problemcard": [
@@ -67014,7 +67226,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 100"
+"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 107"
 ],
 [
 "Что делает",
@@ -67036,7 +67248,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 31"
+"Раздел сайта «Задания» · web/src/features/tasks/ProblemsView.tsx, строка 38"
 ],
 [
 "Что делает",
@@ -67044,7 +67256,7 @@
 ],
 [
 "Вызывает",
-"useIsPhone, Segments, Chip, pl, Tile (всего 15)"
+"useIsPhone, Segments, Chip, pl, Tile (всего 16)"
 ],
 [
 "Его используют",
@@ -67388,7 +67600,7 @@
 ],
 [
 "Файл подключают",
-"UsersTab.tsx, Staff.tsx, att/Journal.tsx, ProblemsView.tsx, tasks/common.tsx (всего 13)"
+"UsersTab.tsx, Staff.tsx, ProblemsView.tsx, att/Journal.tsx, tasks/common.tsx (всего 13)"
 ]
 ],
 "web_src_features_users_common_avatar": [
@@ -67526,7 +67738,7 @@
 ],
 [
 "Его используют",
-"Staff.tsx, att/Journal.tsx, ProblemsView.tsx, tasks/common.tsx, Summary.tsx (всего 12)"
+"Staff.tsx, ProblemsView.tsx, att/Journal.tsx, tasks/common.tsx, Summary.tsx (всего 12)"
 ]
 ],
 "web_src_features_users_common_usepointcol": [
@@ -69888,11 +70100,11 @@
 ],
 [
 "Что делает",
-"Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний), «посадка» карточек — 0,8 с с шагом 0,06 с между соседними."
+"Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний), «посадка» карточек — 0,8 с с шагом 0,06 с между соседними. DUR и EASE продублированы CSS-переменными --dur-* / --ease-* в index.css — менять обоими файлами вместе."
 ],
 [
 "Внутри",
-"10 частей (функции, значения)"
+"12 частей (функции, значения)"
 ],
 [
 "Подключает",
@@ -69900,7 +70112,7 @@
 ],
 [
 "Файл подключают",
-"ReconPage.tsx, TasksPage.tsx, BzStockView.tsx, AnalyticsPage.tsx, PayPage.tsx (всего 52)"
+"ReconPage.tsx, TasksPage.tsx, BzStockView.tsx, AnalyticsPage.tsx, PayPage.tsx (всего 54)"
 ]
 ],
 "web_src_lib_motion_collapse": [
@@ -69910,7 +70122,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 25"
+"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 27"
 ],
 [
 "Что делает",
@@ -69918,7 +70130,25 @@
 ],
 [
 "Его используют",
-"ChatPage.tsx, Payback.tsx, Composer.tsx, ChatPage, Composer (всего 7)"
+"ChatPage.tsx, Payback.tsx, Composer.tsx, ChatPage, Composer (всего 8)"
+]
+],
+"web_src_lib_motion_done": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 39"
+],
+[
+"Что делает",
+"галочка успеха (components/Done.tsx): кольцо, затем галочка — стартует чуть раньше конца кольца; wait — пока въезжает уведомление"
+],
+[
+"Его используют",
+"Done.tsx (всего 1)"
 ]
 ],
 "web_src_lib_motion_dur": [
@@ -69928,11 +70158,11 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 7"
+"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 9"
 ],
 [
 "Что делает",
-"о файле: Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний), «посадка» карточек — 0,8 с с шагом 0,06 с между соседними."
+"о файле: Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний), «посадка» карточек — 0,8 с с шагом 0,06 с между соседними. DUR и EASE продублированы CSS-переменными --dur-* / --ease-* в index.css — менять обоими файлами вместе."
 ],
 [
 "Его используют",
@@ -69946,11 +70176,11 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 8"
+"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 10"
 ],
 [
 "Что делает",
-"о файле: Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний), «посадка» карточек — 0,8 с с шагом 0,06 с между соседними."
+"о файле: Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний), «посадка» карточек — 0,8 с с шагом 0,06 с между соседними. DUR и EASE продублированы CSS-переменными --dur-* / --ease-* в index.css — менять обоими файлами вместе."
 ],
 [
 "Его используют",
@@ -69964,11 +70194,11 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 35"
+"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 47"
 ],
 [
 "Что делает",
-"о файле: Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний), «посадка» карточек — 0,8 с с шагом 0,06 с между соседними."
+"о файле: Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний), «посадка» карточек — 0,8 с с шагом 0,06 с между соседними. DUR и EASE продублированы CSS-переменными --dur-* / --ease-* в index.css — менять обоими файлами вместе."
 ],
 [
 "Его используют",
@@ -69982,11 +70212,11 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 13"
+"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 15"
 ],
 [
 "Что делает",
-"о файле: Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний), «посадка» карточек — 0,8 с с шагом 0,06 с между соседними."
+"о файле: Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний), «посадка» карточек — 0,8 с с шагом 0,06 с между соседними. DUR и EASE продублированы CSS-переменными --dur-* / --ease-* в index.css — менять обоими файлами вместе."
 ],
 [
 "Вызывает",
@@ -69997,6 +70227,28 @@
 "BzStockView.tsx, UsersTab.tsx, PlanPage.tsx, Card, Tile.tsx (всего 43)"
 ]
 ],
+"web_src_lib_motion_leaverow": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 33"
+],
+[
+"Что делает",
+"уход удалённой строки списка: прозрачность и высота до нуля (значения — из collapse); extra — что ещё сомкнуть вместе с ней (поля, отступ); при reduced-motion — только прозрачность. Высота берётся из offsetHeight: zoom крупного/мелкого текста не искажает."
+],
+[
+"Вызывает",
+"collapse (всего 1)"
+],
+[
+"Его используют",
+"RowCards.tsx, Leaving.tsx, Leave, LeaveTr (всего 4)"
+]
+],
 "web_src_lib_motion_pop": [
 [
 "Что это",
@@ -70004,7 +70256,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 20"
+"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 22"
 ],
 [
 "Что делает",
@@ -70022,7 +70274,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 12"
+"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 14"
 ],
 [
 "Что делает",
@@ -70040,7 +70292,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 30"
+"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 42"
 ],
 [
 "Что делает",
@@ -70058,11 +70310,15 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 9"
+"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 11"
 ],
 [
 "Что делает",
-"о файле: Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний), «посадка» карточек — 0,8 с с шагом 0,06 с между соседними."
+"о файле: Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний), «посадка» карточек — 0,8 с с шагом 0,06 с между соседними. DUR и EASE продублированы CSS-переменными --dur-* / --ease-* в index.css — менять обоими файлами вместе."
+],
+[
+"Его используют",
+"BzStockView.tsx (всего 1)"
 ]
 ],
 "web_src_lib_motion_usecountup": [
@@ -70072,7 +70328,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 38"
+"Сайт, «каркас и данные» · web/src/lib/motion.ts, строка 50"
 ],
 [
 "Что делает",
@@ -70098,7 +70354,7 @@
 ],
 [
 "Его используют",
-"ReconPage.tsx, BzStockView.tsx, App.tsx, ChatPage.tsx, RsView.tsx (всего 13)"
+"ReconPage.tsx, BzStockView.tsx, App.tsx, ChatPage.tsx, RsView.tsx (всего 18)"
 ]
 ],
 "web_src_lib_nav": [
@@ -70543,6 +70799,78 @@
 "radius-check.ts (всего 1)"
 ]
 ],
+"web_src_lib_removed": [
+[
+"Что это",
+"Файл"
+],
+[
+"Где",
+"Сайт, «каркас и данные» · web/src/lib/removed.ts, строка 1"
+],
+[
+"Что делает",
+"Отметка «эту запись удалили»: списки по ней отличают удаление от фильтра или смены страницы и схлопывают только удалённую строку."
+],
+[
+"Внутри",
+"3 частей (функции, значения)"
+],
+[
+"Файл подключают",
+"tasks/logic.ts, useData.ts, Leaving.tsx (всего 3)"
+]
+],
+"web_src_lib_removed_markremoved": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Сайт, «каркас и данные» · web/src/lib/removed.ts, строка 6"
+],
+[
+"Что делает",
+"пометить id перед удалением — вызывают мутации (useData, задания)"
+],
+[
+"Его используют",
+"tasks/logic.ts, useData.ts, useMutations, useTaskActions (всего 4)"
+]
+],
+"web_src_lib_removed_removed": [
+[
+"Что это",
+"Значение / объект"
+],
+[
+"Где",
+"Сайт, «каркас и данные» · web/src/lib/removed.ts, строка 2"
+],
+[
+"Что делает",
+"Отметка «эту запись удалили»: списки по ней отличают удаление от фильтра или смены страницы и схлопывают только удалённую строку."
+]
+],
+"web_src_lib_removed_wasremoved": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Сайт, «каркас и данные» · web/src/lib/removed.ts, строка 12"
+],
+[
+"Что делает",
+"удаляли ли запись только что"
+],
+[
+"Его используют",
+"Leaving.tsx, useLeaving (всего 2)"
+]
+],
 "web_src_lib_sections": [
 [
 "Что это",
@@ -70904,7 +71232,7 @@
 ],
 [
 "Его используют",
-"useMutations, useData.ts (всего 2)"
+"useData.ts, useMutations (всего 2)"
 ]
 ],
 "web_src_lib_source_bzselect": [
@@ -70988,7 +71316,7 @@
 ],
 [
 "Его используют",
-"useMutations, useData.ts (всего 2)"
+"useData.ts, useMutations (всего 2)"
 ]
 ],
 "web_src_lib_source_democlosed": [
@@ -71146,7 +71474,7 @@
 ],
 [
 "Его используют",
-"useMutations, useData.ts (всего 2)"
+"useData.ts, useMutations (всего 2)"
 ]
 ],
 "web_src_lib_source_killsessions": [
@@ -71444,7 +71772,7 @@
 ],
 [
 "Его используют",
-"useMutations, useData.ts, addExpenseLimited (всего 3)"
+"useData.ts, useMutations, addExpenseLimited (всего 3)"
 ]
 ],
 "web_src_lib_source_setlimited": [
@@ -72072,7 +72400,7 @@
 ],
 [
 "Подключает",
-"react, source.ts, lib/types.ts, Data, sonner (всего 16)"
+"react, source.ts, lib/types.ts, Data, sonner (всего 18)"
 ],
 [
 "Файл подключают",
@@ -72086,7 +72414,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/useData.ts, строка 8"
+"Сайт, «каркас и данные» · web/src/lib/useData.ts, строка 9"
 ],
 [
 "Что делает",
@@ -72100,7 +72428,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/useData.ts, строка 10"
+"Сайт, «каркас и данные» · web/src/lib/useData.ts, строка 11"
 ],
 [
 "Что делает",
@@ -72122,7 +72450,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/useData.ts, строка 23"
+"Сайт, «каркас и данные» · web/src/lib/useData.ts, строка 24"
 ],
 [
 "Что делает",
@@ -72144,7 +72472,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/useData.ts, строка 28"
+"Сайт, «каркас и данные» · web/src/lib/useData.ts, строка 29"
 ],
 [
 "Что делает",
@@ -72152,7 +72480,7 @@
 ],
 [
 "Вызывает",
-"setDoc, delDoc, addExpenseLimited, isLimited (всего 4)"
+"setDoc, delDoc, addExpenseLimited, markRemoved, isLimited (всего 5)"
 ],
 [
 "Его используют",
@@ -72280,7 +72608,7 @@
 ],
 [
 "Файл подключают",
-"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, BzStockView.tsx (всего 104)"
+"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, BzStockView.tsx (всего 105)"
 ]
 ],
 "web_src_lib_utils_cn": [
@@ -72298,7 +72626,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, BzStockView.tsx (всего 104)"
+"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, BzStockView.tsx (всего 105)"
 ]
 ],
 "web_src_main": [
@@ -72844,7 +73172,7 @@
 ],
 [
 "Его используют",
-"PayPage.tsx, PlanPage.tsx, report/logic.ts, StockFile.tsx, KassaPage.tsx (всего 8)"
+"PayPage.tsx, PlanPage.tsx, report/logic.ts, KassaPage.tsx, StockFile.tsx (всего 8)"
 ]
 ]
 }

@@ -1,6 +1,8 @@
 // Правила движения: тайминги пилюли навигации — 0,36 с (передний край) и 0,55 с (задний),
 // «посадка» карточек — 0,8 с с шагом 0,06 с между соседними.
+// DUR и EASE продублированы CSS-переменными --dur-* / --ease-* в index.css — менять обоими файлами вместе.
 import { useEffect, useState } from "react";
+import { animate } from "motion/react";
 
 export { useReducedMotion } from "motion/react";
 
@@ -26,6 +28,16 @@ export const collapse = (r: boolean) => ({
   initial: r ? false as const : { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: r ? { opacity: 0 } : { height: 0, opacity: 0 },
   transition: { duration: r ? 0 : DUR.fast, ease: EASE.out },
 });
+// уход удалённой строки списка: прозрачность и высота до нуля (значения — из collapse); extra — что ещё сомкнуть вместе с ней
+// (поля, отступ); при reduced-motion — только прозрачность. Высота берётся из offsetHeight: zoom крупного/мелкого текста не искажает.
+export function leaveRow(el: HTMLElement, r: boolean, extra: Record<string, [number, number]> = {}) {
+  const { exit } = collapse(r), to = exit.opacity;
+  return animate(el, r ? { opacity: [1, to] } : { opacity: [1, to], height: [el.offsetHeight, 0], ...extra }, { duration: DUR.fast, ease: EASE.out });
+}
+
+// галочка успеха (components/Done.tsx): кольцо, затем галочка — стартует чуть раньше конца кольца; wait — пока въезжает уведомление
+export const DONE = { wait: DUR.fast, ring: DUR.base, tick: DUR.fast, overlap: 0.08, ease: EASE.inOut } as const;
+
 // смена раздела и вход нового элемента: лёгкий подъём; exit — только прозрачность
 export const rise = (r: boolean, y = 8, dur: number = DUR.base) => ({
   initial: r ? false as const : { opacity: 0, y }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 },

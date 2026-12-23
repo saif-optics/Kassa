@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { AppWindow, CircleDollarSign, Ellipsis, House, Landmark, ReceiptText, Users, Zap, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dDiff, pl, type MonthRow, type Status } from "./logic";
-import { DUR, EASE, land } from "@/lib/motion";
+import { DUR, EASE, land, useReducedMotion } from "@/lib/motion";
 import { Chip, type ChipTone } from "@/components/Tile";
 
 const ICONS: Record<string, LucideIcon> = { credit: Landmark, rent: House, tax: ReceiptText, salary: Users, service: AppWindow, utility: Zap, debt: CircleDollarSign, other: Ellipsis };
@@ -31,12 +31,13 @@ export function StatusChip({ r, T, onClick, dense }: { r: MonthRow; T: string; o
 }
 
 export function Ring({ p, className }: { p: number; className?: string }) {
+  const reduce = useReducedMotion(); // без дорисовки кольца: сразу финальное значение
   const r = 15, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, p));
   return (
     <svg viewBox="0 0 40 40" className={cn("size-11 shrink-0", className)} aria-hidden>
       <circle cx="20" cy="20" r={r} fill="none" strokeWidth="4.5" className="stroke-muted" />
       <motion.circle cx="20" cy="20" r={r} fill="none" strokeWidth="4.5" strokeLinecap="round" className="stroke-plus" transform="rotate(-90 20 20)"
-        initial={{ strokeDasharray: `0 ${c}` }} animate={{ strokeDasharray: `${c * v} ${c}` }} transition={{ duration: DUR.slow, ease: EASE.out }} />
+        initial={reduce ? false : { strokeDasharray: `0 ${c}` }} animate={{ strokeDasharray: `${c * v} ${c}` }} transition={{ duration: DUR.slow, ease: EASE.out }} />
     </svg>
   );
 }

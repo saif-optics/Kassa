@@ -9,6 +9,7 @@ import { canPerm, myPoints, type Access } from "@/lib/access";
 import { client, isDemo } from "@/lib/source";
 import { gridRange, lc, visibleTo } from "./calendar";
 import { removeObjects, uploadFiles } from "./files";
+import { markRemoved } from "@/lib/removed";
 
 export const TASK_POINTS = ["Премиум", "Яшнабад", "Сергели", "C1"];
 export type Priority = "low" | "normal" | "high";
@@ -250,6 +251,7 @@ export function useTaskActions(a: Access) {
     },
     async removeEvent(id: string) {
       if (!a.isAdmin) throw new Error("Только владелец или админ");
+      markRemoved(id);
       if (isDemo) { const s = await demo(); s.events = s.events.filter((x) => x.id !== id); return done(); }
       const r = await client().from("cal_events").delete().eq("id", id); if (r.error) throw r.error; await done();
     },
@@ -334,6 +336,7 @@ export function useTaskActions(a: Access) {
     },
     async remove(id: string) {
       if (!a.isAdmin) throw new Error("Только владелец или админ");
+      markRemoved(id);
       if (isDemo) { const s = await demo(); s.tasks = s.tasks.filter((x) => x.id !== id); s.comments = s.comments.filter((x) => x.task_id !== id); s.files = s.files.filter((x) => x.task_id !== id); return done(); }
       // файлы-доказательства: пути до удаления; после удаления задания строк в task_files нет — объекты можно убрать из хранилища
       const f = await client().from("task_files").select("path").eq("task_id", id);

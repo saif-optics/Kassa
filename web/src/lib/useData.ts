@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { addExpenseLimited, delDoc, isLimited, loadData, setDoc, subscribe } from "./source";
 import type { Data, Entry, PayItem, PayMark, Template } from "./types";
+import { markRemoved } from "./removed";
 
 const KEY = ["kassa-data"];
 
@@ -44,6 +45,7 @@ export function useMutations() {
       await safe(setDoc(col, id, data)); await reload();
     },
     async delDoc(col: string, id: string) {
+      markRemoved(id);
       patch((d) => { const c = { ...(d.rows[col] || {}) }; delete c[id]; return { ...d, rows: { ...d.rows, [col]: c }, ...(col === "sales" ? { sales: d.sales.filter((s) => s.id !== id) } : {}) }; });
       await safe(delDoc(col, id)); await reload();
     },
@@ -58,7 +60,7 @@ export function useMutations() {
       await safe(addExpenseLimited(name, amount, date).then(() => undefined));
       await reload();
     },
-    async delEntry(id: string) { patch((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== id) })); await safe(delDoc("entries", id)); },
+    async delEntry(id: string) { markRemoved(id); patch((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== id) })); await safe(delDoc("entries", id)); },
     async putTemplate(id: string, t: Omit<Template, "id">) { patch((d) => ({ ...d, templates: upsert(d.templates, { ...t, id }) })); await safe(setDoc("templates", id, t)); },
     async delTemplate(id: string) { patch((d) => ({ ...d, templates: d.templates.filter((t) => t.id !== id) })); await safe(delDoc("templates", id)); },
     /** пересчёт кассы: cash/current + запись в журнал пересчётов cashlog (как на рабочем сайте) */
@@ -73,6 +75,7 @@ export function useMutations() {
       await safe(setDoc("payments", id, x));
     },
     async delItem(id: string) {
+      markRemoved(id);
       patch((d) => { const items = { ...d.items }; delete items[id]; return { ...d, items }; });
       await safe(delDoc("payments", id));
     },

@@ -57,7 +57,7 @@
 }
 
 :root {
-    /* тайминги и кривые — должны совпадать с DUR/EASE в lib/motion.ts */
+    /* тайминги и кривые — дубль DUR/EASE из lib/motion.ts: менять обоими файлами вместе */
     --dur-fast: .2s; --dur-base: .36s; --dur-slow: .55s;
     --ease-out: cubic-bezier(.215,.61,.355,1); --ease-in-out: cubic-bezier(.645,.045,.355,1);
     /* палитра Кассы: iOS-синий акцент, зелёный «оплачено», красный «просрочено» */
@@ -167,7 +167,8 @@ html.bg-on body::before { animation: bg-in .8s var(--ease-out) both; }
   .glass-inner { background: var(--muted); border: 1px solid var(--border); }
   .num { font-variant-numeric: tabular-nums; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+/* «уменьшить движение»: CSS-анимации обнуляются, а из переходов остаются только прозрачность и цвет — перемещение, масштаб и размер мгновенны */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke, visibility !important; } }
 
 /* тонкие полосы прокрутки в стиле стекла (вместо белых системных) */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--muted-foreground) 45%, transparent) transparent; }

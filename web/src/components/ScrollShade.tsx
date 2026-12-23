@@ -23,7 +23,7 @@ export function useScrollShade(ref: RefObject<HTMLElement | null>) {
 
 /** два градиента поверх краёв; родитель — relative */
 export function Shades({ l, r, className }: { l: boolean; r: boolean; className?: string }) {
-  const base = "pointer-events-none absolute inset-y-0 z-20 w-6 transition-opacity duration-200 from-background/90 to-transparent";
+  const base = "pointer-events-none absolute inset-y-0 z-20 w-6 transition-opacity duration-(--dur-fast) from-background/90 to-transparent";
   return (
     <>
       <span aria-hidden="true" className={cn(base, "left-0 bg-gradient-to-r", l ? "opacity-100" : "opacity-0", className)} />
@@ -53,7 +53,7 @@ export function useScrollShadeY(ref: RefObject<HTMLElement | null>) {
 
 /** четыре тени по краям прокручиваемого блока; цвет — фон блока (--bg у «куска» пазла), родитель — relative */
 export function EdgeShades({ l, r, t, b }: { l?: boolean; r?: boolean; t?: boolean; b?: boolean }) {
-  const base = "pointer-events-none absolute z-20 transition-opacity duration-200 from-[var(--bg)] to-transparent";
+  const base = "pointer-events-none absolute z-20 transition-opacity duration-(--dur-fast) from-[var(--bg)] to-transparent";
   return (
     <>
       <span aria-hidden="true" className={cn(base, "inset-y-0 left-0 w-6 bg-gradient-to-r", l ? "opacity-100" : "opacity-0")} />

@@ -21,6 +21,7 @@ import { AddForm, type FormVal } from "./AddForm";
 import { Journal } from "./Journal";
 import { JournalMini, monthList } from "./JournalMini";
 import { Articles, ArticlesMore, DayChart, Insights, Split } from "./Analysis";
+import { toastDone } from "@/components/Done";
 
 const FORM_HINT = "Нажмите на шаблон, чтобы заполнить форму, поправьте сумму и дату, затем «Добавить». Итог и недостача пересчитаются сразу.";
 
@@ -99,7 +100,7 @@ export function KassaPage({ d, focus }: { d: Data; focus?: "expense" | "cash" | 
       <div className={GRID}>
         <Item c={C.hero}>
           <CashHero c={c} M={M} isLast={isLast} rec={rec} st={st} lastRecNote={lastRecNote} i={0}
-            onCash={(v) => mu.saveCash(v, compute(d, LM).expected, LM, newId()).then(() => { toast.success("Пересчёт сохранён"); })}>
+            onCash={(v) => mu.saveCash(v, compute(d, LM).expected, LM, newId()).then(() => { toastDone("Пересчёт сохранён"); })}>
             <Steps c={c} pts={mp} rsvBal={reserve(d, isLast ? null : M).bal} title />
           </CashHero>
         </Item>

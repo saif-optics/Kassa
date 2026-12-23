@@ -2,7 +2,6 @@
 // Сохраняется документ settings/master после validateMasterCfg; ручные поправки чеков (skip, force) форма не меняет.
 import { useMemo, useRef, useState } from "react";
 import { Plus, UserMinus, X } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -15,6 +14,7 @@ import { strictSum } from "@/lib/amount";
 import { fmt } from "./logic";
 import { Date2, Lab, Pick, Sec } from "./KpiSettings";
 import { MASTER_DEFAULT_SCALE, MASTER_FROM, masterCfgOf, validateMasterCfg } from "./masterLogic";
+import { toastDone } from "@/components/Done";
 
 type Draft = { scale: { to: string; a: string }[]; points: Record<string, boolean>; from: string; workers: { pay: string; point: string; from: string; to: string }[] };
 
@@ -64,7 +64,7 @@ function Form({ d, onClose }: { d: Data; onClose: () => void }) {
       return;
     }
     setBusy(true);
-    try { await mu.putDoc("settings", "master", { ...v.cfg, updatedAt: Date.now() }); toast.success("Работа мастера сохранена"); onClose(); } catch { /* текст ошибки показала запись */ } finally { setBusy(false); }
+    try { await mu.putDoc("settings", "master", { ...v.cfg, updatedAt: Date.now() }); toastDone("Работа мастера сохранена"); onClose(); } catch { /* текст ошибки показала запись */ } finally { setBusy(false); }
   };
   const nBad = Object.keys(errs).length, mark = (k: string) => (errs[k] ? { "data-bad": "1" } : {});
   /** поле шкалы: число с пробелами; посторонний знак — ошибка у поля, а введённое остаётся как есть */

@@ -171,7 +171,7 @@ export function HomeLimited({ d }: { d: Data }) {
       <div className="grid min-h-0 flex-1 auto-rows-fr gap-2 @min-[640px]/main:gap-2.5" style={{ gridTemplateColumns: mode === "2" ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(190px, 1fr))" }}>
         {secs.map((s) => { const n = nav[s.id], I = n.icon; return (
           <button key={s.id} type="button" onClick={GO(s.id)}
-            className="glass-inner relative flex min-w-0 items-center gap-2.5 rounded-[18px] px-3 py-2 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[.98] @min-[640px]/main:px-3.5">
+            className="glass-inner relative flex min-w-0 items-center gap-2.5 rounded-[18px] px-3 py-2 text-left transition-[transform,box-shadow] duration-(--dur-fast) hover:-translate-y-0.5 hover:shadow-md active:scale-[.98] @min-[640px]/main:px-3.5">
             <span className="grid size-8 shrink-0 place-items-center rounded-[10px]" style={tint(n.color)}><I className="size-[18px]" strokeWidth={1.9} /></span>
             <span className="min-w-0 flex-1"><b className="block truncate text-[15px] font-bold">{n.label}</b><span className="line-clamp-1 text-[13px] leading-tight text-muted-foreground @min-[640px]/main:text-sm">{s.line}</span></span>
           </button>); })}

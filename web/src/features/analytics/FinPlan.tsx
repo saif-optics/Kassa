@@ -20,6 +20,7 @@ import { mln } from "./pace";
 import { Dim } from "./parts";
 import { PF_EDIT, PF_LABEL, PF_NO_CREDIT, pfMerge, pfOwnOf, pfParse, planFact, type PfAvg, type PfItem, type PfKey, type PfRow, type PlanFact } from "./planFact";
 import { dShort, fmt, MONTHS_FULL, pl } from "./util";
+import { toastDone } from "@/components/Done";
 
 const mName = (M: string) => MONTHS_FULL[+M.slice(5, 7) - 1].toLowerCase();
 const signed = (n: number, f: (x: number) => string) => (n > 0 ? "+" : n < 0 ? "−" : "") + f(Math.abs(n));
@@ -185,7 +186,7 @@ function PlanForm({ c, f, open, onClose }: { c: Ctx; f: PlanFact; open: boolean;
       const r = pfMerge(fresh, f.M, ch);
       if (r.errors.length) { r.errors.forEach((e) => toast.error(e)); return; }
       await mu.putDoc("settings", "planfact", r.doc);
-      done = true; toast.success("План месяца сохранён"); onClose();
+      done = true; toastDone("План месяца сохранён"); onClose();
     } catch { /* сообщение уже показано */ } finally { if (!done) { saving.current = false; setBusy(false); } }
   };
   return (

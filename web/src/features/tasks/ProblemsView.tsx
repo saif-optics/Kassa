@@ -18,6 +18,7 @@ import { PointChip } from "@/features/users/common";
 import { TONE_COL, ddmm, type Tone } from "./calendar";
 import { agoText, assigneeName, mixC, reporterName, type Who } from "./common";
 import { CLOSED_DAYS, ST, TASK_POINTS, isNewProblem, isOverdue, problemStats, type PType, type ProblemType, type Task, type TaskFile } from "./logic";
+import { Leave, useLeaving } from "@/components/Leaving";
 
 const ROW = "flex flex-col gap-1.5 @min-[1060px]/main:flex-row @min-[1060px]/main:items-end @min-[1060px]/main:justify-between @min-[1060px]/main:gap-3";
 const ICON: Record<PType, LucideIcon> = { cash: Banknote, terminal: CreditCard, goods: Package, client: UserRound, place: Store, other: CircleHelp };
@@ -27,6 +28,12 @@ const GROUPS: { key: GKey; title: string; tone: Tone }[] = [
   { key: "check", title: "Ждут проверки", tone: "amber" }, { key: "closed", title: "Решено", tone: "green" },
 ];
 const groupOf = (t: Task): GKey => (t.status === "closed" ? "closed" : t.status === "done" ? "check" : isNewProblem(t) ? "new" : "work");
+
+/** столбик карточек проблем: удалённая схлопывается, а не пропадает рывком */
+function Kept({ rows, render }: { rows: Task[]; render: (t: Task, i: number) => React.ReactNode }) {
+  const [view, gone] = useLeaving(rows, (t) => t.id);
+  return <div className="flex flex-col gap-2">{view.map(({ row: t, leaving }, i) => <Leave key={t.id} leaving={leaving} gap={8} onGone={() => gone(t.id)}>{render(t, i)}</Leave>)}</div>;
+}
 
 export function ProblemsView({ tasks, files, types, w, a, today, onOpen }: {
   tasks: Task[]; files: TaskFile[]; types: ProblemType[]; w: Who; a: Access; today: string; onOpen: (id: string) => void;
@@ -88,7 +95,7 @@ export function ProblemsView({ tasks, files, types, w, a, today, onOpen }: {
         <section key={g.key} aria-label={g.title} className="flex flex-col gap-2">
           <h2 className="flex items-center gap-2 px-1 text-[14px] font-bold"><i aria-hidden="true" className="size-2.5 rounded-full" style={{ background: TONE_COL[g.tone] }} />{g.title}<span className="num text-[13px] font-semibold text-muted-foreground">· {g.rows.length}</span></h2>
           <Fold id={`tasks.problems.${g.key}`} rows={g.rows} className="flex flex-col gap-2">
-            {(sh) => <div className="flex flex-col gap-2">{sh.map((t, j) => <ProblemCard key={t.id} t={t} i={j} w={w} today={today} files={nFiles.get(t.id) || 0} types={types} phone={phone} onOpen={() => onOpen(t.id)} />)}</div>}
+            {(sh) => <Kept rows={sh} render={(t, j) => <ProblemCard t={t} i={j} w={w} today={today} files={nFiles.get(t.id) || 0} types={types} phone={phone} onOpen={() => onOpen(t.id)} />} />}
           </Fold>
         </section>
       ))}

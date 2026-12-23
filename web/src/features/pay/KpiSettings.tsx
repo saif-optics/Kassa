@@ -17,6 +17,7 @@ import type { Data, KpiCfg, KpiMode } from "@/lib/types";
 import { useUsers } from "../tasks/common";
 import { fmt } from "./logic";
 import { KPI_DEFAULT_PLAN_BONUS, KPI_DEFAULT_SCALE, kpiCfgOf, validateKpiCfg } from "./kpiLogic";
+import { toastDone } from "@/components/Done";
 
 type DPer = { point: string; from: string; to: string };
 type DSeller = { sid: string; email: string; pay: string; emp: string; point: string; from: string; to: string; extra: DPer[] };
@@ -91,7 +92,7 @@ function Form({ d, onClose }: { d: Data; onClose: () => void }) {
     const v = validateKpiCfg(toRaw(x));
     if (!v.ok || !v.cfg) { toast.error(v.errors.slice(0, 4).join("; ") + (v.errors.length > 4 ? ` … и ещё ${v.errors.length - 4}` : "")); return; }
     setBusy(true);
-    try { await mu.putDoc("settings", "kpi", { ...v.cfg, updatedAt: Date.now() }); toast.success("Настройки KPI сохранены"); onClose(); } catch { /* текст ошибки показала запись */ } finally { setBusy(false); }
+    try { await mu.putDoc("settings", "kpi", { ...v.cfg, updatedAt: Date.now() }); toastDone("Настройки KPI сохранены"); onClose(); } catch { /* текст ошибки показала запись */ } finally { setBusy(false); }
   };
   return (
     <div className="flex flex-col gap-5 text-[13px]">
