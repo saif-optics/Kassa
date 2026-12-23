@@ -144,6 +144,14 @@ const memRows = async () => (mem ??= await loadRows());
 
 export async function loadData(): Promise<Data> { return toData(isDemo ? await memRows() : await loadRows()); }
 
+/** один документ прямо из базы (не из памяти экрана): перед записью документа, который правят и другие, — чтобы не затереть их изменения */
+export async function readDoc(col: string, id: string): Promise<unknown> {
+  if (isDemo) return (await memRows()).find((r) => r.col === col && r.id === id)?.data ?? null;
+  const { data, error } = await client().from("docs").select("data").eq("col", col).eq("id", id).limit(1);
+  if (error) throw error;
+  return data?.[0]?.data ?? null;
+}
+
 // ошибка серверной функции: текст сообщения (на русском) как есть, без кода и подсказок
 async function rpc(fn: string, args: Record<string, unknown>) {
   const { data, error } = await client().rpc(fn, args);

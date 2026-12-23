@@ -8,7 +8,7 @@ import type { Data, Entry, PayItem } from "../../lib/types";
 import { checkKey, isFrame, isLens, payOf, type Ctx, type FinHist, type S, type TaxBase, taxPctOf } from "./cost";
 import { creditSplit, finLines, histOf, ownerProfit, parseRate, rateOk, TAX_BASE_TXT, taxOf } from "./logic";
 import { bankKey, entKey, invMatchOf, isMoveCur, mgrWordsOf, type InvMiss } from "./finWords";
-import { BE_ARTS, beDaySkipWord, beMonthly, beMonthOf, beRates, beCfgOf, dayArt, type BeMonth, type BeStatus } from "../plan/beLogic";
+import { BE_ARTS, beDaySkipWord, beMonthly, beMonthOf, beRates, beCfgOf, dayArt, dayEntries, type BeMonth, type BeStatus } from "../plan/beLogic";
 import { plCalc, planEnv, plPoints, monthEnd } from "../plan/logic";
 import { kpiCfgOf, kpiMonthOf, modeOf, periodsOf, shiftSeller, type KpiMonth } from "../pay/kpiLogic";
 import { masterByPoint } from "../pay/masterLogic";
@@ -24,6 +24,8 @@ import { addD, fmtM, MONTHS_FULL, pl, wdIdx, WD } from "./util";
 export const FIN_FROM = "2026-09";
 /** показатели группы «Финансы»: в общую настройку settings/analytics3.off не пишутся */
 export const FIN_IDS = [60, 61, 62, 63, 64, 65, 66, 67, 68, 69];
+/** вся вкладка «Финансы»: группа 60–69 и «План-факт» (№70, analytics/planFact.ts) — видимость и право canFin одни на всех */
+export const FIN_ALL = [...FIN_IDS, 70];
 
 // ---------- пороги №62 и №69 (решение владельца 19.12.2026; в настройки не выносим — меняются здесь, с проверкой fin-check) ----------
 /** №62: средний чек по дню недели показываем от 5 чеков в такой день за месяц — меньше это случайность, а не закономерность */
@@ -415,6 +417,15 @@ function core(c: Ctx, M: string, today: string): Core {
   return r;
 }
 
+/** из чего сложились расходы месяца «по месяцу» (для №70, planFact.ts): окупаемость месяца (платежи точек и общие), записи «Расходов дня» точек,
+ *  «Прочие расходы (Общее)», кредит как в P&L, рабочие дни. Те же отборы, что в core, — суммы №60 сходятся с этими записями */
+export interface MonthParts { be: BeMonth | null; pts: string[]; day: { p: string; d: string; n: string; a: number }[]; other: { d: string; n: string; a: number }[]; credit: number; work: number; elapsed: number }
+export function monthParts(c: Ctx, M: string, today = todayTash()): MonthParts {
+  const K = core(c, M, today), catch_ = catcherOf(c.d);
+  const day = K.pts.flatMap((p) => dayEntries(c.d, p, [M], catch_).map((e) => ({ p, d: e.date, n: String(e.name || "").trim() || "Без названия", a: val(e) })));
+  return { be: K.be, pts: K.pts, day, other: K.otherRows, credit: K.credit, work: K.work, elapsed: K.elapsed };
+}
+
 // ---------- №60 ----------
 function plCol(x: { rev: number; goods: number; fixed: number; day: number; common: number; other: number; tax: number; bonus: number; master: number; credit: number; mgr: number }, creditLabel = "Кредит"): FinPLCol {
   const gp = x.rev - x.goods, before = gp - x.fixed - x.day - x.common - x.other - x.tax - x.bonus - x.master, net = before - x.credit - x.mgr;
@@ -802,13 +813,23 @@ function gapOf(d: Data, M: string, today: string): FinGap | null {
 }
 
 // ---------- №65 ----------
+/** сколько продавцов у точки p в отрезке from…to месяца M: по settings/kpi (числился хотя бы день), нет таких — строки зарплаты «Платежей»
+ *  этой точки, действующие в месяце. №71 (perHead.ts) считает продавцов по дням — своим правилом */
+function sellersAt(d: Data, p: string, M: string, from = M + "-01", to = monthEnd(M)): { n: number; nSrc: FinPayRow["nSrc"] } {
+  const cfg = kpiCfgOf(d);
+  const n = cfg ? cfg.sellers.filter((s) => periodsOf(s).some((q) => q.point === p && (!q.from || q.from <= to) && (!q.to || q.to >= from))).length : 0;
+  if (n) return { n, nSrc: "kpi" };
+  const m = salaryCount(d, p, M);
+  return { n: m, nSrc: m ? "pay" : "none" };
+}
+/** строки зарплаты «Платежей» точки, действующие в месяце: столько у точки сотрудников */
+const salaryCount = (d: Data, p: string, M: string) =>
+  list(d).filter((it: PayItem) => isOn(it) && inRange(it, M) && it.kind === "fixed" && it.cat === "salary" && String(it.point || "").trim() === p).length;
 function payOfPts(d: Data, M: string, K: Core): FinPay | null {
   if (!K.be && !K.kpi.on && !K.master) return null;
-  const cfg = kpiCfgOf(d), from = M + "-01", to = monthEnd(M);
   const rows: FinPayRow[] = K.pts.map((p) => {
     const x = K.points[p], salary = K.salaryBy[p] || 0, bonus = R(K.bonusBy[p] || 0), master = R(K.masterBy[p] || 0), fot = salary + bonus + master;
-    let n = cfg ? cfg.sellers.filter((s) => periodsOf(s).some((q) => q.point === p && (!q.from || q.from <= to) && (!q.to || q.to >= from))).length : 0, nSrc: FinPayRow["nSrc"] = n ? "kpi" : "none";
-    if (!n) { n = list(d).filter((it: PayItem) => isOn(it) && inRange(it, M) && it.kind === "fixed" && it.cat === "salary" && String(it.point || "").trim() === p).length; if (n) nSrc = "pay"; }
+    const { n, nSrc } = sellersAt(d, p, M);
     // выручка — только продажи, без погашений долгов (решение 19.12.2026: доля зарплат считается к продажам месяца)
     const rv = x.sales;
     return { p, rev: rv, salary, bonus, master, fot, pct: rv > 0 ? fot / rv : null, n, nSrc, revPer: n && rv ? R(rv / n) : null };

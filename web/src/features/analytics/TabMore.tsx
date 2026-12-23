@@ -1,5 +1,5 @@
 // Вкладки «Точки», «Чеки», «Касса и оплаты», «Прибыль и скидки»: пазлы на общих деталях (уголки, перемычки).
-import { Fragment, useMemo } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Empty, MBar, Sub } from "./parts";
 import { HBars, MiniRing, Spark } from "./charts";
@@ -9,7 +9,9 @@ import { kassaNow } from "./logic";
 import { digits, wOf, type TabIn } from "./tabs";
 import { mln, mn } from "./pace";
 import { renderW } from "./widgets";
-import { fmt, fmtM, pctF, WD } from "./util";
+import { dShort, fmt, fmtM, pctF, WD } from "./util";
+import { perHead, type PerHead } from "./perHead";
+import { MHINT } from "./texts";
 import { pointColor } from "./base";
 
 const OFF = <Empty>Все показатели этой вкладки выключены. Включите нужные в «Показатели».</Empty>;
@@ -46,13 +48,18 @@ const anyOn = (L: Lay, ids: string[]) => ids.some((i) => L.on(i));
 // ============ Точки ============
 export function TabPoints({ T }: { T: TabIn }) {
   const w14 = T.wid(14), w15 = T.wid(15), w16 = T.wid(16), w18 = T.wid(18), w19 = T.wid(19), heat = T.wid(46) || T.wid(47);
+  // «Выручка на сотрудника» (71) считается отдельно от buildAnalytics; при фильтре категории не показываем: люди продают все категории.
+  // Стоит под пазлом своей полосой во всю ширину: ряды пазла одной высоты, а здесь она — по содержимому
+  const hOn = T.on(71) && T.F.cat === "all", { c, F: { point }, m: { r: { from, to } } } = T;
+  const head = useMemo(() => (hOn ? perHead(c, from, to, point === "all" ? c.points : [point]) : null), [hOn, c, from, to, point]);
   const L = layout([
     { id: "days", r: [0, 0, 7, 2], on: !!w14 }, { id: "rate", r: [7, 0, 5, 2], on: !!w18 }, { id: "share", r: [9, 2, 3, 2], on: !!w15 },
     { id: "perday", r: [7, 2, 2, 2], on: !!w19 }, { id: "now", r: [0, 2, 7, 1], on: !!w16 }, { id: "heat", r: [0, 3, 7, 1], on: !!heat && heat.kind === "heat" && heat.pts.length > 0 },
   ]);
-  if (!anyOn(L, ["days", "rate", "share", "perday", "now", "heat"])) return OFF;
+  const rest = anyOn(L, ["days", "rate", "share", "perday", "now", "heat"]);
+  if (!head && !rest) return OFF;
   const J = joiner(L);
-  return (
+  const main = rest && (
     <Puzzle auto={!L.ok} pf jp={false}>
       {w14 && <Piece d={L.rect("days")} m={[6, 340]} f={[2, 300]} title={w14.title} hint={w14.title} info={wi(w14)}><WBody T={T} w={w14} fill /></Piece>}
       {w18 && <Piece d={L.rect("rate")} m={[3, 340]} f={[2, 0]} join={J("rate", "share", "b-top")} title={w18.title} hint={w18.title} info={wi(w18)}><WBody T={T} w={w18} /></Piece>}
@@ -61,6 +68,47 @@ export function TabPoints({ T }: { T: TabIn }) {
       {w16 && w16.kind === "groupBars" && <Piece d={L.rect("now")} m={[6, 240]} f={[2, 0]} title={w16.title} hint={w16.title} info={wi(w16)} className="[&_.pz-in]:!gap-1 [&_.pz-in]:!py-3"><NowThen T={T} w={w16} /></Piece>}
       {heat && heat.kind === "heat" && L.on("heat") && <Piece d={L.rect("heat")} m={[6, 240]} f={[2, 0]} title={heat.title} hint={heat.title} info={wi(heat)} className="[&_.pz-in]:!gap-0.5 [&_.pz-in]:!py-2.5"><HeatC T={T} w={heat} /></Piece>}
     </Puzzle>
+  );
+  if (!head) return main;
+  return (
+    <div className="flex flex-col gap-2.5 @min-[640px]/main:gap-3.5">
+      {main}
+      <Puzzle flow pf className="@min-[1060px]/main:auto-rows-auto!">
+        <Piece d={[0, 0, 12, 1]} m={[6, 0]} f={[2, 0]} title="Выручка на сотрудника" info={MHINT[71]} note={headNote(head)} stack><HeadC T={T} h={head} /></Piece>
+      </Puzzle>
+    </div>
+  );
+}
+
+/** людей в среднем: «2», «4,3» */
+const ppl = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",") + " чел.";
+/** что не вошло в расчёт — заметкой рядом с заголовком */
+function headNote(h: PerHead): string | undefined {
+  if (h.state !== "ok") return undefined;
+  return [h.clipped ? `с ${dShort(h.from)}: штат по людям ведётся с декабря 2026` : "", h.net.skipped.length ? `${h.net.skipped.join(", ")} не считаем: по точке не заведены зарплаты` : "", h.moved ? "в периоде были переходы между точками — посчитано по дням" : ""].filter(Boolean).join(" · ") || "без погашений долгов; общие сотрудники сети не считаются";
+}
+/** «Выручка на сотрудника»: сеть крупно, рядом — точки; под числом — раздельно: сколько сотрудников и сколько приходится на продавца */
+function HeadC({ T, h }: { T: TabIn; h: PerHead }) {
+  if (h.state !== "ok") return <p className="pz-s">— {h.state === "before" ? "Штат по людям ведётся с декабря 2026: за более ранний период выручку на сотрудника не посчитать." : "В этом периоде ещё нет прошедших дней."}</p>;
+  if (!h.rows.length) return <p className="pz-s">— За период нет ни продаж, ни сотрудников.</p>;
+  const days = `${dShort(h.from)}–${dShort(h.to)}`; // за какие дни число: период вверху страницы может быть обрезан по сегодня
+  const cell = (k: string, name: ReactNode, per: number | null, seller: number | null, staff: number, sellers: number, big?: boolean, tip?: string) => (
+    <div key={k} title={tip} className="flex min-w-0 flex-col justify-center gap-1">
+      <span className="pz-s flex min-w-0 items-center gap-1.5">{name}</span>
+      <span className={cn("num font-bold tracking-tight whitespace-nowrap", big ? "text-[26px] leading-none" : "text-[19px] leading-tight")}>{per == null ? "—" : mln(per)}</span>
+      {staff > 0 ? <>
+        <span className="pz-s num"><span className="whitespace-nowrap">на сотрудника</span> · <span className="whitespace-nowrap">{ppl(staff)}</span></span>
+        {sellers > 0 && <span className="pz-s num"><span className="whitespace-nowrap">на продавца —</span> <span className="whitespace-nowrap">{seller == null ? "нет продаж" : mln(seller)}</span> <span className="whitespace-nowrap">· {ppl(sellers)}</span></span>}
+      </> : <span className="pz-s">по точке не заведены зарплаты</span>}
+    </div>
+  );
+  // средняя ширина: три колонки, при пяти ячейках сеть занимает две — без пустого места в конце
+  const n = h.rows.length + (T.F.point === "all" ? 1 : 0);
+  return (
+    <div className="grid min-h-0 flex-1 grid-cols-2 items-start gap-x-4 gap-y-3.5 @min-[640px]/main:[grid-template-columns:repeat(var(--hm),minmax(0,1fr))] @min-[1060px]/main:[grid-template-columns:repeat(var(--hc),minmax(0,1fr))]" style={{ ["--hc" as string]: n, ["--hm" as string]: n === 4 ? 2 : Math.min(3, n) }}>
+      {T.F.point === "all" && <div className={cn("@max-[639px]/main:col-span-2", n === 5 && "@min-[640px]/main:col-span-2 @min-[1060px]/main:col-span-1")}>{cell("net", `Вся сеть · ${days}`, h.net.perStaff, h.net.perSeller, h.net.staff, h.net.sellers, true)}</div>}
+      {h.rows.map((r) => cell(r.p, <><i className="size-2 shrink-0 rounded-full" style={{ background: pointColor(T.c.points, r.p) }} /><span className="min-w-0 break-words">{r.p}{r.closed && <> <span className="whitespace-nowrap">до {dShort(r.closed)}</span></>}{T.F.point !== "all" && <> <span className="whitespace-nowrap">· {days}</span></>}</span></>, r.perStaff, r.perSeller, r.staff, r.sellers, T.F.point !== "all", `выручка ${fmt(r.rev)} · сотрудников в среднем ${ppl(r.staff)} · продавцов ${ppl(r.sellers)}`))}
+    </div>
   );
 }
 

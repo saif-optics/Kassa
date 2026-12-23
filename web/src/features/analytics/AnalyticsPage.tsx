@@ -19,7 +19,7 @@ import { PeriodCtx } from "./link";
 import { prevList } from "./base";
 import { makeCtx } from "./cost";
 import { buildAnalytics } from "./logic";
-import { FIN_IDS } from "./fin";
+import { FIN_ALL } from "./fin";
 import { ALL_IDS, METRICS, MHINT } from "./texts";
 import { analyticsSheets, fname } from "./exports";
 import { saveXlsx } from "./xl";
@@ -46,11 +46,13 @@ const TABS = [["rev", "Выручка и темп"], ["pts", "Точки"], ["ch
 type TabKey = (typeof TABS)[number][0];
 // ограниченной роли без права не показываем: касса и деньги (20–27) — без cash_view, расходы дня (23–25) — без exp_view;
 // прибыль и маржа (36–39, 59) — никогда: себестоимость ограниченным ролям не приходит, цифры были бы ложными;
-// «Финансы» (60–69, FIN_IDS) — только при canFin (владелец; админ с правом fin), в settings/analytics3.off не пишутся никогда
+// «Финансы» (60–70, FIN_ALL) — только при canFin (владелец; админ с правом fin), в settings/analytics3.off не пишутся никогда
 const NO_CASH = [20, 21, 22, 25, 26, 27], NO_EXP = [23, 24, 25], NO_COST = [36, 37, 38, 39, 59];
+// «Выручка на сотрудника» (71) — только владельцу и админу: ограниченным ролям «Платежи» (штат) не приходят, вместо цифр были бы нули
+const NO_STAFF = [71];
 // «Финансы»: свои переключатели показателей хранятся только в браузере (в общую настройку не пишутся)
 const FINKEY = "an.finOff";
-const readFinOff = (): number[] => { try { const v = JSON.parse(localStorage.getItem(FINKEY) || "[]"); return Array.isArray(v) ? v.filter((x) => FIN_IDS.includes(x)) : []; } catch { return []; } };
+const readFinOff = (): number[] => { try { const v = JSON.parse(localStorage.getItem(FINKEY) || "[]"); return Array.isArray(v) ? v.filter((x) => FIN_ALL.includes(x)) : []; } catch { return []; } };
 const readTab = (): TabKey => { try { const v = localStorage.getItem(TABKEY); return TABS.some(([k]) => k === v) ? (v as TabKey) : "rev"; } catch { return "rev"; } };
 
 export function AnalyticsPage({ d }: { d: Data }) {
@@ -72,9 +74,9 @@ export function AnalyticsPage({ d }: { d: Data }) {
   const ownPt = !multi || onMainPt;
   const cashOk = adm || (canPerm(acc, "cash_view") && ownPt), expOk = adm || canPerm(acc, "exp_view");
   const finOk = canFin(acc);
-  const deny = useMemo(() => new Set([...(finOk ? [] : FIN_IDS), ...(adm ? [] : [...NO_COST, ...(cashOk ? [] : NO_CASH), ...(expOk && ownPt ? [] : NO_EXP)])]), [adm, finOk, cashOk, expOk, ownPt]);
-  const sel = useMemo(() => new Set(ALL_IDS.filter((i) => !deny.has(i) && !(FIN_IDS.includes(i) ? finOff.includes(i) : off.includes(i)))), [off, deny, finOff]);
-  const mainOn = useMemo(() => [...sel].some((i) => !FIN_IDS.includes(i)), [sel]);
+  const deny = useMemo(() => new Set([...(finOk ? [] : FIN_ALL), ...(adm ? [] : [...NO_COST, ...NO_STAFF, ...(cashOk ? [] : NO_CASH), ...(expOk && ownPt ? [] : NO_EXP)])]), [adm, finOk, cashOk, expOk, ownPt]);
+  const sel = useMemo(() => new Set(ALL_IDS.filter((i) => !deny.has(i) && !(FIN_ALL.includes(i) ? finOff.includes(i) : off.includes(i)))), [off, deny, finOff]);
+  const mainOn = useMemo(() => [...sel].some((i) => !FIN_ALL.includes(i)), [sel]);
   // вкладки: «Касса и оплаты» — при cash_view, «Прибыль и скидки» — при exp_view (у владельца и админа — все)
   const tabs = TABS.filter(([k]) => (k !== "cash" || cashOk) && (k !== "profit" || expOk) && (k !== "fin" || finOk));
   const tabOn = tabs.some(([k]) => k === tab) ? tab : "rev";
@@ -106,8 +108,8 @@ export function AnalyticsPage({ d }: { d: Data }) {
   }, [hp]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveSel = async (next: Set<number>) => {
     // «Финансы» в общую настройку не пишем: иначе админ без права fin выключил бы группу владельцу — только в этом браузере
-    if (finOk) { const f = FIN_IDS.filter((i) => !next.has(i)); setFinOff(f); try { localStorage.setItem(FINKEY, JSON.stringify(f)); } catch { /* нет хранилища */ } }
-    const o = ALL_IDS.filter((i) => !next.has(i) && !FIN_IDS.includes(i));
+    if (finOk) { const f = FIN_ALL.filter((i) => !next.has(i)); setFinOff(f); try { localStorage.setItem(FINKEY, JSON.stringify(f)); } catch { /* нет хранилища */ } }
+    const o = ALL_IDS.filter((i) => !next.has(i) && !FIN_ALL.includes(i));
     if (!adm) { setOwn(o); try { localStorage.setItem(SELKEY, JSON.stringify(o)); } catch { /* нет хранилища */ } return; }
     setLoc(o);
     try { await mu.putDoc("settings", "analytics3", { off: o }); } catch { toast.error("Не удалось сохранить выбор показателей"); } finally { setLoc(null); }
@@ -135,7 +137,7 @@ export function AnalyticsPage({ d }: { d: Data }) {
     <Sheet open={pickOpen} onOpenChange={setPickOpen}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-5 sm:max-w-lg">
         <SheetTitle className="text-[17px] font-bold">Показатели</SheetTitle>
-        <SheetDescription className="mb-4 text-[13px]">Включено {sel.size} из {ALL_IDS.filter((i) => finOk || !FIN_IDS.includes(i)).length}. Выключенный показатель не рисуется; если во вкладке что-то выключено, блоки встают в обычную сетку без соединений.</SheetDescription>
+        <SheetDescription className="mb-4 text-[13px]">Включено {sel.size} из {ALL_IDS.filter((i) => (finOk || !FIN_ALL.includes(i)) && (adm || !NO_STAFF.includes(i))).length}. Выключенный показатель не рисуется; если во вкладке что-то выключено, блоки встают в обычную сетку без соединений.</SheetDescription>
         <div className="flex flex-col gap-5">
           {METRICS.map(([g, all]) => [g, all.filter(([id]) => !deny.has(id))] as const).filter(([, items]) => items.length).map(([g, items]) => (
             <div key={g}>

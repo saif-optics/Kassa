@@ -219,6 +219,15 @@ const entAmt = (e: Entry) => (typeof e.fact === "number" ? e.fact : +(e.amount |
 const median = (xs: number[]) => { if (!xs.length) return 0; const s = xs.slice().sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
 /** окно «Расходов дня»: три последних полных месяца до M (и до текущего месяца, если M в будущем) */
 export const beDayWindow = (M: string, today: string) => { const cm = today.slice(0, 7), last = addM(M <= cm ? M : cm, -1); return [addM(last, -2), addM(last, -1), last]; };
+/** записи «Расходов дня» точки P за месяцы ms (правила отбора — в комментарии к dayArt): один отбор для суммы статьи и для «План-факта» (№70) */
+export function dayEntries(d: Data, P: string, ms: string[], catch_: (e: Entry, em: string) => boolean): Entry[] {
+  const kill = invMatchOf(d).kill, mw = mgrWordsData(d);
+  return d.entries.filter((e) => {
+    if (e.branch !== P || e.type !== "exp" || e.kind === "bc" || e.cat !== "op" || !e.date) return false;
+    const em = e.date.slice(0, 7); if (!ms.includes(em)) return false;
+    return !(beDaySkipWord(e.name, e.tag || "", mw) || catch_(e, em) || kill.has(entKey(e)));
+  });
+}
 /** расходы дня точки по месяцам окна: операционные расходы Кассы точки без того, что подхватывает платёж (как hitsOf: слова поиска,
  *  источник не р/с, платёж включён и действует в месяце записи), без зарплат/аренды/налогов/товара по словам;
  *  без записей, найденных по списку вложений settings/invest; у новой точки — только месяцы с её первой записи (продажа или расход). Статья = медиана месяцев. */
@@ -227,12 +236,9 @@ export function dayArt(d: Data, P: string, win: string[], catch_: (e: Entry, em:
   for (const e of d.entries) if (e.branch === P && e.date && (!first || e.date < first)) first = e.date;
   for (const s of d.sales) if (s.point === P && s.date && (!first || s.date < first)) first = s.date;
   const ms = first ? win.filter((m) => m >= first.slice(0, 7)) : [];
-  const by: Record<string, number> = Object.fromEntries(ms.map((m) => [m, 0])), names = new Map<string, BeRow>(), kill = invMatchOf(d).kill, mw = mgrWordsData(d);
-  for (const e of d.entries) {
-    if (e.branch !== P || e.type !== "exp" || e.kind === "bc" || e.cat !== "op" || !e.date) continue;
-    const em = e.date.slice(0, 7); if (!(em in by)) continue;
-    if (beDaySkipWord(e.name, e.tag || "", mw) || catch_(e, em) || kill.has(entKey(e))) continue;
-    const a = entAmt(e); by[em] += a;
+  const by: Record<string, number> = Object.fromEntries(ms.map((m) => [m, 0])), names = new Map<string, BeRow>();
+  for (const e of dayEntries(d, P, ms, catch_)) {
+    const a = entAmt(e); by[e.date.slice(0, 7)] += a;
     const key = String(e.name || "").trim().toLowerCase(), o = names.get(key) || { name: String(e.name || "").trim() || "Без названия", a: 0 };
     o.a += a; names.set(key, o);
   }

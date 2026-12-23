@@ -838,7 +838,7 @@
 ],
 [
 "Вызывает",
-"kassaNow, inKassa, match (всего 3)"
+"kassaNow, inKassa, match, plan (всего 4)"
 ]
 ],
 "claude_rules_roles": [
@@ -870,7 +870,7 @@
 ],
 [
 "Вызывает",
-".members, fin (всего 2)"
+".members (всего 1)"
 ]
 ],
 "claude_rules_smena": [
@@ -976,7 +976,7 @@
 ],
 [
 "Вызывает",
-"inKassa, report, day (всего 3)"
+"inKassa, report, day, bank (всего 4)"
 ]
 ],
 "claude_как_устроены_инструкции": [
@@ -3258,7 +3258,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 25"
+"Настройки web · web/package.json, строка 26"
 ],
 [
 "Что делает",
@@ -3266,7 +3266,7 @@
 ],
 [
 "Его используют",
-"button.tsx, web/package.json, tabs.tsx (всего 3)"
+"button.tsx, package.json, tabs.tsx (всего 3)"
 ]
 ],
 "ref_cn": [
@@ -3276,7 +3276,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 26"
+"Настройки web · web/package.json, строка 27"
 ],
 [
 "Что делает",
@@ -3284,7 +3284,7 @@
 ],
 [
 "Его используют",
-"utils.ts, button.tsx, sheet.tsx, input.tsx, web/package.json (всего 14)"
+"utils.ts, button.tsx, sheet.tsx, input.tsx, package.json (всего 14)"
 ]
 ],
 "ref_hookform_resolvers": [
@@ -3294,7 +3294,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 22"
+"Настройки web · web/package.json, строка 23"
 ],
 [
 "Что делает",
@@ -3302,7 +3302,7 @@
 ],
 [
 "Его используют",
-"forms.tsx, Editor.tsx, web/package.json, Login.tsx (всего 4)"
+"forms.tsx, Editor.tsx, package.json, Login.tsx (всего 4)"
 ]
 ],
 "ref_jsr_supabase": [
@@ -3330,7 +3330,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 27"
+"Настройки web · web/package.json, строка 28"
 ],
 [
 "Что делает",
@@ -3338,7 +3338,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, HomePage.tsx, TasksPage.tsx, BzStockView.tsx (всего 98)"
+"SalesPage.tsx, ReconPage.tsx, HomePage.tsx, TasksPage.tsx, BzStockView.tsx (всего 99)"
 ]
 ],
 "ref_motion": [
@@ -3348,7 +3348,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 28"
+"Настройки web · web/package.json, строка 29"
 ],
 [
 "Что делает",
@@ -3420,24 +3420,6 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 29"
-],
-[
-"Что делает",
-"Готовый модуль, который подключает наш код; сам он в проекте не написан."
-],
-[
-"Его используют",
-"button.tsx, sheet.tsx, web/package.json, AnFilter.tsx, select.tsx (всего 13)"
-]
-],
-"ref_react": [
-[
-"Что это",
-"Подключаемая библиотека (не наш код)"
-],
-[
-"Где",
 "Настройки web · web/package.json, строка 30"
 ],
 [
@@ -3446,10 +3428,10 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, TasksPage.tsx (всего 141)"
+"button.tsx, sheet.tsx, package.json, AnFilter.tsx, select.tsx (всего 13)"
 ]
 ],
-"ref_react_dom": [
+"ref_react": [
 [
 "Что это",
 "Подключаемая библиотека (не наш код)"
@@ -3464,10 +3446,10 @@
 ],
 [
 "Его используют",
-"web/package.json, analytics-harness/main.tsx, Photo.tsx, plan-harness/main.tsx, src/main.tsx (всего 5)"
+"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, TasksPage.tsx (всего 142)"
 ]
 ],
-"ref_react_hook_form": [
+"ref_react_dom": [
 [
 "Что это",
 "Подключаемая библиотека (не наш код)"
@@ -3482,10 +3464,10 @@
 ],
 [
 "Его используют",
-"forms.tsx, Editor.tsx, web/package.json, Login.tsx (всего 4)"
+"package.json, analytics-harness/main.tsx, Photo.tsx, plan-harness/main.tsx, src/main.tsx (всего 5)"
 ]
 ],
-"ref_recharts": [
+"ref_react_hook_form": [
 [
 "Что это",
 "Подключаемая библиотека (не наш код)"
@@ -3500,10 +3482,10 @@
 ],
 [
 "Его используют",
-"RsView.tsx, charts.tsx, web/package.json, Analysis.tsx, Charts.tsx (всего 7)"
+"forms.tsx, Editor.tsx, package.json, Login.tsx (всего 4)"
 ]
 ],
-"ref_shadcn": [
+"ref_recharts": [
 [
 "Что это",
 "Подключаемая библиотека (не наш код)"
@@ -3518,10 +3500,10 @@
 ],
 [
 "Его используют",
-"web/package.json (всего 1)"
+"RsView.tsx, charts.tsx, package.json, Analysis.tsx, Charts.tsx (всего 7)"
 ]
 ],
-"ref_sonner": [
+"ref_shadcn": [
 [
 "Что это",
 "Подключаемая библиотека (не наш код)"
@@ -3536,7 +3518,25 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, TasksPage.tsx, BzStockView.tsx, AnalyticsPage.tsx (всего 44)"
+"package.json (всего 1)"
+]
+],
+"ref_sonner": [
+[
+"Что это",
+"Подключаемая библиотека (не наш код)"
+],
+[
+"Где",
+"Настройки web · web/package.json, строка 36"
+],
+[
+"Что делает",
+"Готовый модуль, который подключает наш код; сам он в проекте не написан."
+],
+[
+"Его используют",
+"SalesPage.tsx, ReconPage.tsx, TasksPage.tsx, BzStockView.tsx, AnalyticsPage.tsx (всего 45)"
 ]
 ],
 "ref_supabase_supabase_js": [
@@ -3546,7 +3546,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 23"
+"Настройки web · web/package.json, строка 24"
 ],
 [
 "Что делает",
@@ -3554,7 +3554,7 @@
 ],
 [
 "Его используют",
-"source.ts, App.tsx, useOffice.ts, web/package.json (всего 4)"
+"source.ts, App.tsx, useOffice.ts, package.json (всего 4)"
 ]
 ],
 "ref_tailwindcss": [
@@ -3564,7 +3564,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 46"
+"Настройки web · web/package.json, строка 47"
 ],
 [
 "Что делает",
@@ -3572,7 +3572,7 @@
 ],
 [
 "Его используют",
-"web/package.json (всего 1)"
+"package.json (всего 1)"
 ]
 ],
 "ref_tailwindcss_vite": [
@@ -3582,7 +3582,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 41"
+"Настройки web · web/package.json, строка 42"
 ],
 [
 "Что делает",
@@ -3590,7 +3590,7 @@
 ],
 [
 "Его используют",
-"web/package.json, vite.config.ts, analytics-vite.config.ts, plan-vite.config.ts (всего 4)"
+"package.json, vite.config.ts, analytics-vite.config.ts, plan-vite.config.ts (всего 4)"
 ]
 ],
 "ref_tanstack_react_query": [
@@ -3600,7 +3600,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 24"
+"Настройки web · web/package.json, строка 25"
 ],
 [
 "Что делает",
@@ -3618,96 +3618,6 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 47"
-],
-[
-"Что делает",
-"Готовый модуль, который подключает наш код; сам он в проекте не написан."
-],
-[
-"Его используют",
-"web/package.json (всего 1)"
-]
-],
-"ref_tw_animate_css": [
-[
-"Что это",
-"Подключаемая библиотека (не наш код)"
-],
-[
-"Где",
-"Настройки web · web/package.json, строка 36"
-],
-[
-"Что делает",
-"Готовый модуль, который подключает наш код; сам он в проекте не написан."
-],
-[
-"Его используют",
-"web/package.json (всего 1)"
-]
-],
-"ref_types_node": [
-[
-"Что это",
-"Подключаемая библиотека (не наш код)"
-],
-[
-"Где",
-"Настройки web · web/package.json, строка 42"
-],
-[
-"Что делает",
-"Готовый модуль, который подключает наш код; сам он в проекте не написан."
-],
-[
-"Его используют",
-"web/package.json (всего 1)"
-]
-],
-"ref_types_react": [
-[
-"Что это",
-"Подключаемая библиотека (не наш код)"
-],
-[
-"Где",
-"Настройки web · web/package.json, строка 43"
-],
-[
-"Что делает",
-"Готовый модуль, который подключает наш код; сам он в проекте не написан."
-],
-[
-"Его используют",
-"web/package.json (всего 1)"
-]
-],
-"ref_types_react_dom": [
-[
-"Что это",
-"Подключаемая библиотека (не наш код)"
-],
-[
-"Где",
-"Настройки web · web/package.json, строка 44"
-],
-[
-"Что делает",
-"Готовый модуль, который подключает наш код; сам он в проекте не написан."
-],
-[
-"Его используют",
-"web/package.json (всего 1)"
-]
-],
-"ref_typescript": [
-[
-"Что это",
-"Подключаемая библиотека (не наш код)"
-],
-[
-"Где",
 "Настройки web · web/package.json, строка 48"
 ],
 [
@@ -3716,46 +3626,10 @@
 ],
 [
 "Его используют",
-"web/package.json (всего 1)"
+"package.json (всего 1)"
 ]
 ],
-"ref_vite": [
-[
-"Что это",
-"Подключаемая библиотека (не наш код)"
-],
-[
-"Где",
-"Настройки web · web/package.json, строка 49"
-],
-[
-"Что делает",
-"Готовый модуль, который подключает наш код; сам он в проекте не написан."
-],
-[
-"Его используют",
-"web/package.json, vite.config.ts, analytics-vite.config.ts, plan-vite.config.ts (всего 4)"
-]
-],
-"ref_vitejs_plugin_react": [
-[
-"Что это",
-"Подключаемая библиотека (не наш код)"
-],
-[
-"Где",
-"Настройки web · web/package.json, строка 45"
-],
-[
-"Что делает",
-"Готовый модуль, который подключает наш код; сам он в проекте не написан."
-],
-[
-"Его используют",
-"web/package.json, vite.config.ts, analytics-vite.config.ts, plan-vite.config.ts (всего 4)"
-]
-],
-"ref_xlsx": [
+"ref_tw_animate_css": [
 [
 "Что это",
 "Подключаемая библиотека (не наш код)"
@@ -3770,10 +3644,118 @@
 ],
 [
 "Его используют",
-"PayPage, PlanPage, KassaPage, StockFile, web/package.json (всего 9)"
+"package.json (всего 1)"
 ]
 ],
-"ref_zod": [
+"ref_types_node": [
+[
+"Что это",
+"Подключаемая библиотека (не наш код)"
+],
+[
+"Где",
+"Настройки web · web/package.json, строка 43"
+],
+[
+"Что делает",
+"Готовый модуль, который подключает наш код; сам он в проекте не написан."
+],
+[
+"Его используют",
+"package.json (всего 1)"
+]
+],
+"ref_types_react": [
+[
+"Что это",
+"Подключаемая библиотека (не наш код)"
+],
+[
+"Где",
+"Настройки web · web/package.json, строка 44"
+],
+[
+"Что делает",
+"Готовый модуль, который подключает наш код; сам он в проекте не написан."
+],
+[
+"Его используют",
+"package.json (всего 1)"
+]
+],
+"ref_types_react_dom": [
+[
+"Что это",
+"Подключаемая библиотека (не наш код)"
+],
+[
+"Где",
+"Настройки web · web/package.json, строка 45"
+],
+[
+"Что делает",
+"Готовый модуль, который подключает наш код; сам он в проекте не написан."
+],
+[
+"Его используют",
+"package.json (всего 1)"
+]
+],
+"ref_typescript": [
+[
+"Что это",
+"Подключаемая библиотека (не наш код)"
+],
+[
+"Где",
+"Настройки web · web/package.json, строка 49"
+],
+[
+"Что делает",
+"Готовый модуль, который подключает наш код; сам он в проекте не написан."
+],
+[
+"Его используют",
+"package.json (всего 1)"
+]
+],
+"ref_vite": [
+[
+"Что это",
+"Подключаемая библиотека (не наш код)"
+],
+[
+"Где",
+"Настройки web · web/package.json, строка 50"
+],
+[
+"Что делает",
+"Готовый модуль, который подключает наш код; сам он в проекте не написан."
+],
+[
+"Его используют",
+"package.json, vite.config.ts, analytics-vite.config.ts, plan-vite.config.ts (всего 4)"
+]
+],
+"ref_vitejs_plugin_react": [
+[
+"Что это",
+"Подключаемая библиотека (не наш код)"
+],
+[
+"Где",
+"Настройки web · web/package.json, строка 46"
+],
+[
+"Что делает",
+"Готовый модуль, который подключает наш код; сам он в проекте не написан."
+],
+[
+"Его используют",
+"package.json, vite.config.ts, analytics-vite.config.ts, plan-vite.config.ts (всего 4)"
+]
+],
+"ref_xlsx": [
 [
 "Что это",
 "Подключаемая библиотека (не наш код)"
@@ -3788,7 +3770,25 @@
 ],
 [
 "Его используют",
-"forms.tsx, Editor.tsx, web/package.json, Login.tsx (всего 4)"
+"PayPage, PlanPage, KassaPage, StockFile, package.json (всего 9)"
+]
+],
+"ref_zod": [
+[
+"Что это",
+"Подключаемая библиотека (не наш код)"
+],
+[
+"Где",
+"Настройки web · web/package.json, строка 39"
+],
+[
+"Что делает",
+"Готовый модуль, который подключает наш код; сам он в проекте не написан."
+],
+[
+"Его используют",
+"forms.tsx, Editor.tsx, package.json, Login.tsx (всего 4)"
 ]
 ],
 "smena_face": [
@@ -5369,38 +5369,6 @@
 "stress.py, anim_job, slow_job (всего 3)"
 ]
 ],
-"vite_deps_package": [
-[
-"Что это",
-"Файл"
-],
-[
-"Где",
-"Прочее · .vite/deps/package.json, строка 1"
-],
-[
-"Что делает",
-"описания в коде нет"
-],
-[
-"Внутри",
-"1 частей (функции, значения)"
-]
-],
-"vite_deps_package_type": [
-[
-"Что это",
-"Значение / объект"
-],
-[
-"Где",
-"Прочее · .vite/deps/package.json, строка 2"
-],
-[
-"Что делает",
-"описания в коде нет"
-]
-],
 "web_components": [
 [
 "Что это",
@@ -5742,7 +5710,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 21"
+"Настройки web · web/package.json, строка 22"
 ],
 [
 "Что делает",
@@ -5756,7 +5724,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 25"
+"Настройки web · web/package.json, строка 26"
 ],
 [
 "Что делает",
@@ -5770,7 +5738,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 26"
+"Настройки web · web/package.json, строка 27"
 ],
 [
 "Что делает",
@@ -5784,7 +5752,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 22"
+"Настройки web · web/package.json, строка 23"
 ],
 [
 "Что делает",
@@ -5798,7 +5766,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 27"
+"Настройки web · web/package.json, строка 28"
 ],
 [
 "Что делает",
@@ -5812,7 +5780,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 28"
+"Настройки web · web/package.json, строка 29"
 ],
 [
 "Что делает",
@@ -5826,7 +5794,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 29"
+"Настройки web · web/package.json, строка 30"
 ],
 [
 "Что делает",
@@ -5840,7 +5808,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 30"
+"Настройки web · web/package.json, строка 31"
 ],
 [
 "Что делает",
@@ -5854,7 +5822,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 31"
+"Настройки web · web/package.json, строка 32"
 ],
 [
 "Что делает",
@@ -5868,7 +5836,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 32"
+"Настройки web · web/package.json, строка 33"
 ],
 [
 "Что делает",
@@ -5882,7 +5850,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 33"
+"Настройки web · web/package.json, строка 34"
 ],
 [
 "Что делает",
@@ -5896,7 +5864,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 34"
+"Настройки web · web/package.json, строка 35"
 ],
 [
 "Что делает",
@@ -5910,7 +5878,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 35"
+"Настройки web · web/package.json, строка 36"
 ],
 [
 "Что делает",
@@ -5924,7 +5892,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 23"
+"Настройки web · web/package.json, строка 24"
 ],
 [
 "Что делает",
@@ -5938,7 +5906,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 24"
+"Настройки web · web/package.json, строка 25"
 ],
 [
 "Что делает",
@@ -5952,7 +5920,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 36"
+"Настройки web · web/package.json, строка 37"
 ],
 [
 "Что делает",
@@ -5966,7 +5934,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 37"
+"Настройки web · web/package.json, строка 38"
 ],
 [
 "Что делает",
@@ -5980,7 +5948,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 38"
+"Настройки web · web/package.json, строка 39"
 ],
 [
 "Что делает",
@@ -5994,7 +5962,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 40"
+"Настройки web · web/package.json, строка 41"
 ],
 [
 "Что делает",
@@ -6008,7 +5976,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 46"
+"Настройки web · web/package.json, строка 47"
 ],
 [
 "Что делает",
@@ -6022,7 +5990,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 41"
+"Настройки web · web/package.json, строка 42"
 ],
 [
 "Что делает",
@@ -6036,7 +6004,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 47"
+"Настройки web · web/package.json, строка 48"
 ],
 [
 "Что делает",
@@ -6050,7 +6018,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 42"
+"Настройки web · web/package.json, строка 43"
 ],
 [
 "Что делает",
@@ -6064,7 +6032,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 43"
+"Настройки web · web/package.json, строка 44"
 ],
 [
 "Что делает",
@@ -6078,7 +6046,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 44"
+"Настройки web · web/package.json, строка 45"
 ],
 [
 "Что делает",
@@ -6092,7 +6060,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 48"
+"Настройки web · web/package.json, строка 49"
 ],
 [
 "Что делает",
@@ -6106,7 +6074,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 49"
+"Настройки web · web/package.json, строка 50"
 ],
 [
 "Что делает",
@@ -6120,7 +6088,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 45"
+"Настройки web · web/package.json, строка 46"
 ],
 [
 "Что делает",
@@ -6260,7 +6228,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 17"
+"Настройки web · web/package.json, строка 18"
 ],
 [
 "Что делает",
@@ -6274,7 +6242,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 19"
+"Настройки web · web/package.json, строка 20"
 ],
 [
 "Что делает",
@@ -6289,6 +6257,20 @@
 [
 "Где",
 "Настройки web · web/package.json, строка 11"
+],
+[
+"Что делает",
+"описания в коде нет"
+]
+],
+"web_package_scripts_planfact_check": [
+[
+"Что это",
+"Значение / объект"
+],
+[
+"Где",
+"Настройки web · web/package.json, строка 17"
 ],
 [
 "Что делает",
@@ -6344,7 +6326,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 18"
+"Настройки web · web/package.json, строка 19"
 ],
 [
 "Что делает",
@@ -6498,7 +6480,7 @@
 ],
 [
 "Подключает",
-"AnalyticsPage.tsx, LensPage.tsx, StockPage.tsx, sonner, AnalyticsPage (всего 14)"
+"AnalyticsPage.tsx, LensPage.tsx, StockPage.tsx, sonner, useData.ts (всего 14)"
 ]
 ],
 "web_scripts_analytics_harness_main_dark": [
@@ -6580,7 +6562,7 @@
 ],
 [
 "Подключает",
-"analytics/logic.ts, source.ts, analytics/cost.ts, fmt, base.ts (всего 36)"
+"analytics/logic.ts, source.ts, fmt, analytics/cost.ts, util.ts (всего 36)"
 ]
 ],
 "web_scripts_analytics_parity_f": [
@@ -8094,7 +8076,7 @@
 ],
 [
 "Файл подключают",
-"fin-check.ts, master-check.ts, be-check.ts, analytics-parity.ts, closed-check.ts (всего 13)"
+"planfact-check.ts, fin-check.ts, master-check.ts, be-check.ts, analytics-parity.ts (всего 14)"
 ]
 ],
 "web_scripts_freeze_frozen_iso": [
@@ -9686,7 +9668,7 @@
 ],
 [
 "Подключает",
-"source.ts, demoRows, Row, lib/demo.ts, home/demo.ts (всего 7)"
+"source.ts, demoRows, Row, lib/demo.ts, demoExtra (всего 7)"
 ]
 ],
 "web_scripts_plan_harness_demoall_demoall": [
@@ -9995,6 +9977,330 @@
 "о файле: Отдельный сервер только для страниц «Главная» и «План» (не зависит от чужих разделов): npx vite --config scripts/plan-vite.config.ts --port 5199 Страница: http://localhost:5199/scripts/plan-harness/index.html?demo&p=home|plan[&dark]"
 ]
 ],
+"web_scripts_planfact_check": [
+[
+"Что это",
+"Файл: проверка расчётов"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 1"
+],
+[
+"Что делает",
+"Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+],
+[
+"Внутри",
+"19 частей (функции, значения)"
+],
+[
+"Подключает",
+"fin.ts, analytics/logic.ts, source.ts, planFact.ts, analytics/cost.ts (всего 43)"
+]
+],
+"web_scripts_planfact_check_bank": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 32"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+],
+[
+"Его используют",
+"Где что лежит (таблица `public.docs`: col, id, data jsonb) (всего 1)"
+]
+],
+"web_scripts_planfact_check_ent": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 31"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+]
+],
+"web_scripts_planfact_check_eq": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 23"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+],
+[
+"Его используют",
+"ok (всего 1)"
+]
+],
+"web_scripts_planfact_check_fin": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 42"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+]
+],
+"web_scripts_planfact_check_month": [
+[
+"Что это",
+"Константа (настройка) (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 192"
+],
+[
+"Что делает",
+"---------- факт: месяц без отчёта ----------"
+]
+],
+"web_scripts_planfact_check_must": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 25"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+],
+[
+"Его используют",
+"PF, R_ (всего 2)"
+]
+],
+"web_scripts_planfact_check_ok": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 24"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+],
+[
+"Вызывает",
+"eq (всего 1)"
+]
+],
+"web_scripts_planfact_check_pay": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 29"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+]
+],
+"web_scripts_planfact_check_pays": [
+[
+"Что это",
+"Константа (настройка) (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 124"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+]
+],
+"web_scripts_planfact_check_pf": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 44"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+],
+[
+"Вызывает",
+"makeCtx, toData, planFact, must (всего 4)"
+]
+],
+"web_scripts_planfact_check_plan": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 43"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+],
+[
+"Его используют",
+"Платежи, аванс, KPI продавцов, работа мастера, окупаемость (всего 1)"
+]
+],
+"web_scripts_planfact_check_plans": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 46"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+],
+[
+"Вызывает",
+"R_ (всего 1)"
+]
+],
+"web_scripts_planfact_check_pts": [
+[
+"Что это",
+"Константа (настройка) (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 27"
+],
+[
+"Что делает",
+"рабочих дней 27, прошло с сегодняшним 13"
+]
+],
+"web_scripts_planfact_check_r": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 45"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+],
+[
+"Вызывает",
+"must (всего 1)"
+],
+[
+"Его используют",
+"plans (всего 1)"
+]
+],
+"web_scripts_planfact_check_rep": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 34"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+]
+],
+"web_scripts_planfact_check_rep5": [
+[
+"Что это",
+"Константа (настройка) (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 123"
+],
+[
+"Что делает",
+"---------- план ----------"
+]
+],
+"web_scripts_planfact_check_sale": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 30"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+]
+],
+"web_scripts_planfact_check_sales": [
+[
+"Что это",
+"Константа (настройка) (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 41"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+]
+],
+"web_scripts_planfact_check_set": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/planfact-check.ts, строка 33"
+],
+[
+"Что делает",
+"о файле: Проверка «План-факта» (№70, analytics/planFact.ts) и «Выручки на сотрудника» (№71, analytics/perHead.ts) на выдуманных данных с ответами, посчитанными вручную: классификатор названий; план — среднее по отчётам, оклады и аренда из «Платежей», свои суммы; факт — сходимость с итогом P&L (№60) и «по…"
+]
+],
 "web_scripts_radius_check": [
 [
 "Что это",
@@ -10139,6 +10445,10 @@
 [
 "Что делает",
 "о файле: Чистый тест подбора «Склад → Касса» (pointRecon v2, 08.12.2026): синтетические позиции и продажи, без настоящих названий. Запуск из web/: npx tsx scripts/recon-match-test.ts — «тестов пройдено N из N», код выхода 1 при провале."
+],
+[
+"Его используют",
+"planfact-check.ts (всего 1)"
 ]
 ],
 "web_scripts_ref": [
@@ -12344,7 +12654,7 @@
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, motion.ts, access.ts (всего 11)"
+"react, utils.ts, web_src_lib_utils_cn, access.ts, motion.ts (всего 11)"
 ],
 [
 "Файл подключают",
@@ -12782,7 +13092,7 @@
 ],
 [
 "Подключает",
-"react, fmt, utils.ts, web_src_lib_utils_cn, pay/logic.ts (всего 6)"
+"react, fmt, utils.ts, pay/logic.ts, web_src_lib_utils_cn (всего 6)"
 ],
 [
 "Файл подключают",
@@ -13130,7 +13440,7 @@
 ],
 [
 "Файл подключают",
-"ReconPage.tsx, FinBlocks.tsx, BzStockView.tsx, StockFile.tsx, FmRecon.tsx (всего 21)"
+"ReconPage.tsx, FinBlocks.tsx, BzStockView.tsx, FinPlan.tsx, StockFile.tsx (всего 22)"
 ]
 ],
 "web_src_components_rowcards_cards": [
@@ -13232,7 +13542,7 @@
 ],
 [
 "Его используют",
-"ReconPage.tsx, FinBlocks.tsx, BzStockView.tsx, StockFile.tsx, FmRecon.tsx (всего 47)"
+"ReconPage.tsx, FinBlocks.tsx, BzStockView.tsx, FinPlan.tsx, StockFile.tsx (всего 49)"
 ]
 ],
 "web_src_components_rowcards_rowcolumn": [
@@ -13250,7 +13560,7 @@
 ],
 [
 "Его используют",
-"ReconPage.tsx, FinBlocks.tsx, BzStockView.tsx, StockFile.tsx, FmRecon.tsx (всего 21)"
+"ReconPage.tsx, FinBlocks.tsx, BzStockView.tsx, FinPlan.tsx, StockFile.tsx (всего 22)"
 ]
 ],
 "web_src_components_rowcards_useopenkey": [
@@ -13610,7 +13920,7 @@
 ],
 [
 "Подключает",
-"react, fmt, utils.ts, web_src_lib_utils_cn, pay/logic.ts (всего 22)"
+"react, fmt, utils.ts, pay/logic.ts, web_src_lib_utils_cn (всего 22)"
 ],
 [
 "Файл подключают",
@@ -13968,7 +14278,7 @@
 ],
 [
 "Файл подключают",
-"SalesPage.tsx, ReconPage.tsx, HomePage.tsx, TasksPage.tsx, BzStockView.tsx (всего 71)"
+"SalesPage.tsx, ReconPage.tsx, HomePage.tsx, TasksPage.tsx, BzStockView.tsx (всего 72)"
 ]
 ],
 "web_src_components_ui_button_button": [
@@ -13990,7 +14300,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, HomePage.tsx, TasksPage.tsx, BzStockView.tsx (всего 163)"
+"SalesPage.tsx, ReconPage.tsx, HomePage.tsx, TasksPage.tsx, BzStockView.tsx (всего 166)"
 ]
 ],
 "web_src_components_ui_button_buttonvariants": [
@@ -14078,7 +14388,7 @@
 ],
 [
 "Файл подключают",
-"tasks/parts.tsx, forms.tsx, StockFile.tsx, ChatPage.tsx, Staff.tsx (всего 30)"
+"tasks/parts.tsx, forms.tsx, FinPlan.tsx, StockFile.tsx, ChatPage.tsx (всего 31)"
 ]
 ],
 "web_src_components_ui_input_input": [
@@ -14096,7 +14406,7 @@
 ],
 [
 "Его используют",
-"tasks/parts.tsx, forms.tsx, StockFile.tsx, ChatPage.tsx, Staff.tsx (всего 66)"
+"tasks/parts.tsx, forms.tsx, FinPlan.tsx, StockFile.tsx, ChatPage.tsx (всего 68)"
 ]
 ],
 "web_src_components_ui_label": [
@@ -14364,7 +14674,7 @@
 ],
 [
 "Файл подключают",
-"SalesPage.tsx, ReconPage.tsx, AnalyticsPage.tsx, PayPage.tsx, UsersTab.tsx (всего 30)"
+"SalesPage.tsx, ReconPage.tsx, AnalyticsPage.tsx, PayPage.tsx, UsersTab.tsx (всего 31)"
 ]
 ],
 "web_src_components_ui_sheet_sheet": [
@@ -14382,7 +14692,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, AnalyticsPage.tsx, PayPage.tsx, UsersTab.tsx (всего 57)"
+"SalesPage.tsx, ReconPage.tsx, AnalyticsPage.tsx, PayPage.tsx, UsersTab.tsx (всего 59)"
 ]
 ],
 "web_src_components_ui_sheet_sheetclose": [
@@ -14418,7 +14728,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, AnalyticsPage.tsx, PayPage.tsx, UsersTab.tsx (всего 57)"
+"SalesPage.tsx, ReconPage.tsx, AnalyticsPage.tsx, PayPage.tsx, UsersTab.tsx (всего 59)"
 ]
 ],
 "web_src_components_ui_sheet_sheetdescription": [
@@ -14436,7 +14746,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, AnalyticsPage.tsx, PayPage.tsx, UsersTab.tsx (всего 54)"
+"SalesPage.tsx, ReconPage.tsx, AnalyticsPage.tsx, PayPage.tsx, UsersTab.tsx (всего 56)"
 ]
 ],
 "web_src_components_ui_sheet_sheetfooter": [
@@ -14468,7 +14778,7 @@
 ],
 [
 "Его используют",
-"UsersTab.tsx, forms.tsx, Payback.tsx, Staff.tsx, Editor.tsx (всего 24)"
+"UsersTab.tsx, forms.tsx, FinPlan.tsx, Payback.tsx, Staff.tsx (всего 26)"
 ]
 ],
 "web_src_components_ui_sheet_sheetoverlay": [
@@ -14522,7 +14832,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, AnalyticsPage.tsx, PayPage.tsx, UsersTab.tsx (всего 57)"
+"SalesPage.tsx, ReconPage.tsx, AnalyticsPage.tsx, PayPage.tsx, UsersTab.tsx (всего 59)"
 ]
 ],
 "web_src_components_ui_sheet_sheettrigger": [
@@ -14972,7 +15282,7 @@
 ],
 [
 "Файл подключают",
-"AnalyticsPage.tsx, App.tsx, users/common.tsx, analytics-harness/main.tsx, plan-harness/main.tsx (всего 5)"
+"AnalyticsPage.tsx, App.tsx, FinPlan.tsx, users/common.tsx, analytics-harness/main.tsx (всего 6)"
 ]
 ],
 "web_src_components_ui_tooltip_tooltip": [
@@ -14990,7 +15300,7 @@
 ],
 [
 "Его используют",
-"AnalyticsPage.tsx, App.tsx, AnalyticsPage, users/common.tsx, IconBtn (всего 6)"
+"AnalyticsPage.tsx, App.tsx, FinPlan.tsx, AnalyticsPage, users/common.tsx (всего 8)"
 ]
 ],
 "web_src_components_ui_tooltip_tooltipcontent": [
@@ -15008,7 +15318,7 @@
 ],
 [
 "Его используют",
-"AnalyticsPage.tsx, App.tsx, AnalyticsPage, users/common.tsx, IconBtn (всего 6)"
+"AnalyticsPage.tsx, App.tsx, FinPlan.tsx, AnalyticsPage, users/common.tsx (всего 8)"
 ]
 ],
 "web_src_components_ui_tooltip_tooltipprovider": [
@@ -15044,7 +15354,7 @@
 ],
 [
 "Его используют",
-"AnalyticsPage.tsx, App.tsx, AnalyticsPage, users/common.tsx, IconBtn (всего 6)"
+"AnalyticsPage.tsx, App.tsx, FinPlan.tsx, AnalyticsPage, users/common.tsx (всего 8)"
 ]
 ],
 "web_src_features_analytics_analyticspage": [
@@ -15062,7 +15372,7 @@
 ],
 [
 "Внутри",
-"10 частей (функции, значения)"
+"11 частей (функции, значения)"
 ],
 [
 "Подключает",
@@ -15080,7 +15390,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/AnalyticsPage.tsx, строка 56"
+"Раздел сайта «Аналитика» · web/src/features/analytics/AnalyticsPage.tsx, строка 58"
 ],
 [
 "Что делает",
@@ -15106,7 +15416,7 @@
 ],
 [
 "Что делает",
-"ограниченной роли без права не показываем: касса и деньги (20–27) — без cash_view, расходы дня (23–25) — без exp_view; прибыль и маржа (36–39, 59) — никогда: себестоимость ограниченным ролям не приходит, цифры были бы ложными; «Финансы» (60–69, FIN_IDS) — только при canFin (владелец; админ с правом…"
+"ограниченной роли без права не показываем: касса и деньги (20–27) — без cash_view, расходы дня (23–25) — без exp_view; прибыль и маржа (36–39, 59) — никогда: себестоимость ограниченным ролям не приходит, цифры были бы ложными; «Финансы» (60–70, FIN_ALL) — только при canFin (владелец; админ с правом…"
 ]
 ],
 "web_src_features_analytics_analyticspage_no_cost": [
@@ -15120,7 +15430,7 @@
 ],
 [
 "Что делает",
-"ограниченной роли без права не показываем: касса и деньги (20–27) — без cash_view, расходы дня (23–25) — без exp_view; прибыль и маржа (36–39, 59) — никогда: себестоимость ограниченным ролям не приходит, цифры были бы ложными; «Финансы» (60–69, FIN_IDS) — только при canFin (владелец; админ с правом…"
+"ограниченной роли без права не показываем: касса и деньги (20–27) — без cash_view, расходы дня (23–25) — без exp_view; прибыль и маржа (36–39, 59) — никогда: себестоимость ограниченным ролям не приходит, цифры были бы ложными; «Финансы» (60–70, FIN_ALL) — только при canFin (владелец; админ с правом…"
 ]
 ],
 "web_src_features_analytics_analyticspage_no_exp": [
@@ -15134,7 +15444,21 @@
 ],
 [
 "Что делает",
-"ограниченной роли без права не показываем: касса и деньги (20–27) — без cash_view, расходы дня (23–25) — без exp_view; прибыль и маржа (36–39, 59) — никогда: себестоимость ограниченным ролям не приходит, цифры были бы ложными; «Финансы» (60–69, FIN_IDS) — только при canFin (владелец; админ с правом…"
+"ограниченной роли без права не показываем: касса и деньги (20–27) — без cash_view, расходы дня (23–25) — без exp_view; прибыль и маржа (36–39, 59) — никогда: себестоимость ограниченным ролям не приходит, цифры были бы ложными; «Финансы» (60–70, FIN_ALL) — только при canFin (владелец; админ с правом…"
+]
+],
+"web_src_features_analytics_analyticspage_no_staff": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/AnalyticsPage.tsx, строка 52"
+],
+[
+"Что делает",
+"«Выручка на сотрудника» (71) — только владельцу и админу: ограниченным ролям «Платежи» (штат) не приходят, вместо цифр были бы нули"
 ]
 ],
 "web_src_features_analytics_analyticspage_readfinoff": [
@@ -15144,7 +15468,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/AnalyticsPage.tsx, строка 53"
+"Раздел сайта «Аналитика» · web/src/features/analytics/AnalyticsPage.tsx, строка 55"
 ],
 [
 "Что делает",
@@ -15198,7 +15522,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/AnalyticsPage.tsx, строка 54"
+"Раздел сайта «Аналитика» · web/src/features/analytics/AnalyticsPage.tsx, строка 56"
 ],
 [
 "Что делает",
@@ -15772,7 +16096,7 @@
 ],
 [
 "Его используют",
-"ReconPage.tsx, analytics/logic.ts, FinBlocks.tsx, BzStockView.tsx, StockFile.tsx (всего 34)"
+"ReconPage.tsx, analytics/logic.ts, FinBlocks.tsx, BzStockView.tsx, StockFile.tsx (всего 35)"
 ]
 ],
 "web_src_features_analytics_base_presetrange": [
@@ -15812,7 +16136,7 @@
 ],
 [
 "Вызывает",
-"addD, inRange, matchOf, daysBetween (всего 4)"
+"addD, daysBetween, inRange, matchOf (всего 4)"
 ],
 [
 "Его используют",
@@ -16242,7 +16566,7 @@
 ],
 [
 "Файл подключают",
-"fin.ts, analytics/logic.ts, FinBlocks.tsx, AnalyticsPage.tsx, StockFile.tsx (всего 30)"
+"fin.ts, analytics/logic.ts, FinBlocks.tsx, AnalyticsPage.tsx, planFact.ts (всего 34)"
 ]
 ],
 "web_src_features_analytics_cost_batch": [
@@ -16342,7 +16666,7 @@
 ],
 [
 "Его используют",
-"fin.ts, analytics/logic.ts, StockFile.tsx, pointRecon.ts, base.ts (всего 17)"
+"fin.ts, analytics/logic.ts, planFact.ts, FinPlan.tsx, StockFile.tsx (всего 20)"
 ]
 ],
 "web_src_features_analytics_cost_ctx_costof": [
@@ -16564,7 +16888,7 @@
 ],
 [
 "Его используют",
-"fin.ts, analytics/logic.ts, FinPLHist (всего 3)"
+"fin.ts, analytics/logic.ts, planFact.ts, FinPLHist (всего 4)"
 ]
 ],
 "web_src_features_analytics_cost_iscontact": [
@@ -16704,7 +17028,7 @@
 ],
 [
 "Его используют",
-"AnalyticsPage.tsx, home/logic.ts, fin-check.ts, master-check.ts, LensPage.tsx (всего 22)"
+"AnalyticsPage.tsx, home/logic.ts, planfact-check.ts, fin-check.ts, master-check.ts (всего 24)"
 ]
 ],
 "web_src_features_analytics_cost_margin": [
@@ -16924,7 +17248,7 @@
 ],
 [
 "Его используют",
-"fin.ts, analytics/logic.ts, home/logic.ts, pointRecon.ts, base.ts (всего 17)"
+"fin.ts, analytics/logic.ts, home/logic.ts, pointRecon.ts, base.ts (всего 18)"
 ]
 ],
 "web_src_features_analytics_cost_stockpart": [
@@ -16992,7 +17316,7 @@
 ],
 [
 "Его используют",
-"fin.ts, analytics/logic.ts, plOf, ownerProfit, taxOf (всего 6)"
+"fin.ts, analytics/logic.ts, planFact.ts, ownerProfit, plOf (всего 8)"
 ]
 ],
 "web_src_features_analytics_cost_unitprice": [
@@ -17036,7 +17360,7 @@
 ],
 [
 "Файл подключают",
-"fin-check.ts, analytics-parity.ts, analytics-harness/demoAll.ts (всего 3)"
+"planfact-check.ts, fin-check.ts, analytics-parity.ts, analytics-harness/demoAll.ts (всего 4)"
 ]
 ],
 "web_src_features_analytics_demo_demoextra": [
@@ -17058,7 +17382,7 @@
 ],
 [
 "Его используют",
-"fin-check.ts, analytics-parity.ts, analytics-harness/demoAll.ts, demoAll, rows (всего 5)"
+"planfact-check.ts, fin-check.ts, analytics-parity.ts, analytics-harness/demoAll.ts, demoAll (всего 6)"
 ]
 ],
 "web_src_features_analytics_demo_frames": [
@@ -17167,6 +17491,50 @@
 "о файле: Тестовые данные для Аналитики, Линз и Склада: продажи с товарами, цены линз, склад, новая партия, финансовые правила. Всё выдумано, id начинаются с an_. Подмешиваются в ?demo через src/lib/demoAll.ts."
 ]
 ],
+"web_src_features_analytics_demoplanfact": [
+[
+"Что это",
+"Файл"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/demoPlanFact.ts, строка 1"
+],
+[
+"Что делает",
+"Тестовые данные «План-факта» (№70) и «Выручки на сотрудника» (№71): ещё два месяца «по отчёту», своя плановая сумма, расходы дня по разным статьям и зарплаты Сергели. Все суммы выдуманные. Подключается только в lib/demoAll.ts (экран ?demo): проверки берут demo.ts разделов, их ожидания не меняются."
+],
+[
+"Внутри",
+"1 частей (функции, значения)"
+],
+[
+"Подключает",
+"source.ts, Row (всего 2)"
+],
+[
+"Файл подключают",
+"planfact-check.ts, lib/demoAll.ts (всего 2)"
+]
+],
+"web_src_features_analytics_demoplanfact_demoplanfact": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/demoPlanFact.ts, строка 6"
+],
+[
+"Что делает",
+"rows — уже собранное демо: settings/finance дополняется (отчёт прошлого месяца и остальные настройки остаются), а не заменяется"
+],
+[
+"Его используют",
+"planfact-check.ts, lib/demoAll.ts, demoAll (всего 3)"
+]
+],
 "web_src_features_analytics_exports": [
 [
 "Что это",
@@ -17186,7 +17554,7 @@
 ],
 [
 "Подключает",
-"analytics/cost.ts, base.ts, util.ts, stock-margin/logic.ts, lens/logic.ts (всего 29)"
+"analytics/cost.ts, util.ts, base.ts, stock-margin/logic.ts, lens/logic.ts (всего 29)"
 ],
 [
 "Файл подключают",
@@ -17300,7 +17668,7 @@
 ],
 [
 "Подключает",
-"react, analytics/cost.ts, Input, base.ts, util.ts (всего 23)"
+"react, analytics/cost.ts, Input, util.ts, base.ts (всего 23)"
 ],
 [
 "Файл подключают",
@@ -17394,15 +17762,15 @@
 ],
 [
 "Внутри",
-"78 частей (функции, значения)"
+"82 частей (функции, значения)"
 ],
 [
 "Подключает",
-"sales/logic.ts, analytics/logic.ts, pay/logic.ts, lib/types.ts, beLogic.ts (всего 91)"
+"sales/logic.ts, analytics/logic.ts, pay/logic.ts, lib/types.ts, beLogic.ts (всего 92)"
 ],
 [
 "Файл подключают",
-"FinBlocks.tsx, AnalyticsPage.tsx, fin-check.ts, master-check.ts, TabFin.tsx (всего 5)"
+"FinBlocks.tsx, AnalyticsPage.tsx, planFact.ts, FinPlan.tsx, planfact-check.ts (всего 8)"
 ]
 ],
 "web_src_features_analytics_fin_backof": [
@@ -17412,7 +17780,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 898"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 919"
 ],
 [
 "Что делает",
@@ -17434,7 +17802,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 779"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 790"
 ],
 [
 "Что делает",
@@ -17452,7 +17820,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 926"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 947"
 ],
 [
 "Что делает",
@@ -17466,7 +17834,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 313"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 315"
 ],
 [
 "Что делает",
@@ -17488,7 +17856,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 549"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 560"
 ],
 [
 "Что делает",
@@ -17510,7 +17878,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 318"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 320"
 ],
 [
 "Что делает",
@@ -17518,11 +17886,11 @@
 ],
 [
 "Вызывает",
-"isOn, list, dueOf, matcher (всего 4)"
+"isOn, list, matcher, dueOf (всего 4)"
 ],
 [
 "Его используют",
-"Core (всего 1)"
+"Core, monthParts (всего 2)"
 ]
 ],
 "web_src_features_analytics_fin_checksof": [
@@ -17532,7 +17900,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 603"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 614"
 ],
 [
 "Что делает",
@@ -17554,7 +17922,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 601"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 612"
 ],
 [
 "Что делает",
@@ -17572,7 +17940,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 609"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 620"
 ],
 [
 "Что делает",
@@ -17594,7 +17962,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 296"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 298"
 ],
 [
 "Что делает",
@@ -17602,7 +17970,7 @@
 ],
 [
 "Вызывает",
-"beMonth, kpiMonth, invMatchOf, planEnv, S (всего 24)"
+"beMonth, kpiMonth, invMatchOf, S, planEnv (всего 24)"
 ]
 ],
 "web_src_features_analytics_fin_corecache": [
@@ -17612,7 +17980,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 345"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 347"
 ],
 [
 "Что делает",
@@ -17626,7 +17994,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 851"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 872"
 ],
 [
 "Что делает",
@@ -17648,7 +18016,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 825"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 846"
 ],
 [
 "Что делает",
@@ -17670,7 +18038,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 695"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 706"
 ],
 [
 "Что делает",
@@ -17688,7 +18056,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 838"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 859"
 ],
 [
 "Что делает",
@@ -17703,6 +18071,24 @@
 "backOf, oursOf (всего 2)"
 ]
 ],
+"web_src_features_analytics_fin_fin_all": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 28"
+],
+[
+"Что делает",
+"вся вкладка «Финансы»: группа 60–69 и «План-факт» (№70, analytics/planFact.ts) — видимость и право canFin одни на всех"
+],
+[
+"Его используют",
+"AnalyticsPage.tsx, planfact-check.ts, TabFin.tsx (всего 3)"
+]
+],
 "web_src_features_analytics_fin_fin_from": [
 [
 "Что это",
@@ -17715,6 +18101,10 @@
 [
 "Что делает",
 "первый месяц группы (решение владельца: с сентября 2026)"
+],
+[
+"Его используют",
+"planFact.ts (всего 1)"
 ]
 ],
 "web_src_features_analytics_fin_fin_ids": [
@@ -17732,7 +18122,7 @@
 ],
 [
 "Его используют",
-"AnalyticsPage.tsx, fin-check.ts, TabFin.tsx (всего 3)"
+"planfact-check.ts, fin-check.ts (всего 2)"
 ]
 ],
 "web_src_features_analytics_fin_finback": [
@@ -17742,7 +18132,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 277"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 279"
 ],
 [
 "Что делает",
@@ -17756,7 +18146,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 267"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 269"
 ],
 [
 "Что делает",
@@ -17774,7 +18164,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 193"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 195"
 ],
 [
 "Что делает",
@@ -17788,7 +18178,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 238"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 240"
 ],
 [
 "Что делает",
@@ -17802,7 +18192,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 237"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 239"
 ],
 [
 "Что делает",
@@ -17824,7 +18214,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 154"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 156"
 ],
 [
 "Что делает",
@@ -17838,7 +18228,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 257"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 259"
 ],
 [
 "Что делает",
@@ -17852,7 +18242,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 241"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 243"
 ],
 [
 "Что делает",
@@ -17866,7 +18256,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 189"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 191"
 ],
 [
 "Что делает",
@@ -17884,7 +18274,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 928"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 949"
 ],
 [
 "Что делает",
@@ -17896,7 +18286,7 @@
 ],
 [
 "Его используют",
-"FinBlocks.tsx, fin-check.ts, master-check.ts, TabFin.tsx, TabFin (всего 6)"
+"FinBlocks.tsx, planFact.ts, planfact-check.ts, fin-check.ts, master-check.ts (всего 9)"
 ]
 ],
 "web_src_features_analytics_fin_finmonths": [
@@ -17906,7 +18296,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 70"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 72"
 ],
 [
 "Что делает",
@@ -17918,7 +18308,7 @@
 ],
 [
 "Его используют",
-"fin-check.ts, TabFin.tsx, TabFin (всего 3)"
+"planfact-check.ts, fin-check.ts, TabFin.tsx, TabFin (всего 4)"
 ]
 ],
 "web_src_features_analytics_fin_finours": [
@@ -17928,7 +18318,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 260"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 262"
 ],
 [
 "Что делает",
@@ -17946,7 +18336,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 102"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 104"
 ],
 [
 "Что делает",
@@ -17964,7 +18354,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 254"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 256"
 ],
 [
 "Что делает",
@@ -17978,7 +18368,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 253"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 255"
 ],
 [
 "Что делает",
@@ -17992,7 +18382,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 144"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 146"
 ],
 [
 "Что делает",
@@ -18006,7 +18396,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 94"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 96"
 ],
 [
 "Что делает",
@@ -18020,7 +18410,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 115"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 117"
 ],
 [
 "Что делает",
@@ -18038,7 +18428,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 79"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 81"
 ],
 [
 "Что делает",
@@ -18056,7 +18446,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 124"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 126"
 ],
 [
 "Что делает",
@@ -18074,7 +18464,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 295"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 297"
 ],
 [
 "Что делает",
@@ -18088,7 +18478,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 234"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 236"
 ],
 [
 "Что делает",
@@ -18106,7 +18496,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 233"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 235"
 ],
 [
 "Что делает",
@@ -18120,7 +18510,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 106"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 108"
 ],
 [
 "Что делает",
@@ -18138,7 +18528,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 105"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 107"
 ],
 [
 "Что делает",
@@ -18156,7 +18546,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 197"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 199"
 ],
 [
 "Что делает",
@@ -18170,7 +18560,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 77"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 79"
 ],
 [
 "Что делает",
@@ -18188,7 +18578,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 229"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 231"
 ],
 [
 "Что делает",
@@ -18202,7 +18592,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 192"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 194"
 ],
 [
 "Что делает",
@@ -18216,7 +18606,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 199"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 201"
 ],
 [
 "Что делает",
@@ -18230,7 +18620,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 200"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 202"
 ],
 [
 "Что делает",
@@ -18248,7 +18638,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 195"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 197"
 ],
 [
 "Что делает",
@@ -18262,7 +18652,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 791"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 802"
 ],
 [
 "Что делает",
@@ -18284,7 +18674,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 315"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 317"
 ],
 [
 "Что делает",
@@ -18306,11 +18696,15 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 443"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 454"
 ],
 [
 "Что делает",
 "расхождение цифр отчёта до этой суммы — округление в Excel, не ошибка (статьи считаются в копейках)"
+],
+[
+"Его используют",
+"planFact.ts, FinPlan.tsx, planfact-check.ts (всего 3)"
 ]
 ],
 "web_src_features_analytics_fin_histsteps": [
@@ -18320,7 +18714,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 444"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 455"
 ],
 [
 "Что делает",
@@ -18338,7 +18732,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 897"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 918"
 ],
 [
 "Что делает",
@@ -18356,7 +18750,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 600"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 611"
 ],
 [
 "Что делает",
@@ -18374,7 +18768,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 608"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 619"
 ],
 [
 "Что делает",
@@ -18385,6 +18779,28 @@
 "UnitBase, compOf (всего 2)"
 ]
 ],
+"web_src_features_analytics_fin_monthparts": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 423"
+],
+[
+"Что делает",
+"о файле: Группа «Финансы» в «Аналитике» (показатели 60–69): P&L месяца, движение денег, экономика чека, выход в ноль, кассовый разрыв, зарплаты в выручке, долги покупателей, наши долги, окупаемость вложений, рекомендации по данным группы. Чистые функции без React; «сегодня» передаётся снаружи. Формулы не…"
+],
+[
+"Вызывает",
+"beMonth, val, dayEntries, catcherOf (всего 4)"
+],
+[
+"Его используют",
+"planFact.ts, planFact (всего 2)"
+]
+],
 "web_src_features_analytics_fin_n1": [
 [
 "Что это",
@@ -18392,7 +18808,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 694"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 705"
 ],
 [
 "Что делает",
@@ -18414,7 +18830,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 876"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 897"
 ],
 [
 "Что делает",
@@ -18436,15 +18852,15 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 805"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 828"
 ],
 [
 "Что делает",
-"---------- №65 ----------"
+"о файле: Группа «Финансы» в «Аналитике» (показатели 60–69): P&L месяца, движение денег, экономика чека, выход в ноль, кассовый разрыв, зарплаты в выручке, долги покупателей, наши долги, окупаемость вложений, рекомендации по данным группы. Чистые функции без React; «сегодня» передаётся снаружи. Формулы не…"
 ],
 [
 "Вызывает",
-"isOn, list, monthEnd, kpiCfgOf, inRange (всего 6)"
+"sellersAt (всего 1)"
 ],
 [
 "Его используют",
@@ -18458,7 +18874,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 693"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 704"
 ],
 [
 "Что делает",
@@ -18476,7 +18892,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 419"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 430"
 ],
 [
 "Что делает",
@@ -18494,7 +18910,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 480"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 491"
 ],
 [
 "Что делает",
@@ -18516,7 +18932,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 692"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 703"
 ],
 [
 "Что делает",
@@ -18534,7 +18950,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 681"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 692"
 ],
 [
 "Что делает",
@@ -18552,7 +18968,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 45"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 47"
 ],
 [
 "Что делает",
@@ -18566,7 +18982,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 696"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 707"
 ],
 [
 "Что делает",
@@ -18574,7 +18990,7 @@
 ],
 [
 "Вызывает",
-"fmtM, addM, pl, planEnv, plCalc (всего 13)"
+"fmtM, addM, pl, addD, planEnv (всего 13)"
 ],
 [
 "Его используют",
@@ -18588,7 +19004,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 465"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 476"
 ],
 [
 "Что делает",
@@ -18606,7 +19022,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 67"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 69"
 ],
 [
 "Что делает",
@@ -18624,7 +19040,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 326"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 328"
 ],
 [
 "Что делает",
@@ -18632,11 +19048,55 @@
 ],
 [
 "Вызывает",
-"isOn, list, markOf, inRange, beMonthly (всего 6)"
+"isOn, list, inRange, markOf, beMonthly (всего 6)"
 ],
 [
 "Его используют",
 "Core (всего 1)"
+]
+],
+"web_src_features_analytics_fin_salarycount": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 826"
+],
+[
+"Что делает",
+"строки зарплаты «Платежей» точки, действующие в месяце: столько у точки сотрудников"
+],
+[
+"Вызывает",
+"isOn, list, inRange (всего 3)"
+],
+[
+"Его используют",
+"sellersAt (всего 1)"
+]
+],
+"web_src_features_analytics_fin_sellersat": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 818"
+],
+[
+"Что делает",
+"сколько продавцов у точки p в отрезке from…to месяца M: по settings/kpi (числился хотя бы день), нет таких — строки зарплаты «Платежей» этой точки, действующие в месяце. №71 (perHead.ts) считает продавцов по дням — своим правилом"
+],
+[
+"Вызывает",
+"kpiCfgOf, periodsOf, salaryCount (всего 3)"
+],
+[
+"Его используют",
+"payOfPts (всего 1)"
 ]
 ],
 "web_src_features_analytics_fin_sums": [
@@ -18646,7 +19106,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 311"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 313"
 ],
 [
 "Что делает",
@@ -18664,7 +19124,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 478"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 489"
 ],
 [
 "Что делает",
@@ -18686,7 +19146,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 36"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 38"
 ],
 [
 "Что делает",
@@ -18700,7 +19160,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 34"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 36"
 ],
 [
 "Что делает",
@@ -18718,7 +19178,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 32"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 34"
 ],
 [
 "Что делает",
@@ -18732,7 +19192,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 30"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 32"
 ],
 [
 "Что делает",
@@ -18750,7 +19210,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 618"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 629"
 ],
 [
 "Что делает",
@@ -18758,7 +19218,7 @@
 ],
 [
 "Вызывает",
-"planEnv, plCalc, kpiCfgOf, wdIdx, histOf (всего 15)"
+"planEnv, plCalc, kpiCfgOf, histOf, wdIdx (всего 15)"
 ]
 ],
 "web_src_features_analytics_fin_unitcache": [
@@ -18768,7 +19228,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 619"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 630"
 ],
 [
 "Что делает",
@@ -18782,7 +19242,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 683"
+"Раздел сайта «Аналитика» · web/src/features/analytics/fin.ts, строка 694"
 ],
 [
 "Что делает",
@@ -18816,7 +19276,7 @@
 ],
 [
 "Подключает",
-"fin.ts, react, analytics/logic.ts, useIsPhone, utils.ts (всего 49)"
+"fin.ts, react, useIsPhone, analytics/logic.ts, utils.ts (всего 49)"
 ],
 [
 "Файл подключают",
@@ -18922,7 +19382,7 @@
 ],
 [
 "Вызывает",
-"fmt, fmtM, dShort, Soft, Ladder (всего 10)"
+"fmt, dShort, fmtM, Soft, Ladder (всего 10)"
 ],
 [
 "Его используют",
@@ -18988,7 +19448,7 @@
 ],
 [
 "Вызывает",
-"fmt, RowCards, fmtM, dShort, pl (всего 9)"
+"fmt, RowCards, dShort, fmtM, pl (всего 9)"
 ],
 [
 "Его используют",
@@ -19845,6 +20305,362 @@
 "UnitMix, UnitBands (всего 2)"
 ]
 ],
+"web_src_features_analytics_finplan": [
+[
+"Что это",
+"Файл"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 1"
+],
+[
+"Что делает",
+"Блок «План-факт месяца» (показатель 70 вкладки «Финансы») и форма «Изменить план». Расчёт — planFact.ts, здесь только показ и запись settings/planfact."
+],
+[
+"Внутри",
+"17 частей (функции, значения)"
+],
+[
+"Подключает",
+"fin.ts, Button, react, useIsPhone, utils.ts (всего 61)"
+],
+[
+"Файл подключают",
+"TabFin.tsx (всего 1)"
+]
+],
+"web_src_features_analytics_finplan_avg": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 61"
+],
+[
+"Что делает",
+"состав среднего по отчётам: какие статьи каких месяцев вошли — ошибка раскладки видна здесь"
+],
+[
+"Вызывает",
+"fmt, mName (всего 2)"
+],
+[
+"Его используют",
+"Detail (всего 1)"
+]
+],
+"web_src_features_analytics_finplan_blockplanfact": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 106"
+],
+[
+"Что делает",
+"блок №70: пояснение, таблица (на телефоне и планшете — карточки), откуда план; «Изменить план» — по праву fin"
+],
+[
+"Вызывает",
+"Button, useIsPhone, fmt, RowCards, useAccess (всего 24)"
+],
+[
+"Его используют",
+"TabFin.tsx, TabFin (всего 2)"
+]
+],
+"web_src_features_analytics_finplan_dec1": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 28"
+],
+[
+"Что делает",
+"о файле: Блок «План-факт месяца» (показатель 70 вкладки «Финансы») и форма «Изменить план». Расчёт — planFact.ts, здесь только показ и запись settings/planfact."
+],
+[
+"Его используют",
+"timesT (всего 1)"
+]
+],
+"web_src_features_analytics_finplan_detail": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 73"
+],
+[
+"Что делает",
+"раскрытие строки: из чего план, из чего факт и что оплачено деньгами"
+],
+[
+"Вызывает",
+"fmt, Items, PlanLink, Avg, shareT (всего 5)"
+],
+[
+"Его используют",
+"BlockPlanFact (всего 1)"
+]
+],
+"web_src_features_analytics_finplan_items": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 44"
+],
+[
+"Что делает",
+"список записей строки: десять крупнейших и «ещё N на сумму»"
+],
+[
+"Вызывает",
+"fmt, dShort, signed (всего 3)"
+],
+[
+"Его используют",
+"Detail (всего 1)"
+]
+],
+"web_src_features_analytics_finplan_mname": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 24"
+],
+[
+"Что делает",
+"о файле: Блок «План-факт месяца» (показатель 70 вкладки «Финансы») и форма «Изменить план». Расчёт — planFact.ts, здесь только показ и запись settings/planfact."
+],
+[
+"Его используют",
+"BlockPlanFact, PlanForm, Avg (всего 3)"
+]
+],
+"web_src_features_analytics_finplan_pctt": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 27"
+],
+[
+"Что делает",
+"доля отклонения: «+12 %»"
+],
+[
+"Вызывает",
+"signed (всего 1)"
+],
+[
+"Его используют",
+"BlockPlanFact (всего 1)"
+]
+],
+"web_src_features_analytics_finplan_planform": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 163"
+],
+[
+"Что делает",
+"форма «Изменить план»: своя сумма строки на этот месяц; пустое поле — считать самой. Пишет settings/planfact: перед записью документ читается из базы заново, и на него накладываются только строки, изменённые с открытия формы, — чужие правки не затираются. Непонятный ввод не стирается молча: поле с…"
+],
+[
+"Вызывает",
+"Button, useIsPhone, fmt, Input, SheetContent (всего 16)"
+],
+[
+"Его используют",
+"BlockPlanFact (всего 1)"
+]
+],
+"web_src_features_analytics_finplan_planlink": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 41"
+],
+[
+"Что делает",
+"ссылка внутри текста на раздел «План»"
+],
+[
+"Вызывает",
+"go (всего 1)"
+],
+[
+"Его используют",
+"BlockPlanFact, PlanForm, Detail (всего 3)"
+]
+],
+"web_src_features_analytics_finplan_rest": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 39"
+],
+[
+"Что делает",
+"предупреждение под таблицей: суммы не сходятся"
+],
+[
+"Его используют",
+"BlockPlanFact (всего 1)"
+]
+],
+"web_src_features_analytics_finplan_sharet": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 32"
+],
+[
+"Что делает",
+"«32 % выручки при плане 26 %»; мелкие и почти равные доли — с десятыми"
+],
+[
+"Его используют",
+"BlockPlanFact, Detail (всего 2)"
+]
+],
+"web_src_features_analytics_finplan_short": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 34"
+],
+[
+"Что делает",
+"короткая сумма для карточек; от миллиарда — с разделителем тысяч: «1 069 млн»"
+],
+[
+"Вызывает",
+"fmt, mln (всего 2)"
+]
+],
+"web_src_features_analytics_finplan_signed": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 25"
+],
+[
+"Что делает",
+"о файле: Блок «План-факт месяца» (показатель 70 вкладки «Финансы») и форма «Изменить план». Расчёт — planFact.ts, здесь только показ и запись settings/planfact."
+],
+[
+"Его используют",
+"BlockPlanFact, Items, pctT (всего 3)"
+]
+],
+"web_src_features_analytics_finplan_small": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 37"
+],
+[
+"Что делает",
+"о файле: Блок «План-факт месяца» (показатель 70 вкладки «Финансы») и форма «Изменить план». Расчёт — planFact.ts, здесь только показ и запись settings/planfact."
+],
+[
+"Его используют",
+"BlockPlanFact (всего 1)"
+]
+],
+"web_src_features_analytics_finplan_sums": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 35"
+],
+[
+"Что делает",
+"о файле: Блок «План-факт месяца» (показатель 70 вкладки «Финансы») и форма «Изменить план». Расчёт — planFact.ts, здесь только показ и запись settings/planfact."
+]
+],
+"web_src_features_analytics_finplan_timest": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 30"
+],
+[
+"Что делает",
+"«в 3,3 раза», «в 13 раз»: вместо процента от мелкой базы"
+],
+[
+"Вызывает",
+"pl, dec1 (всего 2)"
+],
+[
+"Его используют",
+"BlockPlanFact (всего 1)"
+]
+],
+"web_src_features_analytics_finplan_tone": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/FinPlan.tsx, строка 36"
+],
+[
+"Что делает",
+"о файле: Блок «План-факт месяца» (показатель 70 вкладки «Финансы») и форма «Изменить план». Расчёт — planFact.ts, здесь только показ и запись settings/planfact."
+]
+],
 "web_src_features_analytics_finwords": [
 [
 "Что это",
@@ -19868,7 +20684,7 @@
 ],
 [
 "Файл подключают",
-"fin.ts, analytics/logic.ts, FinBlocks.tsx, beLogic.ts, analytics/cost.ts (всего 6)"
+"fin.ts, analytics/logic.ts, FinBlocks.tsx, beLogic.ts, planFact.ts (всего 7)"
 ]
 ],
 "web_src_features_analytics_finwords_bankkey": [
@@ -19886,7 +20702,7 @@
 ],
 [
 "Его используют",
-"fin.ts, analytics/logic.ts, fin-check.ts, invMatchOf, cashOf (всего 6)"
+"fin.ts, analytics/logic.ts, fin-check.ts, invMatchOf, finLines (всего 6)"
 ]
 ],
 "web_src_features_analytics_finwords_cache": [
@@ -20098,7 +20914,7 @@
 ],
 [
 "Его используют",
-"analytics/logic.ts, beLogic.ts, fin-check.ts, finLines, beDaySkipWord (всего 5)"
+"analytics/logic.ts, beLogic.ts, planFact.ts, fin-check.ts, finLines (всего 9)"
 ]
 ],
 "web_src_features_analytics_finwords_finmode": [
@@ -20320,7 +21136,7 @@
 ],
 [
 "Его используют",
-"beLogic.ts, invMatchOf, dayArt (всего 3)"
+"beLogic.ts, invMatchOf, dayEntries (всего 3)"
 ]
 ],
 "web_src_features_analytics_finwords_mgrwordsof": [
@@ -20338,7 +21154,7 @@
 ],
 [
 "Его используют",
-"fin.ts, analytics/logic.ts, Core, finLines, mgrWordsData (всего 5)"
+"fin.ts, analytics/logic.ts, planFact.ts, Core, finLines (всего 7)"
 ]
 ],
 "web_src_features_analytics_finwords_ownsrc": [
@@ -20414,7 +21230,7 @@
 ],
 [
 "Файл подключают",
-"LensPage.tsx, TabMore.tsx, TabRevenue.tsx, TabGoods.tsx, layout-check.ts (всего 5)"
+"TabMore.tsx, LensPage.tsx, TabRevenue.tsx, TabGoods.tsx, layout-check.ts (всего 5)"
 ]
 ],
 "web_src_features_analytics_layout_cell": [
@@ -20482,7 +21298,7 @@
 ],
 [
 "Его используют",
-"LensPage.tsx, TabMore.tsx, TabRevenue.tsx, TabGoods.tsx, LensPage (всего 12)"
+"TabMore.tsx, LensPage.tsx, TabRevenue.tsx, TabGoods.tsx, LensPage (всего 12)"
 ]
 ],
 "web_src_features_analytics_layout_litem": [
@@ -20682,11 +21498,11 @@
 ],
 [
 "Подключает",
-"sales/logic.ts, lib/types.ts, analytics/cost.ts, fmt, Data (всего 65)"
+"sales/logic.ts, lib/types.ts, fmt, analytics/cost.ts, Data (всего 65)"
 ],
 [
 "Файл подключают",
-"fin.ts, FinBlocks.tsx, AnalyticsPage.tsx, fin-check.ts, TabMore.tsx (всего 13)"
+"fin.ts, FinBlocks.tsx, AnalyticsPage.tsx, planFact.ts, TabMore.tsx (всего 15)"
 ]
 ],
 "web_src_features_analytics_logic_analyticsmodel": [
@@ -20726,7 +21542,7 @@
 ],
 [
 "Вызывает",
-"fmt, fmtM, dShort, isClosed, pointColor (всего 40)"
+"fmt, dShort, fmtM, pointColor, isClosed (всего 40)"
 ],
 [
 "Его используют",
@@ -20856,11 +21672,11 @@
 ],
 [
 "Вызывает",
-"invMatchOf, entKey, histOf, bankKey, entAmt (всего 7)"
+"invMatchOf, histOf, finKind, entKey, mgrWordsOf (всего 7)"
 ],
 [
 "Его используют",
-"fin.ts, plOf, ownerProfit, creditSplit, taxOf (всего 5)"
+"fin.ts, planFact.ts, planFact, ownerProfit, plOf (всего 7)"
 ]
 ],
 "web_src_features_analytics_logic_histof": [
@@ -20878,7 +21694,7 @@
 ],
 [
 "Его используют",
-"fin.ts, fin-check.ts, buildAnalytics, Core, UnitBase (всего 9)"
+"fin.ts, planFact.ts, fin-check.ts, buildAnalytics, Core (всего 11)"
 ]
 ],
 "web_src_features_analytics_logic_histtoowner": [
@@ -20990,11 +21806,11 @@
 ],
 [
 "Вызывает",
-"invMatchOf, isRepay, finLines, taxOf, taxPctOf (всего 6)"
+"invMatchOf, isRepay, finLines, taxPctOf, taxOf (всего 6)"
 ],
 [
 "Его используют",
-"fin.ts, fin-check.ts, analytics-parity.ts, buildAnalytics, plOf (всего 5)"
+"fin.ts, planfact-check.ts, fin-check.ts, analytics-parity.ts, buildAnalytics (всего 6)"
 ]
 ],
 "web_src_features_analytics_logic_parserate": [
@@ -21052,7 +21868,7 @@
 ],
 [
 "Его используют",
-"buildAnalytics, pace.ts, monthPlan (всего 3)"
+"planFact.ts, buildAnalytics, pace.ts, planFact, monthPlan (всего 5)"
 ]
 ],
 "web_src_features_analytics_logic_pldays": [
@@ -21338,11 +22154,11 @@
 ],
 [
 "Подключает",
-"analytics/logic.ts, analytics/cost.ts, fmt, base.ts, util.ts (всего 19)"
+"analytics/logic.ts, fmt, analytics/cost.ts, util.ts, base.ts (всего 19)"
 ],
 [
 "Файл подключают",
-"TabMore.tsx, TabRevenue.tsx, TabGoods.tsx, analytics/Strip.tsx (всего 4)"
+"FinPlan.tsx, TabMore.tsx, TabRevenue.tsx, TabGoods.tsx, analytics/Strip.tsx (всего 5)"
 ]
 ],
 "web_src_features_analytics_pace_fmtshort": [
@@ -21404,7 +22220,7 @@
 ],
 [
 "Его используют",
-"TabMore.tsx, TabRevenue.tsx, TabGoods.tsx, analytics/Strip.tsx, TabRevenue (всего 20)"
+"FinPlan.tsx, TabMore.tsx, TabRevenue.tsx, TabGoods.tsx, analytics/Strip.tsx (всего 23)"
 ]
 ],
 "web_src_features_analytics_pace_mn": [
@@ -21440,7 +22256,7 @@
 ],
 [
 "Вызывает",
-"plPrevShares, plConf (всего 2)"
+"plConf, plPrevShares (всего 2)"
 ],
 [
 "Его используют",
@@ -21476,7 +22292,7 @@
 ],
 [
 "Вызывает",
-"today, mln, monthEnd, plOff, monthPlan (всего 7)"
+"mln, today, monthEnd, plOff, monthPlan (всего 7)"
 ],
 [
 "Его используют",
@@ -21586,11 +22402,11 @@
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, motion.ts, base.ts (всего 15)"
+"react, utils.ts, web_src_lib_utils_cn, motion.ts, util.ts (всего 15)"
 ],
 [
 "Файл подключают",
-"FinBlocks.tsx, AnalyticsPage.tsx, LensPage.tsx, TabMore.tsx, Puzzle.tsx (всего 12)"
+"FinBlocks.tsx, AnalyticsPage.tsx, FinPlan.tsx, TabMore.tsx, LensPage.tsx (всего 13)"
 ]
 ],
 "web_src_features_analytics_parts_dim": [
@@ -21608,7 +22424,7 @@
 ],
 [
 "Его используют",
-"FinBlocks.tsx, Blocks.tsx, widgets.tsx, renderW, BlockPay (всего 10)"
+"FinBlocks.tsx, FinPlan.tsx, Blocks.tsx, widgets.tsx, renderW (всего 12)"
 ]
 ],
 "web_src_features_analytics_parts_empty": [
@@ -21626,7 +22442,7 @@
 ],
 [
 "Его используют",
-"AnalyticsPage.tsx, LensPage.tsx, TabMore.tsx, TabRevenue.tsx, TabGoods.tsx (всего 11)"
+"AnalyticsPage.tsx, TabMore.tsx, LensPage.tsx, TabRevenue.tsx, TabGoods.tsx (всего 11)"
 ]
 ],
 "web_src_features_analytics_parts_hintof": [
@@ -21831,6 +22647,1066 @@
 "Tile (всего 1)"
 ]
 ],
+"web_src_features_analytics_perhead": [
+[
+"Что это",
+"Файл"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/perHead.ts, строка 1"
+],
+[
+"Что делает",
+"«Выручка на сотрудника» (показатель 71 вкладки «Точки»): выручка выбранного периода ÷ сколько людей в среднем работало. Чистые функции без React. Считается отдельно от buildAnalytics (его список показателей сверяет parity) и только для владельца и админа: ограниченным ролям «Платежи» не приходят.…"
+],
+[
+"Внутри",
+"6 частей (функции, значения)"
+],
+[
+"Подключает",
+"sales/logic.ts, pay/logic.ts, lib/types.ts, analytics/cost.ts, kpiLogic.ts (всего 23)"
+],
+[
+"Файл подключают",
+"TabMore.tsx, planfact-check.ts (всего 2)"
+]
+],
+"web_src_features_analytics_perhead_head_from": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/perHead.ts, строка 16"
+],
+[
+"Что делает",
+"с этого месяца зарплаты ведутся строкой на человека; раньше — одной строкой, штат не посчитать"
+]
+],
+"web_src_features_analytics_perhead_headrow": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/perHead.ts, строка 18"
+],
+[
+"Что делает",
+"staff и sellers — в среднем за дни работы точки в периоде; per — выручка на одного, null — людей или продаж нет; closed — последний рабочий день внутри периода"
+]
+],
+"web_src_features_analytics_perhead_mandays": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/perHead.ts, строка 36"
+],
+[
+"Что делает",
+"человеко-дни точки p за дни a…b одного месяца: сотрудники и продавцы. Продавец KPI — по дням, когда он числится на точке; его строка зарплаты (seller.pay) второй раз не считается, даже если в сами дни a…b он ещё или уже не работал: строка зарплаты действует весь месяц, поэтому и связь смотрится по…"
+],
+[
+"Вызывает",
+"isOn, list, addD, monthEnd, inRange (всего 7)"
+],
+[
+"Его используют",
+"perHead (всего 1)"
+]
+],
+"web_src_features_analytics_perhead_max": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/perHead.ts, строка 30"
+],
+[
+"Что делает",
+"о файле: «Выручка на сотрудника» (показатель 71 вкладки «Точки»): выручка выбранного периода ÷ сколько людей в среднем работало. Чистые функции без React. Считается отдельно от buildAnalytics (его список показателей сверяет parity) и только для владельца и админа: ограниченным ролям «Платежи» не приходят.…"
+]
+],
+"web_src_features_analytics_perhead_min": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/perHead.ts, строка 30"
+],
+[
+"Что делает",
+"о файле: «Выручка на сотрудника» (показатель 71 вкладки «Точки»): выручка выбранного периода ÷ сколько людей в среднем работало. Чистые функции без React. Считается отдельно от buildAnalytics (его список показателей сверяет parity) и только для владельца и админа: ограниченным ролям «Платежи» не приходят.…"
+]
+],
+"web_src_features_analytics_perhead_perhead": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/perHead.ts, строка 50"
+],
+[
+"Что делает",
+"выручка на сотрудника и на продавца за from…to (включительно) по точкам pts и по сети; погашения долгов не входят, будущие дни отрезаются по сегодня"
+],
+[
+"Вызывает",
+"addM, addD, isRepay, kpiCfgOf, monthEnd (всего 8)"
+],
+[
+"Его используют",
+"TabMore.tsx, planfact-check.ts, TabPoints (всего 3)"
+]
+],
+"web_src_features_analytics_planfact": [
+[
+"Что это",
+"Файл"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 1"
+],
+[
+"Что делает",
+"«План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+],
+[
+"Внутри",
+"50 частей (функции, значения)"
+],
+[
+"Подключает",
+"fin.ts, analytics/logic.ts, pay/logic.ts, lib/types.ts, beLogic.ts (всего 35)"
+],
+[
+"Файл подключают",
+"FinPlan.tsx, planfact-check.ts, TabFin.tsx (всего 3)"
+]
+],
+"web_src_features_analytics_planfact_art_g": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 201"
+],
+[
+"Что делает",
+"группа ручной суммы статьи «Окупаемости» (settings/breakeven): записей у неё нет, статья говорит сама"
+]
+],
+"web_src_features_analytics_planfact_artssum": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 242"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+],
+[
+"Его используют",
+"planOf (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_basemonths": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 233"
+],
+[
+"Что делает",
+"месяцы с отчётом до M, последние три (по возрастанию); arts — только отчёты со статьями расходов"
+],
+[
+"Вызывает",
+"histOf (всего 1)"
+],
+[
+"Его используют",
+"planOf (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_bystaff": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 245"
+],
+[
+"Что делает",
+"зарплаты месяца ведутся по сотрудникам: в «Платежах» действует хотя бы одна строка зарплаты с точкой. Раньше так не велось, и нынешние «Платежи» прошлых месяцев не описывают (аренда и оклады были другими)"
+],
+[
+"Вызывает",
+"isOn, list, inRange (всего 3)"
+],
+[
+"Его используют",
+"planOf (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_catgroup": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 67"
+],
+[
+"Что делает",
+"группа по категории платежа: «Сервисы» с налогом в названии — налоги; «Прочее» и «Долги» ничего не говорят — решают слова"
+],
+[
+"Вызывает",
+"wordGroup (всего 1)"
+],
+[
+"Его используют",
+"payGroups, pfGroup (всего 2)"
+]
+],
+"web_src_features_analytics_planfact_e": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 36"
+],
+[
+"Что делает",
+"слово с начала (окончание любое): «такси», «таксисту»; e — слово целиком"
+]
+],
+"web_src_features_analytics_planfact_emptygroups": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 190"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+],
+[
+"Его используют",
+"planFact, histGroups, payGroups (всего 3)"
+]
+],
+"web_src_features_analytics_planfact_fee": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 40"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+]
+],
+"web_src_features_analytics_planfact_groups": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 189"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+]
+],
+"web_src_features_analytics_planfact_histgroups": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 193"
+],
+[
+"Что делает",
+"статьи отчёта месяца, разложенные по строкам 3–11"
+],
+[
+"Вызывает",
+"finKind, matchCat, mgrWordsOf, opGroup, emptyGroups (всего 6)"
+],
+[
+"Его используют",
+"planFact, planOf (всего 2)"
+]
+],
+"web_src_features_analytics_planfact_histitems": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 177"
+],
+[
+"Что делает",
+"статьи отчёта без процентов по кредиту: при credit.inOpex проценты сидят статьёй внутри расходов — её сумма уходит в «Кредит» (interest). Статья ищется по слову; не нашлась — по совпадению суммы, и это помечается: так можно забрать чужую статью"
+],
+[
+"Его используют",
+"planFact, planOf, histGroups (всего 3)"
+]
+],
+"web_src_features_analytics_planfact_histop": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 188"
+],
+[
+"Что делает",
+"расходы отчёта без процентов — как шаг «Расходы» в №60"
+],
+[
+"Его используют",
+"planFact (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_isop": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 32"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+],
+[
+"Его используют",
+"planFact, opGroup, payGroups (всего 3)"
+]
+],
+"web_src_features_analytics_planfact_masterplan": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 237"
+],
+[
+"Что делает",
+"работа мастера в плане: среднее последних (до трёх) месяцев до M, где она была; не было — 0"
+],
+[
+"Вызывает",
+"addM, masterByPoint (всего 2)"
+],
+[
+"Его используют",
+"planOf (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_matchcat": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 89"
+],
+[
+"Что делает",
+"категория платежа, чьи слова поиска есть в названии (так имена сотрудников остаются в данных, а не в коде): сначала действующие в месяце, потом остальные"
+],
+[
+"Вызывает",
+"isOn, list, matcher, inRange, wordGroup (всего 5)"
+],
+[
+"Его используют",
+"planFact, histGroups, monthGroups (всего 3)"
+]
+],
+"web_src_features_analytics_planfact_monthgroups": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 219"
+],
+[
+"Что делает",
+"записи расходов месяца по строкам 3–11: платежи точек и общие, штрафы и надбавки, расходы дня, прочие (Общее), бонусы и работа мастера"
+],
+[
+"Вызывает",
+"finKind, matchCat, opGroup, payGroups (всего 4)"
+],
+[
+"Его используют",
+"planFact (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_okown": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 98"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+],
+[
+"Его используют",
+"pfOwnOf, pfMerge (всего 2)"
+]
+],
+"web_src_features_analytics_planfact_opgroup": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 84"
+],
+[
+"Что делает",
+"то же внутри операционных расходов (строки 3–11): менеджер, кредит и налог с оборота здесь — не свои строки, а статья расходов"
+],
+[
+"Вызывает",
+"pfGroup, wordGroup, isOp (всего 3)"
+],
+[
+"Его используют",
+"planFact, histGroups, monthGroups (всего 3)"
+]
+],
+"web_src_features_analytics_planfact_paygroups": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 203"
+],
+[
+"Что делает",
+"начисления «Платежей» месяца (точки и «Общее», ручные суммы «Окупаемости») по строкам 3–11: они и в факте, и — оклады, аренда, сервисы — в плане"
+],
+[
+"Вызывает",
+"wordGroup, catGroup, emptyGroups, isOp (всего 4)"
+],
+[
+"Его используют",
+"planOf, monthGroups (всего 2)"
+]
+],
+"web_src_features_analytics_planfact_pf_edit": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 31"
+],
+[
+"Что делает",
+"строки, у которых можно задать свою плановую сумму (выручка — в разделе «План»; выплата менеджеру зависит от прибыли — плана у неё нет)"
+],
+[
+"Его используют",
+"FinPlan.tsx, planfact-check.ts (всего 2)"
+]
+],
+"web_src_features_analytics_planfact_pf_err": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 116"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+],
+[
+"Его используют",
+"planfact-check.ts (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_pf_label": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 23"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+],
+[
+"Его используют",
+"FinPlan.tsx (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_pf_max": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 97"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+]
+],
+"web_src_features_analytics_planfact_pf_no_credit": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 248"
+],
+[
+"Что делает",
+"пояснение к плану 0 по кредиту: без нуля пропал бы и план прибыли"
+],
+[
+"Его используют",
+"FinPlan.tsx, planfact-check.ts (всего 2)"
+]
+],
+"web_src_features_analytics_planfact_pf_op": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 29"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+],
+[
+"Его используют",
+"planfact-check.ts (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_pf_words": [
+[
+"Что это",
+"Константа (настройка)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 46"
+],
+[
+"Что делает",
+"Слова названий расходов → группа. Одна таблица на всё: при совпадении нескольких групп — первая по порядку. Название приводится к нижнему регистру, «ё» → «е». Имён людей и названий контрагентов здесь быть не должно: зарплатные строки с именем узнаются по словам поиска платежа (settings «Платежей»)…"
+]
+],
+"web_src_features_analytics_planfact_pfavg": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 156"
+],
+[
+"Что делает",
+"строка в одном отчёте среднего: месяц, сумма и статьи"
+],
+[
+"Его используют",
+"FinPlan.tsx (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_pfdiff": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 301"
+],
+[
+"Что делает",
+"отклонение от плана base: сумма и доля; цвет — расход больше плана на 10 % с лишним — «минус», меньше — «плюс», в пределах 10 % — нейтрально; good — выручка и прибыль, наоборот. План 0 или прочерк — ни доли, ни цвета; отрицательный факт — только разница, но убыток вместо плановой прибыли — «минус»"
+],
+[
+"Его используют",
+"planfact-check.ts, planFact (всего 2)"
+]
+],
+"web_src_features_analytics_planfact_pfgroup": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 76"
+],
+[
+"Что делает",
+"Группа расхода по названию: 1) класс finKind (менеджер, карго, налог с оборота, кредит: «аванс менеджеру» — не зарплата, «доставка из Китая» — карго); 2) комиссия банка; 3) категория платежа cat, чьи слова поиска нашлись в названии; 4) таблица слов; неизвестное и пустое — «Прочее»"
+],
+[
+"Вызывает",
+"normS, finKind, wordGroup, catGroup (всего 4)"
+],
+[
+"Его используют",
+"planfact-check.ts, opGroup (всего 2)"
+]
+],
+"web_src_features_analytics_planfact_pfinfo": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 291"
+],
+[
+"Что делает",
+"пояснения к таблице — в подсказку у заголовка блока (значок i); hist — месяц по отчёту, live — месяц идёт"
+],
+[
+"Его используют",
+"TabFin.tsx, TabFin (всего 2)"
+]
+],
+"web_src_features_analytics_planfact_pfitem": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 127"
+],
+[
+"Что делает",
+"запись, из которой сложилась сумма: pay — начисление из «Платежей» (за весь месяц сразу); part — часть строки «Зарплаты»"
+],
+[
+"Его используют",
+"FinPlan.tsx (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_pfkey": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 21"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+],
+[
+"Его используют",
+"FinPlan.tsx (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_pfmerge": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 107"
+],
+[
+"Что делает",
+"Документ для записи: на свежепрочитанный raw накладываются только изменённые строки ch месяца M (число — своя сумма, null — убрать), остальные строки и месяцы остаются как в базе: правка другой строки из второй вкладки не теряется. Нет своих сумм — месяц убирается. errors — что не так с числами"
+],
+[
+"Вызывает",
+"pfOwnOf, okOwn (всего 2)"
+],
+[
+"Его используют",
+"FinPlan.tsx, planfact-check.ts, PlanForm (всего 3)"
+]
+],
+"web_src_features_analytics_planfact_pfopkey": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 20"
+],
+[
+"Что делает",
+"строки 3–11: из них складываются «Расходы всего»"
+]
+],
+"web_src_features_analytics_planfact_pfown": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 96"
+],
+[
+"Что делает",
+"---------- свои плановые суммы (settings/planfact) ----------"
+]
+],
+"web_src_features_analytics_planfact_pfownof": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 100"
+],
+[
+"Что делает",
+"свои суммы месяца из settings/planfact; неизвестные строки и битые числа пропускаются"
+],
+[
+"Вызывает",
+"okOwn (всего 1)"
+],
+[
+"Его используют",
+"FinPlan.tsx, planfact-check.ts, planFact, PlanForm, pfMerge (всего 5)"
+]
+],
+"web_src_features_analytics_planfact_pfparse": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 119"
+],
+[
+"Что делает",
+"сумма из поля формы: цифры и пробелы (любые, и неразрывные); копейки в конце («5 000 000,00») отбрасываются, только когда целая часть не короче 4 цифр: «1,5» — это, скорее всего, полтора миллиона, а не один сум; пусто — null (считать самой); «1,5», буквы, минус, «млн», «1e5» — err"
+],
+[
+"Его используют",
+"FinPlan.tsx, planfact-check.ts, PlanForm (всего 3)"
+]
+],
+"web_src_features_analytics_planfact_pfpct": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 311"
+],
+[
+"Что делает",
+"процент от мелкой базы ничего не говорит («+1819 %»): отклонение больше 200 % или план мельче 1 % всех плановых расходов — вместо процента «в N раз» (times), а если разница не кратная — только сумма"
+],
+[
+"Его используют",
+"planfact-check.ts, planFact (всего 2)"
+]
+],
+"web_src_features_analytics_planfact_pfpick": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 154"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+]
+],
+"web_src_features_analytics_planfact_pfrow": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 129"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+],
+[
+"Его используют",
+"FinPlan.tsx (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_pfrowkey": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 22"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+],
+[
+"Его используют",
+"planfact-check.ts (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_pftone": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 128"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+]
+],
+"web_src_features_analytics_planfact_plancell": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 246"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+]
+],
+"web_src_features_analytics_planfact_planfact": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 320"
+],
+[
+"Что делает",
+"«План-факт» месяца M; null — месяц в будущем или раньше сентября 2026 (как finMonth)"
+],
+[
+"Вызывает",
+"finMonth, finLines, monthEnd, planOf, histGroups (всего 19)"
+],
+[
+"Его используют",
+"FinPlan.tsx, planfact-check.ts, BlockPlanFact, PF (всего 4)"
+]
+],
+"web_src_features_analytics_planfact_plankey": [
+[
+"Что это",
+"Описание данных (тип)"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 249"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+]
+],
+"web_src_features_analytics_planfact_planof": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 253"
+],
+[
+"Что делает",
+"расчётный план строк 2–13 (без своих сумм): среднее по отчётам; оклады, аренда и кредит — начисления месяца из «Платежей», если зарплаты месяца ведутся по сотрудникам (byStaff), иначе тоже среднее; сервисы и налоги — большее из двух: в «Платежах» нет комиссий и разовых услуг, а в отчётах — новых…"
+],
+[
+"Вызывает",
+"beCfgOf, beRates, histGroups, taxPctOf, payGroups (всего 11)"
+],
+[
+"Его используют",
+"planFact (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_sumi": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 191"
+],
+[
+"Что делает",
+"о файле: «План-факт» месяца (показатель 70 вкладки «Финансы»): план расходов по отчётам и «Платежам», факт — тот же, что в P&L (№60), и «оплачено деньгами». Чистые функции без React; «сегодня» передаётся снаружи. Расчёты P&L здесь не повторяются: итоги берутся из finMonth, записи — из monthParts (fin.ts)…"
+],
+[
+"Его используют",
+"planFact, planOf (всего 2)"
+]
+],
+"web_src_features_analytics_planfact_w": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 36"
+],
+[
+"Что делает",
+"слово с начала (окончание любое): «такси», «таксисту»; e — слово целиком"
+]
+],
+"web_src_features_analytics_planfact_whyflat": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 316"
+],
+[
+"Что делает",
+"почему у строки с отклонением нет цвета (по самим числам): убыток, план 0, обычный разброс"
+],
+[
+"Его используют",
+"planFact (всего 1)"
+]
+],
+"web_src_features_analytics_planfact_wordgroup": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/planFact.ts, строка 61"
+],
+[
+"Что делает",
+"группа по таблице слов; null — слов не нашлось; strong — без слабых слов"
+],
+[
+"Вызывает",
+"normS (всего 1)"
+],
+[
+"Его используют",
+"matchCat, opGroup, payGroups, pfGroup, catGroup (всего 5)"
+]
+],
 "web_src_features_analytics_puzzle": [
 [
 "Что это",
@@ -21966,7 +23842,7 @@
 ],
 [
 "Его используют",
-"LensPage.tsx, TabMore.tsx, TabRevenue.tsx, TabGoods.tsx (всего 4)"
+"TabMore.tsx, LensPage.tsx, TabRevenue.tsx, TabGoods.tsx (всего 4)"
 ]
 ],
 "web_src_features_analytics_puzzle_piece": [
@@ -21988,7 +23864,7 @@
 ],
 [
 "Его используют",
-"PayPage.tsx, UsersTab.tsx, PlanPage.tsx, LensPage.tsx, Salary.tsx (всего 45)"
+"PayPage.tsx, UsersTab.tsx, PlanPage.tsx, TabMore.tsx, LensPage.tsx (всего 45)"
 ]
 ],
 "web_src_features_analytics_puzzle_pieceprops": [
@@ -22032,7 +23908,7 @@
 ],
 [
 "Его используют",
-"PayPage.tsx, PlanPage.tsx, LensPage.tsx, TabMore.tsx, PayPage (всего 19)"
+"PayPage.tsx, PlanPage.tsx, TabMore.tsx, LensPage.tsx, PayPage (всего 19)"
 ]
 ],
 "web_src_features_analytics_puzzle_pzstrip": [
@@ -22268,7 +24144,7 @@
 ],
 [
 "Что делает",
-"Вкладка «Финансы» (показатели 60–69): свой переключатель месяца, не зависит от периода вверху страницы."
+"Вкладка «Финансы» (показатели 60–70): свой переключатель месяца, не зависит от периода вверху страницы."
 ],
 [
 "Внутри",
@@ -22276,7 +24152,7 @@
 ],
 [
 "Подключает",
-"fin.ts, react, FinBlocks.tsx, Segments, analytics/cost.ts (всего 30)"
+"fin.ts, react, FinBlocks.tsx, Segments, planFact.ts (всего 34)"
 ],
 [
 "Файл подключают",
@@ -22290,7 +24166,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabFin.tsx, строка 19"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabFin.tsx, строка 21"
 ],
 [
 "Что делает",
@@ -22308,11 +24184,11 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabFin.tsx, строка 14"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabFin.tsx, строка 16"
 ],
 [
 "Что делает",
-"о файле: Вкладка «Финансы» (показатели 60–69): свой переключатель месяца, не зависит от периода вверху страницы."
+"о файле: Вкладка «Финансы» (показатели 60–70): свой переключатель месяца, не зависит от периода вверху страницы."
 ],
 [
 "Его используют",
@@ -22326,7 +24202,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabFin.tsx, строка 16"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabFin.tsx, строка 18"
 ],
 [
 "Что делает",
@@ -22340,11 +24216,11 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabFin.tsx, строка 13"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabFin.tsx, строка 15"
 ],
 [
 "Что делает",
-"о файле: Вкладка «Финансы» (показатели 60–69): свой переключатель месяца, не зависит от периода вверху страницы."
+"о файле: Вкладка «Финансы» (показатели 60–70): свой переключатель месяца, не зависит от периода вверху страницы."
 ],
 [
 "Его используют",
@@ -22358,15 +24234,15 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabFin.tsx, строка 24"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabFin.tsx, строка 26"
 ],
 [
 "Что делает",
-"о файле: Вкладка «Финансы» (показатели 60–69): свой переключатель месяца, не зависит от периода вверху страницы."
+"о файле: Вкладка «Финансы» (показатели 60–70): свой переключатель месяца, не зависит от периода вверху страницы."
 ],
 [
 "Вызывает",
-"Segments, Piece, Puzzle, BlockPL, finMonth (всего 19)"
+"Segments, Piece, BlockPlanFact, Puzzle, finMonth (всего 21)"
 ],
 [
 "Его используют",
@@ -22542,7 +24418,7 @@
 ],
 [
 "Вызывает",
-"fmt, Piece, pl, Puzzle, mln (всего 16)"
+"fmt, Piece, pl, mln, Puzzle (всего 16)"
 ],
 [
 "Его используют",
@@ -22564,7 +24440,7 @@
 ],
 [
 "Вызывает",
-"fmt, Scroll, pctF, goProps, mln (всего 7)"
+"fmt, Scroll, pctF, mln, goProps (всего 7)"
 ],
 [
 "Его используют",
@@ -22586,11 +24462,11 @@
 ],
 [
 "Внутри",
-"20 частей (функции, значения)"
+"23 частей (функции, значения)"
 ],
 [
 "Подключает",
-"react, analytics/logic.ts, utils.ts, web_src_lib_utils_cn, fmt (всего 38)"
+"react, analytics/logic.ts, utils.ts, web_src_lib_utils_cn, fmt (всего 43)"
 ],
 [
 "Файл подключают",
@@ -22604,7 +24480,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 44"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 46"
 ],
 [
 "Что делает",
@@ -22622,7 +24498,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 190"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 238"
 ],
 [
 "Что делает",
@@ -22644,7 +24520,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 43"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 45"
 ],
 [
 "Что делает",
@@ -22662,7 +24538,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 17"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 19"
 ],
 [
 "Что делает",
@@ -22676,7 +24552,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 27"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 29"
 ],
 [
 "Что делает",
@@ -22698,11 +24574,55 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 38"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 40"
 ],
 [
 "Что делает",
 "о файле: Вкладки «Точки», «Чеки», «Касса и оплаты», «Прибыль и скидки»: пазлы на общих деталях (уголки, перемычки)."
+]
+],
+"web_src_features_analytics_tabmore_headc": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 91"
+],
+[
+"Что делает",
+"«Выручка на сотрудника»: сеть крупно, рядом — точки; под числом — раздельно: сколько сотрудников и сколько приходится на продавца"
+],
+[
+"Вызывает",
+"fmt, dShort, pointColor, mln, ppl (всего 5)"
+],
+[
+"Его используют",
+"TabPoints (всего 1)"
+]
+],
+"web_src_features_analytics_tabmore_headnote": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 86"
+],
+[
+"Что делает",
+"что не вошло в расчёт — заметкой рядом с заголовком"
+],
+[
+"Вызывает",
+"dShort (всего 1)"
+],
+[
+"Его используют",
+"TabPoints (всего 1)"
 ]
 ],
 "web_src_features_analytics_tabmore_heatc": [
@@ -22712,7 +24632,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 170"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 218"
 ],
 [
 "Что делает",
@@ -22734,7 +24654,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 42"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 44"
 ],
 [
 "Что делает",
@@ -22752,7 +24672,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 41"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 43"
 ],
 [
 "Что делает",
@@ -22766,7 +24686,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 214"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 262"
 ],
 [
 "Что делает",
@@ -22788,7 +24708,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 236"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 284"
 ],
 [
 "Что делает",
@@ -22810,7 +24730,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 148"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 196"
 ],
 [
 "Что делает",
@@ -22825,6 +24745,24 @@
 "TabPoints (всего 1)"
 ]
 ],
+"web_src_features_analytics_tabmore_ppl": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 84"
+],
+[
+"Что делает",
+"людей в среднем: «2», «4,3»"
+],
+[
+"Его используют",
+"HeadC (всего 1)"
+]
+],
 "web_src_features_analytics_tabmore_tabcash": [
 [
 "Что это",
@@ -22832,7 +24770,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 86"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 134"
 ],
 [
 "Что делает",
@@ -22840,7 +24778,7 @@
 ],
 [
 "Вызывает",
-"fmt, Piece, Scroll, Puzzle, mln (всего 17)"
+"fmt, Piece, Scroll, mln, Puzzle (всего 17)"
 ],
 [
 "Его используют",
@@ -22854,7 +24792,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 68"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 116"
 ],
 [
 "Что делает",
@@ -22876,7 +24814,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 47"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 49"
 ],
 [
 "Что делает",
@@ -22884,7 +24822,7 @@
 ],
 [
 "Вызывает",
-"Piece, Puzzle, layout, WBody, HeatC (всего 9)"
+"Piece, Puzzle, layout, perHead, WBody (всего 12)"
 ],
 [
 "Его используют",
@@ -22898,7 +24836,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 121"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 169"
 ],
 [
 "Что делает",
@@ -22906,7 +24844,7 @@
 ],
 [
 "Вызывает",
-"Piece, pctF, Puzzle, mln, layout (всего 15)"
+"Piece, pctF, mln, Puzzle, layout (всего 15)"
 ],
 [
 "Его используют",
@@ -22920,7 +24858,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 39"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 41"
 ],
 [
 "Что делает",
@@ -22934,7 +24872,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 16"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 18"
 ],
 [
 "Что делает",
@@ -22948,7 +24886,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 22"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 24"
 ],
 [
 "Что делает",
@@ -22970,7 +24908,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 20"
+"Раздел сайта «Аналитика» · web/src/features/analytics/TabMore.tsx, строка 22"
 ],
 [
 "Что делает",
@@ -23000,7 +24938,7 @@
 ],
 [
 "Подключает",
-"analytics/logic.ts, utils.ts, web_src_lib_utils_cn, fmt, base.ts (всего 40)"
+"analytics/logic.ts, utils.ts, web_src_lib_utils_cn, fmt, util.ts (всего 40)"
 ],
 [
 "Файл подключают",
@@ -23150,7 +25088,7 @@
 ],
 [
 "Вызывает",
-"fmt, dShort, today, mln, wOf (всего 10)"
+"fmt, dShort, mln, today, wOf (всего 10)"
 ],
 [
 "Его используют",
@@ -23172,7 +25110,7 @@
 ],
 [
 "Вызывает",
-"Piece, dShort, Puzzle, mln, layout (всего 19)"
+"Piece, dShort, mln, Puzzle, layout (всего 19)"
 ],
 [
 "Его используют",
@@ -23376,7 +25314,7 @@
 ],
 [
 "Файл подключают",
-"AnalyticsPage.tsx, analytics/parts.tsx, TabFin.tsx (всего 3)"
+"AnalyticsPage.tsx, TabMore.tsx, planfact-check.ts, analytics/parts.tsx, TabFin.tsx (всего 5)"
 ]
 ],
 "web_src_features_analytics_texts_all_ids": [
@@ -23394,7 +25332,7 @@
 ],
 [
 "Его используют",
-"AnalyticsPage.tsx (всего 1)"
+"AnalyticsPage.tsx, planfact-check.ts (всего 2)"
 ]
 ],
 "web_src_features_analytics_texts_hint": [
@@ -23448,7 +25386,7 @@
 ],
 [
 "Его используют",
-"AnalyticsPage.tsx, TabFin.tsx (всего 2)"
+"AnalyticsPage.tsx, TabMore.tsx, TabFin.tsx (всего 3)"
 ]
 ],
 "web_src_features_analytics_util": [
@@ -23470,7 +25408,7 @@
 ],
 [
 "Файл подключают",
-"fin.ts, analytics/logic.ts, FinBlocks.tsx, AnalyticsPage.tsx, analytics/cost.ts (всего 33)"
+"fin.ts, analytics/logic.ts, FinBlocks.tsx, AnalyticsPage.tsx, planFact.ts (всего 36)"
 ]
 ],
 "web_src_features_analytics_util_addd": [
@@ -23492,7 +25430,7 @@
 ],
 [
 "Его используют",
-"fin.ts, analytics/logic.ts, base.ts, analytics-parity.ts, buildAnalytics (всего 16)"
+"fin.ts, analytics/logic.ts, base.ts, analytics-parity.ts, buildAnalytics (всего 19)"
 ]
 ],
 "web_src_features_analytics_util_daysbetween": [
@@ -23514,7 +25452,7 @@
 ],
 [
 "Его используют",
-"base.ts, rangeOf, prevList (всего 3)"
+"base.ts, perHead.ts, rangeOf, perHead, prevList (всего 6)"
 ]
 ],
 "web_src_features_analytics_util_dlong": [
@@ -23572,7 +25510,7 @@
 ],
 [
 "Его используют",
-"analytics/logic.ts, FinBlocks.tsx, AnalyticsPage.tsx, StockFile.tsx, LensPage.tsx (всего 36)"
+"analytics/logic.ts, FinBlocks.tsx, AnalyticsPage.tsx, FinPlan.tsx, StockFile.tsx (всего 41)"
 ]
 ],
 "web_src_features_analytics_util_fmt": [
@@ -23590,7 +25528,7 @@
 ],
 [
 "Его используют",
-"analytics/logic.ts, FinBlocks.tsx, StockFile.tsx, TabMore.tsx, TabRevenue.tsx (всего 78)"
+"analytics/logic.ts, FinBlocks.tsx, FinPlan.tsx, StockFile.tsx, TabMore.tsx (всего 86)"
 ]
 ],
 "web_src_features_analytics_util_fmtm": [
@@ -23626,7 +25564,7 @@
 ],
 [
 "Его используют",
-"analytics/logic.ts, base.ts, pace.ts, monthOf, needPerDay (всего 9)"
+"analytics/logic.ts, planFact.ts, base.ts, pace.ts, perHead.ts (всего 14)"
 ]
 ],
 "web_src_features_analytics_util_months": [
@@ -23662,7 +25600,7 @@
 ],
 [
 "Его используют",
-"fin.ts, FinBlocks.tsx, analytics/Strip.tsx, TabFin.tsx, pace.ts (всего 8)"
+"fin.ts, FinBlocks.tsx, FinPlan.tsx, TabFin.tsx, analytics/Strip.tsx (всего 9)"
 ]
 ],
 "web_src_features_analytics_util_newid": [
@@ -23712,7 +25650,7 @@
 ],
 [
 "Его используют",
-"analytics/logic.ts, analytics/cost.ts, pointRecon.ts, stock-margin/logic.ts, StockNew.tsx (всего 23)"
+"analytics/logic.ts, planFact.ts, analytics/cost.ts, pointRecon.ts, stock-margin/logic.ts (всего 26)"
 ]
 ],
 "web_src_features_analytics_util_parseamt": [
@@ -23762,7 +25700,7 @@
 ],
 [
 "Его используют",
-"fin.ts, analytics/logic.ts, FinBlocks.tsx, AnalyticsPage.tsx, Blocks.tsx (всего 21)"
+"fin.ts, analytics/logic.ts, FinBlocks.tsx, AnalyticsPage.tsx, FinPlan.tsx (всего 24)"
 ]
 ],
 "web_src_features_analytics_util_reesc": [
@@ -23984,7 +25922,7 @@
 ],
 [
 "Вызывает",
-"Segments, fmt, RowCards, fmtM, dShort (всего 23)"
+"Segments, fmt, RowCards, dShort, fmtM (всего 23)"
 ],
 [
 "Его используют",
@@ -25878,7 +27816,7 @@
 ],
 [
 "Подключает",
-"Button, react, useIsPhone, utils.ts, web_src_lib_utils_cn (всего 58)"
+"Button, react, useIsPhone, utils.ts, pay/logic.ts (всего 58)"
 ],
 [
 "Файл подключают",
@@ -26204,7 +28142,7 @@
 ],
 [
 "Его используют",
-"Разделы: где код в каждой версии, Таблицы, Роли доступа (с 16.11.2026, права-переключатели с 17.11.2026), 2.5 `supabase/` — исходники сервера (16 файлов), Разделы сайта — подробности в правилах (всего 5)"
+"Разделы: где код в каждой версии, Таблицы, 2.5 `supabase/` — исходники сервера (16 файлов), Разделы сайта — подробности в правилах, Роли доступа (с 16.11.2026, права-переключатели с 17.11.2026) (всего 5)"
 ]
 ],
 "web_src_features_chat_api_chatapi_messages": [
@@ -29386,7 +31324,7 @@
 ],
 [
 "Подключает",
-"react, sales/logic.ts, utils.ts, web_src_lib_utils_cn, pay/logic.ts (всего 40)"
+"react, sales/logic.ts, utils.ts, pay/logic.ts, web_src_lib_utils_cn (всего 40)"
 ],
 [
 "Файл подключают",
@@ -30238,7 +32176,7 @@
 ],
 [
 "Подключает",
-"react, Segments, Segments.tsx, RowCards, RowCards.tsx (всего 14)"
+"react, Segments, RowCards, Segments.tsx, RowCards.tsx (всего 14)"
 ],
 [
 "Файл подключают",
@@ -30556,7 +32494,7 @@
 ],
 [
 "Вызывает",
-"makeCtx, isClosed, fmtM, addM, fmt (всего 32)"
+"makeCtx, addM, isClosed, fmtM, fmt (всего 32)"
 ],
 [
 "Его используют",
@@ -31060,7 +32998,7 @@
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, pay/logic.ts, plan/logic.ts (всего 23)"
+"react, utils.ts, pay/logic.ts, web_src_lib_utils_cn, plan/logic.ts (всего 23)"
 ],
 [
 "Файл подключают",
@@ -31192,7 +33130,7 @@
 ],
 [
 "Подключает",
-"Button, react, useIsPhone, utils.ts, web_src_lib_utils_cn (всего 33)"
+"Button, react, useIsPhone, utils.ts, pay/logic.ts (всего 33)"
 ],
 [
 "Файл подключают",
@@ -31336,7 +33274,7 @@
 ],
 [
 "Подключает",
-"utils.ts, web_src_lib_utils_cn, pay/logic.ts, lib/types.ts, kassa/logic.ts (всего 18)"
+"utils.ts, pay/logic.ts, web_src_lib_utils_cn, lib/types.ts, kassa/logic.ts (всего 18)"
 ],
 [
 "Файл подключают",
@@ -31482,7 +33420,7 @@
 ],
 [
 "Вызывает",
-"Button, Segments, Card, SheetContent, pl (всего 47)"
+"Button, Segments, Card, SheetContent, Sheet (всего 47)"
 ]
 ],
 "web_src_features_kassa_logic": [
@@ -31628,7 +33566,7 @@
 ],
 [
 "Вызывает",
-"inKassa, val, fromRsv, isRsvIn, isBc (всего 9)"
+"val, inKassa, fromRsv, isRsvIn, isBc (всего 9)"
 ],
 [
 "Его используют",
@@ -32224,7 +34162,7 @@
 ],
 [
 "Его используют",
-"fin.ts, kassa/Journal.tsx, Steps.tsx, Journal, cashState (всего 10)"
+"fin.ts, kassa/Journal.tsx, Steps.tsx, Journal, cashState (всего 11)"
 ]
 ],
 "web_src_features_kassa_steps": [
@@ -32246,7 +34184,7 @@
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, pay/logic.ts, lucide-react (всего 22)"
+"react, utils.ts, pay/logic.ts, web_src_lib_utils_cn, lucide-react (всего 22)"
 ],
 [
 "Файл подключают",
@@ -32796,7 +34734,7 @@
 ],
 [
 "Вызывает",
-"useIsPhone, fmt, fmtM, dShort, Tip (всего 5)"
+"useIsPhone, fmt, dShort, fmtM, Tip (всего 5)"
 ],
 [
 "Его используют",
@@ -32968,7 +34906,7 @@
 ],
 [
 "Подключает",
-"analytics/cost.ts, fmt, base.ts, util.ts, fmtM (всего 21)"
+"fmt, analytics/cost.ts, util.ts, base.ts, fmtM (всего 21)"
 ],
 [
 "Файл подключают",
@@ -33180,7 +35118,7 @@
 ],
 [
 "Подключает",
-"Button, react, analytics/cost.ts, fmt, button.tsx (всего 22)"
+"Button, react, fmt, analytics/cost.ts, button.tsx (всего 22)"
 ],
 [
 "Файл подключают",
@@ -33870,7 +35808,7 @@
 ],
 [
 "Его используют",
-"useOffice.ts, useOffice, Таблицы, Где что лежит (таблица `public.docs`: col, id, data jsonb), Что делать (всего 5)"
+"useOffice.ts, useOffice, Где что лежит (таблица `public.docs`: col, id, data jsonb), Таблицы, Что делать (всего 5)"
 ]
 ],
 "web_src_features_office_logic_stale_ms": [
@@ -34310,7 +36248,7 @@
 ],
 [
 "Вызывает",
-"useIsPhone, Card, createScene, useOffice, useMedia (всего 20)"
+"useIsPhone, Card, createScene, useMedia, useOffice (всего 20)"
 ]
 ],
 "web_src_features_office_officepage_paneltabs": [
@@ -39286,7 +41224,7 @@
 ],
 [
 "Подключает",
-"pay/logic.ts, lib/types.ts, Data, kassa/logic.ts, isClosed (всего 19)"
+"pay/logic.ts, lib/types.ts, Data, kassa/logic.ts, addM (всего 19)"
 ],
 [
 "Файл подключают",
@@ -39326,7 +41264,7 @@
 ],
 [
 "Вызывает",
-"isOn, list, dueOf, matcher (всего 4)"
+"isOn, list, matcher, dueOf (всего 4)"
 ],
 [
 "Его используют",
@@ -39586,7 +41524,7 @@
 ],
 [
 "Файл подключают",
-"fin-check.ts, be-check.ts (всего 2)"
+"planfact-check.ts, fin-check.ts, be-check.ts (всего 3)"
 ]
 ],
 "web_src_features_pay_demo_demoextra": [
@@ -39608,7 +41546,7 @@
 ],
 [
 "Его используют",
-"fin-check.ts, be-check.ts (всего 2)"
+"planfact-check.ts, fin-check.ts, be-check.ts (всего 3)"
 ]
 ],
 "web_src_features_pay_demo_demofin": [
@@ -39652,7 +41590,7 @@
 ],
 [
 "Файл подключают",
-"lib/demoAll.ts (всего 1)"
+"planfact-check.ts, lib/demoAll.ts (всего 2)"
 ]
 ],
 "web_src_features_pay_demomaster_demomaster": [
@@ -39670,7 +41608,7 @@
 ],
 [
 "Его используют",
-"lib/demoAll.ts, demoAll (всего 2)"
+"planfact-check.ts, lib/demoAll.ts, demoAll (всего 3)"
 ]
 ],
 "web_src_features_pay_editor": [
@@ -39692,7 +41630,7 @@
 ],
 [
 "Подключает",
-"Button, react, fmt, utils.ts, web_src_lib_utils_cn (всего 50)"
+"Button, react, fmt, utils.ts, pay/logic.ts (всего 50)"
 ],
 [
 "Файл подключают",
@@ -39972,7 +41910,7 @@
 ],
 [
 "Вызывает",
-"isClosed, isOn, list, addDays, inKassa (всего 8)"
+"isClosed, isOn, list, matcher, addDays (всего 8)"
 ],
 [
 "Его используют",
@@ -40082,7 +42020,7 @@
 ],
 [
 "Файл подключают",
-"fin.ts, pay/logic.ts, masterLogic.ts, fin-check.ts, master-check.ts (всего 9)"
+"fin.ts, pay/logic.ts, masterLogic.ts, fin-check.ts, master-check.ts (всего 10)"
 ]
 ],
 "web_src_features_pay_kpilogic_cfgcache": [
@@ -40384,7 +42322,7 @@
 ],
 [
 "Его используют",
-"fin.ts, master-check.ts, KpiSettings.tsx, Mine.tsx, KpiPanel.tsx (всего 14)"
+"fin.ts, master-check.ts, KpiSettings.tsx, Mine.tsx, KpiPanel.tsx (всего 16)"
 ]
 ],
 "web_src_features_pay_kpilogic_kpiday": [
@@ -40448,7 +42386,7 @@
 ],
 [
 "Вызывает",
-"planEnv, plCalc, monthEnd, isRepay, planPoints (всего 18)"
+"planEnv, plCalc, isRepay, monthEnd, planPoints (всего 18)"
 ],
 [
 "Его используют",
@@ -40654,7 +42592,7 @@
 ],
 [
 "Его используют",
-"fin.ts, kpiMonth, payOfPts, kpiRow, sellerPointOn (всего 5)"
+"fin.ts, kpiMonth, sellerPointOn, kpiRow, sellersAt (всего 5)"
 ]
 ],
 "web_src_features_pay_kpilogic_readkpicfg": [
@@ -40786,7 +42724,7 @@
 ],
 [
 "Его используют",
-"sellersOn (всего 1)"
+"perHead.ts, perHead, manDays, sellersOn (всего 4)"
 ]
 ],
 "web_src_features_pay_kpilogic_sellerson": [
@@ -40942,7 +42880,7 @@
 ],
 [
 "Подключает",
-"Button, sales/logic.ts, fmt, utils.ts, web_src_lib_utils_cn (всего 22)"
+"Button, sales/logic.ts, fmt, utils.ts, pay/logic.ts (всего 22)"
 ],
 [
 "Файл подключают",
@@ -41410,7 +43348,7 @@
 ],
 [
 "Файл подключают",
-"fin.ts, sales/logic.ts, HomePage.tsx, TasksPage.tsx, PayPage.tsx (всего 42)"
+"fin.ts, sales/logic.ts, HomePage.tsx, TasksPage.tsx, PayPage.tsx (всего 44)"
 ]
 ],
 "web_src_features_pay_logic_accruemonths": [
@@ -41446,7 +43384,7 @@
 ],
 [
 "Его используют",
-"fin.ts, HomePage.tsx, PayPage.tsx, beLogic.ts, home/logic.ts (всего 30)"
+"fin.ts, HomePage.tsx, PayPage.tsx, beLogic.ts, planFact.ts (всего 34)"
 ]
 ],
 "web_src_features_pay_logic_adjsum": [
@@ -41728,7 +43666,7 @@
 ],
 [
 "Вызывает",
-"isOn, dim, inRange (всего 3)"
+"isOn, inRange, dim (всего 3)"
 ],
 [
 "Его используют",
@@ -41894,7 +43832,7 @@
 ],
 [
 "Его используют",
-"fin.ts, beLogic.ts, dueOf, payOfPts, salaryAdjOf (всего 6)"
+"fin.ts, beLogic.ts, planFact.ts, perHead.ts, dueOf (всего 11)"
 ]
 ],
 "web_src_features_pay_logic_ison": [
@@ -41912,7 +43850,7 @@
 ],
 [
 "Его используют",
-"fin.ts, PayPage.tsx, beLogic.ts, Editor.tsx, PayPage (всего 21)"
+"fin.ts, PayPage.tsx, beLogic.ts, planFact.ts, Editor.tsx (всего 26)"
 ]
 ],
 "web_src_features_pay_logic_kinds": [
@@ -41948,7 +43886,7 @@
 ],
 [
 "Его используют",
-"fin.ts, PayPage.tsx, beLogic.ts, Editor.tsx, PayPage (всего 20)"
+"fin.ts, PayPage.tsx, beLogic.ts, planFact.ts, Editor.tsx (всего 25)"
 ]
 ],
 "web_src_features_pay_logic_markof": [
@@ -41988,7 +43926,7 @@
 ],
 [
 "Его используют",
-"fin.ts, beLogic.ts, advLogic.ts, forecast.ts, beMonth (всего 10)"
+"fin.ts, beLogic.ts, planFact.ts, advLogic.ts, forecast.ts (всего 12)"
 ]
 ],
 "web_src_features_pay_logic_mn": [
@@ -42256,7 +44194,7 @@
 ],
 [
 "Его используют",
-"fin.ts, PayPage.tsx, beLogic.ts, report/logic.ts, FiscalView.tsx (всего 18)"
+"fin.ts, PayPage.tsx, beLogic.ts, planFact.ts, report/logic.ts (всего 20)"
 ]
 ],
 "web_src_features_pay_logic_totals": [
@@ -42354,7 +44292,7 @@
 ],
 [
 "Файл подключают",
-"fin.ts, pay/logic.ts, PayPage.tsx, master-check.ts, MasterSettings.tsx (всего 6)"
+"fin.ts, pay/logic.ts, PayPage.tsx, planFact.ts, master-check.ts (всего 7)"
 ]
 ],
 "web_src_features_pay_masterlogic_bucket": [
@@ -42650,7 +44588,7 @@
 ],
 [
 "Его используют",
-"fin.ts, master-check.ts, Core (всего 3)"
+"fin.ts, planFact.ts, master-check.ts, Core, masterPlan (всего 5)"
 ]
 ],
 "web_src_features_pay_masterlogic_mastercfgof": [
@@ -43074,7 +45012,7 @@
 ],
 [
 "Его используют",
-"master-check.ts, masterMonth, masterByPoint (всего 3)"
+"master-check.ts, masterByPoint, masterMonth (всего 3)"
 ]
 ],
 "web_src_features_pay_masterlogic_pricekey": [
@@ -43306,7 +45244,7 @@
 ],
 [
 "Подключает",
-"Button, react, sales/logic.ts, utils.ts, web_src_lib_utils_cn (всего 29)"
+"Button, react, sales/logic.ts, utils.ts, pay/logic.ts (всего 29)"
 ],
 [
 "Файл подключают",
@@ -43582,7 +45520,7 @@
 ],
 [
 "Подключает",
-"Button, react, fmt, utils.ts, web_src_lib_utils_cn (всего 36)"
+"Button, react, fmt, utils.ts, pay/logic.ts (всего 36)"
 ],
 [
 "Файл подключают",
@@ -43750,7 +45688,7 @@
 ],
 [
 "Подключает",
-"fmt, utils.ts, web_src_lib_utils_cn, pay/logic.ts, lib/types.ts (всего 12)"
+"fmt, utils.ts, pay/logic.ts, web_src_lib_utils_cn, lib/types.ts (всего 12)"
 ],
 [
 "Файл подключают",
@@ -43896,7 +45834,7 @@
 ],
 [
 "Подключает",
-"Button, useIsPhone, fmt, utils.ts, web_src_lib_utils_cn (всего 36)"
+"Button, useIsPhone, fmt, utils.ts, pay/logic.ts (всего 36)"
 ],
 [
 "Файл подключают",
@@ -43918,7 +45856,7 @@
 ],
 [
 "Вызывает",
-"Button, useIsPhone, fmt, pl, Fold (всего 16)"
+"Button, useIsPhone, fmt, pl, addM (всего 16)"
 ],
 [
 "Его используют",
@@ -43958,7 +45896,7 @@
 ],
 [
 "Подключает",
-"utils.ts, web_src_lib_utils_cn, pay/logic.ts, lucide-react, Tile.tsx (всего 16)"
+"utils.ts, pay/logic.ts, web_src_lib_utils_cn, lucide-react, Tile.tsx (всего 16)"
 ],
 [
 "Файл подключают",
@@ -44362,7 +46300,7 @@
 ],
 [
 "Подключает",
-"Button, react, fmt, utils.ts, web_src_lib_utils_cn (всего 49)"
+"Button, react, fmt, utils.ts, pay/logic.ts (всего 49)"
 ],
 [
 "Файл подключают",
@@ -44564,7 +46502,7 @@
 ],
 [
 "Подключает",
-"Button, useIsPhone, utils.ts, web_src_lib_utils_cn, pay/logic.ts (всего 36)"
+"Button, useIsPhone, utils.ts, pay/logic.ts, web_src_lib_utils_cn (всего 36)"
 ],
 [
 "Файл подключают",
@@ -45004,7 +46942,7 @@
 ],
 [
 "Внутри",
-"50 частей (функции, значения)"
+"51 частей (функции, значения)"
 ],
 [
 "Подключает",
@@ -45012,7 +46950,7 @@
 ],
 [
 "Файл подключают",
-"fin.ts, PlanPage.tsx, Payback.tsx, be-check.ts, PaybackSettings.tsx (всего 5)"
+"fin.ts, planFact.ts, PlanPage.tsx, Payback.tsx, be-check.ts (всего 6)"
 ]
 ],
 "web_src_features_plan_belogic_art": [
@@ -45022,7 +46960,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 272"
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 278"
 ],
 [
 "Что делает",
@@ -45195,6 +47133,10 @@
 [
 "Вызывает",
 "BeArt (всего 1)"
+],
+[
+"Его используют",
+"planFact.ts (всего 1)"
 ]
 ],
 "web_src_features_plan_belogic_becfgof": [
@@ -45216,7 +47158,7 @@
 ],
 [
 "Его используют",
-"fin.ts, be-check.ts, PaybackSettings.tsx, PaybackSettings, UnitBase (всего 6)"
+"fin.ts, planFact.ts, be-check.ts, PaybackSettings.tsx, PaybackSettings (всего 8)"
 ]
 ],
 "web_src_features_plan_belogic_bedayskipword": [
@@ -45238,7 +47180,7 @@
 ],
 [
 "Его используют",
-"fin.ts, Core, dayArt (всего 3)"
+"fin.ts, Core, dayEntries (всего 3)"
 ]
 ],
 "web_src_features_plan_belogic_bedaywindow": [
@@ -45292,7 +47234,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 280"
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 286"
 ],
 [
 "Что делает",
@@ -45304,7 +47246,7 @@
 ],
 [
 "Его используют",
-"fin.ts, Payback.tsx, be-check.ts, PaybackSettings.tsx, Core (всего 6)"
+"fin.ts, Payback.tsx, be-check.ts, PaybackSettings.tsx, Core (всего 7)"
 ]
 ],
 "web_src_features_plan_belogic_bemonthly": [
@@ -45336,7 +47278,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 359"
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 365"
 ],
 [
 "Что делает",
@@ -45402,7 +47344,7 @@
 ],
 [
 "Его используют",
-"fin.ts, beMonth, UnitBase (всего 3)"
+"fin.ts, planFact.ts, beMonth, UnitBase, planOf (всего 5)"
 ]
 ],
 "web_src_features_plan_belogic_beratesrc": [
@@ -45476,7 +47418,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 369"
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 375"
 ],
 [
 "Что делает",
@@ -45558,7 +47500,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 225"
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 234"
 ],
 [
 "Что делает",
@@ -45566,11 +47508,33 @@
 ],
 [
 "Вызывает",
-"invMatchOf, entKey, beDaySkipWord, mgrWordsData, entAmt (всего 6)"
+"dayEntries, entAmt, median (всего 3)"
 ],
 [
 "Его используют",
 "fin.ts, beMonth, Core (всего 3)"
+]
+],
+"web_src_features_plan_belogic_dayentries": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 223"
+],
+[
+"Что делает",
+"записи «Расходов дня» точки P за месяцы ms (правила отбора — в комментарии к dayArt): один отбор для суммы статьи и для «План-факта» (№70)"
+],
+[
+"Вызывает",
+"invMatchOf, entKey, beDaySkipWord, mgrWordsData (всего 4)"
+],
+[
+"Его используют",
+"fin.ts, dayArt, monthParts (всего 3)"
 ]
 ],
 "web_src_features_plan_belogic_entamt": [
@@ -45598,7 +47562,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 394"
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 400"
 ],
 [
 "Что делает",
@@ -45616,7 +47580,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 245"
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 251"
 ],
 [
 "Что делает",
@@ -45688,7 +47652,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 357"
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 363"
 ],
 [
 "Что делает",
@@ -45710,7 +47674,7 @@
 ],
 [
 "Его используют",
-"validateBeCfg, beRates, readBeCfg, beDefaultRates (всего 4)"
+"beRates, validateBeCfg, readBeCfg, beDefaultRates (всего 4)"
 ]
 ],
 "web_src_features_plan_belogic_oksum": [
@@ -45774,7 +47738,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 379"
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 385"
 ],
 [
 "Что делает",
@@ -45854,7 +47818,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 263"
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 269"
 ],
 [
 "Что делает",
@@ -45876,7 +47840,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 255"
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 261"
 ],
 [
 "Что делает",
@@ -45916,7 +47880,7 @@
 ],
 [
 "Где",
-"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 266"
+"Раздел сайта «План» · web/src/features/plan/beLogic.ts, строка 272"
 ],
 [
 "Что делает",
@@ -46078,7 +48042,7 @@
 ],
 [
 "Файл подключают",
-"fin-check.ts, be-check.ts, closed-check.ts, plan-parity.ts, plan-harness/demoAll.ts (всего 5)"
+"planfact-check.ts, fin-check.ts, be-check.ts, closed-check.ts, plan-parity.ts (всего 6)"
 ]
 ],
 "web_src_features_plan_demo_demoextra": [
@@ -46096,7 +48060,7 @@
 ],
 [
 "Его используют",
-"fin-check.ts, be-check.ts, closed-check.ts, plan-parity.ts, plan-harness/demoAll.ts (всего 8)"
+"planfact-check.ts, fin-check.ts, be-check.ts, closed-check.ts, plan-parity.ts (всего 9)"
 ]
 ],
 "web_src_features_plan_logic": [
@@ -46434,7 +48398,7 @@
 ],
 [
 "Его используют",
-"fin.ts, beLogic.ts, PlanPage.tsx, masterLogic.ts, kpiLogic.ts (всего 17)"
+"fin.ts, beLogic.ts, PlanPage.tsx, masterLogic.ts, kpiLogic.ts (всего 16)"
 ]
 ],
 "web_src_features_plan_logic_months_full": [
@@ -50126,7 +52090,7 @@
 ],
 [
 "Вызывает",
-"fmt, SheetContent, pl, Sheet, SheetTitle (всего 12)"
+"fmt, SheetContent, Sheet, SheetTitle, pl (всего 12)"
 ],
 [
 "Его используют",
@@ -50808,7 +52772,7 @@
 ],
 [
 "Вызывает",
-"Button, SheetContent, pl, Sheet, SheetTitle (всего 14)"
+"Button, SheetContent, Sheet, SheetTitle, pl (всего 14)"
 ],
 [
 "Его используют",
@@ -53370,7 +55334,7 @@
 ],
 [
 "Файл подключают",
-"fin.ts, analytics/logic.ts, beLogic.ts, HomeLimited.tsx, masterLogic.ts (всего 7)"
+"fin.ts, analytics/logic.ts, beLogic.ts, HomeLimited.tsx, masterLogic.ts (всего 8)"
 ]
 ],
 "web_src_features_sales_debts_debt": [
@@ -53460,7 +55424,7 @@
 ],
 [
 "Его используют",
-"fin.ts, analytics/logic.ts, beLogic.ts, masterLogic.ts, kpiLogic.ts (всего 15)"
+"fin.ts, analytics/logic.ts, beLogic.ts, masterLogic.ts, kpiLogic.ts (всего 17)"
 ]
 ],
 "web_src_features_sales_debts_num": [
@@ -53664,7 +55628,7 @@
 ],
 [
 "Файл подключают",
-"fin-check.ts, sales-parity.ts (всего 2)"
+"planfact-check.ts, fin-check.ts, sales-parity.ts (всего 3)"
 ]
 ],
 "web_src_features_sales_demo_demoextra": [
@@ -53686,7 +55650,7 @@
 ],
 [
 "Его используют",
-"fin-check.ts, sales-parity.ts, rows (всего 3)"
+"planfact-check.ts, fin-check.ts, sales-parity.ts, rows (всего 4)"
 ]
 ],
 "web_src_features_sales_demo_iso": [
@@ -54800,7 +56764,7 @@
 ],
 [
 "Файл подключают",
-"fin.ts, SalesPage.tsx, analytics/logic.ts, HomePage.tsx, beLogic.ts (всего 29)"
+"fin.ts, SalesPage.tsx, analytics/logic.ts, HomePage.tsx, beLogic.ts (всего 30)"
 ]
 ],
 "web_src_features_sales_logic_addd": [
@@ -56430,7 +58394,7 @@
 ],
 [
 "Его используют",
-"fin.ts, SalesPage.tsx, analytics/logic.ts, beLogic.ts, masterLogic.ts (всего 15)"
+"fin.ts, SalesPage.tsx, analytics/logic.ts, beLogic.ts, masterLogic.ts (всего 16)"
 ]
 ],
 "web_src_features_sales_logic_settings": [
@@ -58772,7 +60736,7 @@
 ],
 [
 "Подключает",
-"analytics/cost.ts, fmt, pointRecon.ts, base.ts, fmtM (всего 21)"
+"fmt, analytics/cost.ts, pointRecon.ts, base.ts, dShort (всего 21)"
 ],
 [
 "Файл подключают",
@@ -58826,7 +60790,7 @@
 ],
 [
 "Его используют",
-"placeSummary, Роли доступа (с 16.11.2026, права-переключатели с 17.11.2026) (всего 2)"
+"placeSummary (всего 1)"
 ]
 ],
 "web_src_features_stock_margin_logic_mapheader": [
@@ -59018,7 +60982,7 @@
 ],
 [
 "Вызывает",
-"ptFrom, stockSold, placesOf, fin, dayN (всего 5)"
+"ptFrom, stockSold, placesOf, dayN, fin (всего 5)"
 ],
 [
 "Его используют",
@@ -60666,7 +62630,7 @@
 ],
 [
 "Вызывает",
-"Button, Segments, fmt, BzStock, StockFile (всего 18)"
+"Button, Segments, fmt, BzStock, makeCtx (всего 18)"
 ],
 [
 "Его используют",
@@ -61468,7 +63432,7 @@
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, pay/logic.ts, lucide-react (всего 36)"
+"react, utils.ts, pay/logic.ts, web_src_lib_utils_cn, lucide-react (всего 36)"
 ],
 [
 "Файл подключают",
@@ -64822,7 +66786,7 @@
 ],
 [
 "Подключает",
-"react, useIsPhone, utils.ts, web_src_lib_utils_cn, pay/logic.ts (всего 51)"
+"react, useIsPhone, utils.ts, pay/logic.ts, web_src_lib_utils_cn (всего 51)"
 ],
 [
 "Файл подключают",
@@ -66280,7 +68244,7 @@
 ],
 [
 "Подключает",
-"Button, react, useIsPhone, utils.ts, web_src_lib_utils_cn (всего 83)"
+"Button, react, useIsPhone, utils.ts, pay/logic.ts (всего 83)"
 ],
 [
 "Файл подключают",
@@ -66478,7 +68442,7 @@
 ],
 [
 "Вызывает",
-"Button, useIsPhone, Segments, Card, Chip (всего 37)"
+"Button, useIsPhone, Segments, Card, SheetContent (всего 37)"
 ],
 [
 "Его используют",
@@ -66526,7 +68490,7 @@
 ],
 [
 "Файл подключают",
-"SalesPage.tsx, HomePage.tsx, TasksPage.tsx, AnalyticsPage.tsx, PayPage.tsx (всего 33)"
+"SalesPage.tsx, HomePage.tsx, TasksPage.tsx, AnalyticsPage.tsx, PayPage.tsx (всего 34)"
 ]
 ],
 "web_src_lib_access_access": [
@@ -66580,7 +68544,7 @@
 ],
 [
 "Его используют",
-"AnalyticsPage.tsx, fin-check.ts, AnalyticsPage (всего 3)"
+"AnalyticsPage.tsx, FinPlan.tsx, fin-check.ts, AnalyticsPage, BlockPlanFact (всего 5)"
 ]
 ],
 "web_src_lib_access_canperm": [
@@ -66830,7 +68794,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, HomePage.tsx, TasksPage.tsx, AnalyticsPage.tsx, PayPage.tsx (всего 33)"
+"SalesPage.tsx, HomePage.tsx, TasksPage.tsx, AnalyticsPage.tsx, PayPage.tsx (всего 35)"
 ]
 ],
 "web_src_lib_access_usecango": [
@@ -66874,7 +68838,7 @@
 ],
 [
 "Файл подключают",
-"sales/logic.ts, SalesPage.tsx, analytics/logic.ts, TasksPage.tsx, source.ts (всего 18)"
+"sales/logic.ts, SalesPage.tsx, analytics/logic.ts, source.ts, TasksPage.tsx (всего 19)"
 ]
 ],
 "web_src_lib_closed_activepoints": [
@@ -67018,7 +68982,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, analytics/logic.ts, SalesPage, KassaPage.tsx, home/logic.ts (всего 12)"
+"SalesPage.tsx, analytics/logic.ts, FinPlan.tsx, SalesPage, KassaPage.tsx (всего 14)"
 ]
 ],
 "web_src_lib_closed_ptgen": [
@@ -67080,7 +69044,7 @@
 ],
 [
 "Файл подключают",
-"fin-check.ts, be-check.ts, analytics-parity.ts, closed-check.ts, plan-parity.ts (всего 15)"
+"planfact-check.ts, fin-check.ts, be-check.ts, analytics-parity.ts, closed-check.ts (всего 16)"
 ]
 ],
 "web_src_lib_demo_demorows": [
@@ -67102,7 +69066,7 @@
 ],
 [
 "Его используют",
-"fin-check.ts, be-check.ts, analytics-parity.ts, closed-check.ts, plan-parity.ts (всего 20)"
+"planfact-check.ts, fin-check.ts, be-check.ts, analytics-parity.ts, closed-check.ts (всего 21)"
 ]
 ],
 "web_src_lib_demo_iso": [
@@ -67152,7 +69116,7 @@
 ],
 [
 "Что делает",
-"Тестовые данные всех разделов: общие (demo.ts) + свои у каждого раздела (features/<раздел>/demo.ts → demoExtra()). Работа мастера — отдельный файл pay/demoMaster.ts и только здесь: проверочные скрипты берут demo.ts разделов, их ожидания от него не зависят."
+"Тестовые данные всех разделов: общие (demo.ts) + свои у каждого раздела (features/<раздел>/demo.ts → demoExtra()). Работа мастера — отдельный файл pay/demoMaster.ts и только здесь: проверочные скрипты берут demo.ts разделов, их ожидания от него не зависят. Так же — «План-факт» и «Выручка на…"
 ],
 [
 "Внутри",
@@ -67160,7 +69124,7 @@
 ],
 [
 "Подключает",
-"demoRows, Row, lib/demo.ts, demoMaster.ts, demoMaster (всего 5)"
+"demoRows, Row, lib/demo.ts, demoMaster.ts, demoPlanFact.ts (всего 7)"
 ],
 [
 "Файл подключают",
@@ -67174,15 +69138,15 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/demoAll.ts, строка 9"
+"Сайт, «каркас и данные» · web/src/lib/demoAll.ts, строка 11"
 ],
 [
 "Что делает",
-"о файле: Тестовые данные всех разделов: общие (demo.ts) + свои у каждого раздела (features/<раздел>/demo.ts → demoExtra()). Работа мастера — отдельный файл pay/demoMaster.ts и только здесь: проверочные скрипты берут demo.ts разделов, их ожидания от него не зависят."
+"о файле: Тестовые данные всех разделов: общие (demo.ts) + свои у каждого раздела (features/<раздел>/demo.ts → demoExtra()). Работа мастера — отдельный файл pay/demoMaster.ts и только здесь: проверочные скрипты берут demo.ts разделов, их ожидания от него не зависят. Так же — «План-факт» и «Выручка на…"
 ],
 [
 "Вызывает",
-"demoRows, demoMaster (всего 2)"
+"demoRows, demoMaster, demoPlanFact (всего 3)"
 ]
 ],
 "web_src_lib_demoall_extras": [
@@ -67192,11 +69156,11 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/demoAll.ts, строка 7"
+"Сайт, «каркас и данные» · web/src/lib/demoAll.ts, строка 9"
 ],
 [
 "Что делает",
-"о файле: Тестовые данные всех разделов: общие (demo.ts) + свои у каждого раздела (features/<раздел>/demo.ts → demoExtra()). Работа мастера — отдельный файл pay/demoMaster.ts и только здесь: проверочные скрипты берут demo.ts разделов, их ожидания от него не зависят."
+"о файле: Тестовые данные всех разделов: общие (demo.ts) + свои у каждого раздела (features/<раздел>/demo.ts → demoExtra()). Работа мастера — отдельный файл pay/demoMaster.ts и только здесь: проверочные скрипты берут demo.ts разделов, их ожидания от него не зависят. Так же — «План-факт» и «Выручка на…"
 ]
 ],
 "web_src_lib_fillgrid": [
@@ -67328,7 +69292,7 @@
 ],
 [
 "Файл подключают",
-"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, TasksPage.tsx (всего 26)"
+"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, TasksPage.tsx (всего 27)"
 ]
 ],
 "web_src_lib_go_clearhashparams": [
@@ -67408,7 +69372,7 @@
 ],
 [
 "Его используют",
-"ReconPage.tsx, FinBlocks.tsx, App.tsx, StockFile.tsx, ChatPage.tsx (всего 18)"
+"ReconPage.tsx, FinBlocks.tsx, App.tsx, FinPlan.tsx, StockFile.tsx (всего 20)"
 ]
 ],
 "web_src_lib_go_goprops": [
@@ -68524,7 +70488,7 @@
 ],
 [
 "Внутри",
-"35 частей (функции, значения)"
+"36 частей (функции, значения)"
 ],
 [
 "Подключает",
@@ -68532,7 +70496,7 @@
 ],
 [
 "Файл подключают",
-"UsersTab.tsx, tasks/parts.tsx, App.tsx, tasks/logic.ts, recon/logic.ts (всего 49)"
+"UsersTab.tsx, tasks/parts.tsx, App.tsx, FinPlan.tsx, tasks/logic.ts (всего 52)"
 ]
 ],
 "web_src_lib_source_addexpenselimited": [
@@ -68542,7 +70506,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 176"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 184"
 ],
 [
 "Что делает",
@@ -68554,7 +70518,7 @@
 ],
 [
 "Его используют",
-"useData.ts, useMutations (всего 2)"
+"useMutations, useData.ts (всего 2)"
 ]
 ],
 "web_src_lib_source_bzselect": [
@@ -68564,7 +70528,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 203"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 211"
 ],
 [
 "Что делает",
@@ -68616,7 +70580,7 @@
 ],
 [
 "Его используют",
-"tasks/logic.ts, recon/logic.ts, access.ts, users/logic.ts, att/logic.ts (всего 51)"
+"tasks/logic.ts, recon/logic.ts, access.ts, users/logic.ts, att/logic.ts (всего 52)"
 ]
 ],
 "web_src_lib_source_deldoc": [
@@ -68626,7 +70590,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 166"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 174"
 ],
 [
 "Что делает",
@@ -68638,7 +70602,7 @@
 ],
 [
 "Его используют",
-"useData.ts, useMutations (всего 2)"
+"useMutations, useData.ts (всего 2)"
 ]
 ],
 "web_src_lib_source_democlosed": [
@@ -68716,7 +70680,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 201"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 209"
 ],
 [
 "Что делает",
@@ -68748,7 +70712,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 214"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 222"
 ],
 [
 "Что делает",
@@ -68788,7 +70752,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 185"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 193"
 ],
 [
 "Что делает",
@@ -68796,7 +70760,7 @@
 ],
 [
 "Его используют",
-"useData.ts, useMutations (всего 2)"
+"useMutations, useData.ts (всего 2)"
 ]
 ],
 "web_src_lib_source_killsessions": [
@@ -68806,7 +70770,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 222"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 230"
 ],
 [
 "Что делает",
@@ -68952,7 +70916,7 @@
 ],
 [
 "Его используют",
-"loadData, setDoc, delDoc (всего 3)"
+"loadData, setDoc, delDoc, readDoc (всего 4)"
 ]
 ],
 "web_src_lib_source_onauth": [
@@ -68962,7 +70926,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 228"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 236"
 ],
 [
 "Что делает",
@@ -68995,6 +70959,28 @@
 "kpi-check.ts, points.ts, sliceData, limitRows (всего 4)"
 ]
 ],
+"web_src_lib_source_readdoc": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 148"
+],
+[
+"Что делает",
+"один документ прямо из базы (не из памяти экрана): перед записью документа, который правят и другие, — чтобы не затереть их изменения"
+],
+[
+"Вызывает",
+"client, memRows (всего 2)"
+],
+[
+"Его используют",
+"FinPlan.tsx, PlanForm (всего 2)"
+]
+],
 "web_src_lib_source_row": [
 [
 "Что это",
@@ -69010,7 +70996,7 @@
 ],
 [
 "Его используют",
-"fin-check.ts, master-check.ts, be-check.ts, closed-check.ts, plan-parity.ts (всего 25)"
+"planfact-check.ts, fin-check.ts, master-check.ts, be-check.ts, closed-check.ts (всего 27)"
 ]
 ],
 "web_src_lib_source_rpc": [
@@ -69020,7 +71006,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 148"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 156"
 ],
 [
 "Что делает",
@@ -69042,7 +71028,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 202"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 210"
 ],
 [
 "Что делает",
@@ -69060,7 +71046,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 155"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 163"
 ],
 [
 "Что делает",
@@ -69072,7 +71058,7 @@
 ],
 [
 "Его используют",
-"useData.ts, useMutations, addExpenseLimited (всего 3)"
+"useMutations, useData.ts, addExpenseLimited (всего 3)"
 ]
 ],
 "web_src_lib_source_setlimited": [
@@ -69100,7 +71086,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 215"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 223"
 ],
 [
 "Что делает",
@@ -69122,7 +71108,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 218"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 226"
 ],
 [
 "Что делает",
@@ -69144,7 +71130,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 220"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 228"
 ],
 [
 "Что делает",
@@ -69166,7 +71152,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 189"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 197"
 ],
 [
 "Что делает",
@@ -69200,7 +71186,7 @@
 ],
 [
 "Его используют",
-"fin-check.ts, master-check.ts, be-check.ts, analytics-parity.ts, closed-check.ts (всего 22)"
+"planfact-check.ts, fin-check.ts, master-check.ts, be-check.ts, analytics-parity.ts (всего 24)"
 ]
 ],
 "web_src_lib_source_wipelocal": [
@@ -69210,7 +71196,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 217"
+"Сайт, «каркас и данные» · web/src/lib/source.ts, строка 225"
 ],
 [
 "Что делает",
@@ -69240,7 +71226,7 @@
 ],
 [
 "Файл подключают",
-"fin.ts, sales/logic.ts, SalesPage.tsx, ReconPage.tsx, analytics/logic.ts (всего 71)"
+"fin.ts, sales/logic.ts, SalesPage.tsx, ReconPage.tsx, analytics/logic.ts (всего 73)"
 ]
 ],
 "web_src_lib_types_bankday": [
@@ -69250,7 +71236,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 92"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 95"
 ],
 [
 "Что делает",
@@ -69268,7 +71254,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 90"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 93"
 ],
 [
 "Что делает",
@@ -69286,7 +71272,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 159"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 162"
 ],
 [
 "Что делает",
@@ -69304,7 +71290,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 168"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 171"
 ],
 [
 "Что делает",
@@ -69322,7 +71308,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 163"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 166"
 ],
 [
 "Что делает",
@@ -69340,7 +71326,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 161"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 164"
 ],
 [
 "Что делает",
@@ -69358,7 +71344,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 89"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 92"
 ],
 [
 "Что делает",
@@ -69376,7 +71362,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 97"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 100"
 ],
 [
 "Что делает",
@@ -69384,7 +71370,7 @@
 ],
 [
 "Его используют",
-"fin.ts, sales/logic.ts, SalesPage.tsx, ReconPage.tsx, analytics/logic.ts (всего 63)"
+"fin.ts, sales/logic.ts, SalesPage.tsx, ReconPage.tsx, analytics/logic.ts (всего 65)"
 ]
 ],
 "web_src_lib_types_entry": [
@@ -69394,7 +71380,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 69"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 72"
 ],
 [
 "Что делает",
@@ -69412,7 +71398,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 118"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 121"
 ],
 [
 "Что делает",
@@ -69430,7 +71416,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 126"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 129"
 ],
 [
 "Что делает",
@@ -69448,7 +71434,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 116"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 119"
 ],
 [
 "Что делает",
@@ -69466,7 +71452,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 122"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 125"
 ],
 [
 "Что делает",
@@ -69484,7 +71470,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 125"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 128"
 ],
 [
 "Что делает",
@@ -69492,7 +71478,7 @@
 ],
 [
 "Его используют",
-"kpiLogic.ts (всего 1)"
+"kpiLogic.ts, perHead.ts (всего 2)"
 ]
 ],
 "web_src_lib_types_kpishift": [
@@ -69502,7 +71488,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 120"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 123"
 ],
 [
 "Что делает",
@@ -69520,7 +71506,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 142"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 145"
 ],
 [
 "Что делает",
@@ -69538,7 +71524,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 141"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 144"
 ],
 [
 "Что делает",
@@ -69556,7 +71542,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 139"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 142"
 ],
 [
 "Что делает",
@@ -69596,7 +71582,7 @@
 ],
 [
 "Его используют",
-"fin.ts, pay/logic.ts, source.ts, PayPage.tsx, beLogic.ts (всего 13)"
+"fin.ts, pay/logic.ts, source.ts, PayPage.tsx, beLogic.ts (всего 14)"
 ]
 ],
 "web_src_lib_types_paykind": [
@@ -69620,7 +71606,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 44"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 47"
 ],
 [
 "Что делает",
@@ -69652,7 +71638,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 58"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 61"
 ],
 [
 "Что делает",
@@ -69670,7 +71656,7 @@
 ],
 [
 "Где",
-"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 88"
+"Сайт, «каркас и данные» · web/src/lib/types.ts, строка 91"
 ],
 [
 "Что делает",
@@ -69704,7 +71690,7 @@
 ],
 [
 "Файл подключают",
-"SalesPage.tsx, AnalyticsPage.tsx, PayPage.tsx, App.tsx, StockFile.tsx (всего 24)"
+"SalesPage.tsx, AnalyticsPage.tsx, PayPage.tsx, App.tsx, FinPlan.tsx (всего 25)"
 ]
 ],
 "web_src_lib_usedata_key": [
@@ -69784,7 +71770,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, AnalyticsPage.tsx, PayPage.tsx, SalesPage, StockFile.tsx (всего 38)"
+"SalesPage.tsx, AnalyticsPage.tsx, PayPage.tsx, FinPlan.tsx, SalesPage (всего 40)"
 ]
 ],
 "web_src_lib_usemedia": [
@@ -69810,7 +71796,7 @@
 ],
 [
 "Файл подключают",
-"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, TasksPage.tsx (всего 63)"
+"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, TasksPage.tsx (всего 64)"
 ]
 ],
 "web_src_lib_usemedia_uiz": [
@@ -69850,7 +71836,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, TasksPage.tsx (всего 105)"
+"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, TasksPage.tsx (всего 108)"
 ]
 ],
 "web_src_lib_usemedia_usemedia": [
@@ -69868,7 +71854,7 @@
 ],
 [
 "Его используют",
-"useIsPhone, FinBlocks.tsx, FmRecon.tsx, Staff.tsx, att/Journal.tsx (всего 21)"
+"useIsPhone, FinBlocks.tsx, FinPlan.tsx, FmRecon.tsx, Staff.tsx (всего 23)"
 ]
 ],
 "web_src_lib_usemedia_usenarrowmain": [
@@ -69908,7 +71894,7 @@
 ],
 [
 "Файл подключают",
-"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, BzStockView.tsx (всего 102)"
+"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, BzStockView.tsx (всего 103)"
 ]
 ],
 "web_src_lib_utils_cn": [
@@ -69926,7 +71912,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, BzStockView.tsx (всего 102)"
+"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, BzStockView.tsx (всего 103)"
 ]
 ],
 "web_src_main": [
