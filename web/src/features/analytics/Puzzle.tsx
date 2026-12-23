@@ -6,6 +6,7 @@ import { Info, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { goProps, type Dest } from "@/lib/go";
+import { useCanGo } from "@/lib/access";
 import { EdgeShades, useScrollShade, useScrollShadeY } from "@/components/ScrollShade";
 import { hintOf } from "./parts";
 
@@ -105,7 +106,8 @@ export interface PieceProps {
 }
 
 export function Piece({ d, dn, p, m, f, tone = "n", join, bridge, label, title, note, hint, info, right, spread, nh, stack, to, className, children }: PieceProps) {
-  const hintsOn = useContext(HintCtx), [open, setOpen] = useState(false);
+  const hintsOn = useContext(HintCtx), [open, setOpen] = useState(false), can = useCanGo();
+  if (to && !can(to)) to = undefined; // раздел закрыт по правам — обычный блок
   const h = hintsOn ? [hintOf(hint || title || (typeof label === "string" ? label : "")), info].filter(Boolean).join("\n") : "";
   const st = {
     "--x": d[0], "--y": d[1], "--w": d[2], "--h": d[3], "--xn": dn?.[0], "--wn": dn?.[1],

@@ -26,7 +26,8 @@ export function FlowPill({ containerRef, activeKey, axis, className }: { contain
   };
   useLayoutEffect(() => {
     const p = measure();
-    if (!p) return;
+    // такой кнопки нет (экран «нет раздела») — подсветку убираем, а не оставляем на прежней
+    if (!p) { setPos(null); prev.current = null; first.current = true; return; }
     if (prev.current != null) dir.current = p.a >= prev.current ? 1 : -1;
     prev.current = p.a;
     setAnim(!first.current && !reduce);

@@ -3,6 +3,7 @@
 // Точки просмотра (viewPoints, с 07.12.2026): ограниченная роль видит ещё эти точки, а записывает только в основную.
 import { createContext, createElement, useContext, type ReactNode } from "react";
 import { client, demoPoint, demoRole, demoView, isDemo, setLimited } from "./source";
+import { TAB_ALIAS, type Dest } from "./go";
 
 export type Role = "owner" | "admin" | "cashier" | "seller" | "marketer";
 export interface Access { role: Role; isOwner: boolean; isAdmin: boolean; point: string | null; viewPoints: string[]; perms: Record<string, boolean>; email: string }
@@ -88,4 +89,15 @@ export function useAccess(): Access {
   const a = useContext(Ctx);
   if (!a) throw new Error("useAccess вне AccessProvider");
   return a;
+}
+
+/** можно ли вести по ссылке: раздел закрыт по правам — элемент не делаем ссылкой. dest — {tab, params}, адрес «sales?sec=exp»
+ *  или функция (своё действие на месте — всегда можно). Вне AccessProvider — можно. */
+export function useCanGo() {
+  const a = useContext(Ctx);
+  return (dest: Dest | string | (() => void)) => {
+    if (!a || typeof dest === "function") return true;
+    const tab = (typeof dest === "string" ? dest : dest.tab).replace(/^#/, "").split("?")[0];
+    return canTab(a, TAB_ALIAS[tab] || tab);
+  };
 }

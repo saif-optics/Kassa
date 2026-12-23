@@ -2,6 +2,7 @@
 import { useContext, useMemo, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { goProps, type Dest } from "@/lib/go";
+import { useCanGo } from "@/lib/access";
 import { Calculator, Target, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
 import { Glow, IconBox, TONE_VAR, type Tone } from "@/components/TileDeco";
 import { monthOf } from "./base";
@@ -19,8 +20,9 @@ const growthTone = (t: string) => (t.startsWith("▲") ? "up" : t.startsWith("�
 interface Tile { key: string; def: number; node: (hint: string) => ReactNode; tone?: "b" | "c" | "g"; hint: string; to?: Dest; label?: string; icon?: LucideIcon; accent?: Tone }
 
 function Frame({ t, hint, sp, sm, sd }: { t: Tile; hint: string; sp: number; sm: number; sd: number }) {
+  const can = useCanGo(), to = t.to && can(t.to) ? t.to : undefined; // раздел закрыт по правам — обычный блок
   return (
-    <section {...(t.to ? goProps(t.to, t.label || "раздел") : {})} className={cn("pz-i", t.key !== "rev" && "pz-t", t.to && "cursor-pointer outline-none transition-[translate,box-shadow] hover:-translate-y-0.5 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-primary/50")} data-tone={t.tone} style={{ "--sp": sp, "--sm": sm, "--sd": sd } as CSSProperties}>
+    <section {...(to ? goProps(to, t.label || "раздел") : {})} className={cn("pz-i", t.key !== "rev" && "pz-t", to && "cursor-pointer outline-none transition-[translate,box-shadow] hover:-translate-y-0.5 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-primary/50")} data-tone={t.tone} style={{ "--sp": sp, "--sm": sm, "--sd": sd } as CSSProperties}>
       <div className={cn("pz-in isolate", t.key === "rev" && "justify-center")} title={hint || undefined}>{t.accent && <Glow tone={t.accent} />}{t.icon && t.accent && <span className="absolute top-3 right-3 @max-[1499px]/main:hidden"><IconBox icon={t.icon} tone={t.accent} /></span>}{t.node(hint)}</div>
     </section>
   );

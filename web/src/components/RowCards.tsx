@@ -94,7 +94,7 @@ function RowCard<T>({ i, row, main, right, sub, more, expand, onRowClick, dense,
   const toggle = () => { if (canOpen) onToggle(); onRowClick?.(row); };
   const anim = i < LAND_MAX ? land(i) : {};
   return (
-    <motion.div {...anim} className={cn("glass-inner rounded-2xl px-3.5", dense ? "py-2" : "py-3", className)}>
+    <motion.div {...anim} className={cn("glass-inner rounded-[var(--nest-r,calc(var(--radius)*1.8))] px-3.5", dense ? "py-2" : "py-3", className)}>
       <div role={act ? "button" : undefined} tabIndex={act ? 0 : undefined} aria-expanded={canOpen ? open : undefined}
         onClick={toggle} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && act) { e.preventDefault(); toggle(); } }}
         className={cn("flex flex-col gap-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary/40", act && "cursor-pointer")}>

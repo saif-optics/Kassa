@@ -12,7 +12,7 @@ import { PageHead } from "@/components/PageHead";
 import { Chip, Tile, TileBody, TileLabel, TileSub, TileTop, TileValue } from "@/components/Tile";
 import { Row, RowCell, RowName, Rows } from "@/components/Rows";
 import { NAV } from "@/lib/nav";
-import { canPerm, canTab, useAccess } from "@/lib/access";
+import { canPerm, canTab, useAccess, useCanGo } from "@/lib/access";
 import { ALL, sliceData, usePointSel } from "@/lib/points";
 import { PointSwitch } from "@/components/PointSwitch";
 import { Pack, useMode, type Group, type Mode } from "@/lib/pack";
@@ -54,7 +54,7 @@ const LAYOUT: Record<Mode, Group[]> = (() => {
 const ROWS = "gap-2.5 auto-rows-[minmax(118px,auto)] @min-[640px]/main:gap-4 @min-[640px]/main:auto-rows-[124px] @min-[1024px]/main:auto-rows-[132px] @min-[1600px]/main:auto-rows-[142px]";
 
 export function HomeLimited({ d }: { d: Data }) {
-  const today = todayTash(), a = useAccess(), mode = useMode(), tq = useTasks(a);
+  const today = todayTash(), a = useAccess(), can = useCanGo(), mode = useMode(), tq = useTasks(a);
   // выбор точки (только у роли с точками просмотра); без них — своя точка, как раньше
   const ps = usePointSel(a, d.points), all = ps.multi && ps.value === ALL;
   // основная точка закрыта (settings/sales.closed) и на сегодня, и на вчера: новые записи не вносятся — только просмотр
@@ -140,11 +140,12 @@ export function HomeLimited({ d }: { d: Data }) {
     <Card title="Требует внимания" note={alerts.length ? `${alerts.length} ${plural(alerts.length, "пункт", "пункта", "пунктов")}` : "всё в порядке"} i={nx()} className="gap-2 overflow-hidden @min-[1600px]/main:gap-3">
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
         {alerts.length === 0 && <div className="glass-inner rounded-[18px] px-3.5 py-3 text-[15px] text-muted-foreground">Ничего срочного нет</div>}
-        {alerts.map((x, j) => { const I = IC[x.icon]; return (
-          <button key={j} type="button" onClick={GO(x.go)} className="glass-inner flex min-w-0 shrink-0 items-center gap-3 rounded-[18px] px-3.5 py-1.5 text-left transition-colors hover:bg-accent @min-[1600px]/main:py-2.5">
+        {/* раздел пункта закрыт по правам — это просто сообщение, не кнопка */}
+        {alerts.map((x, j) => { const I = IC[x.icon], link = can(x.go), Box = link ? "button" : "div"; return (
+          <Box key={j} {...(link ? { type: "button" as const, onClick: GO(x.go) } : {})} className={cn("glass-inner flex min-w-0 shrink-0 items-center gap-3 rounded-[18px] px-3.5 py-1.5 text-left @min-[1600px]/main:py-2.5", link && "transition-colors hover:bg-accent")}>
             <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", AL_TONE[x.tone])}><I className="size-[18px]" strokeWidth={1.9} /></span>
             <span className="min-w-0 flex-1"><b className="block truncate text-[15px] font-bold">{x.title}</b><span className="block truncate text-sm text-muted-foreground">{x.sub}</span></span>
-          </button>); })}
+          </Box>); })}
       </div>
     </Card>);
   if (seeSales) {

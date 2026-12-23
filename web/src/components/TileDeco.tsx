@@ -10,7 +10,7 @@ export const TONE_VAR: Record<Tone, string> = { brand: "var(--primary)", plus: "
 /** иконка в квадрате 40 px: фон — цвет 16%; на телефоне меньше (36 px) */
 export function IconBox({ icon: Icon, tone = "brand", className = "" }: { icon: LucideIcon; tone?: Tone; className?: string }) {
   return (
-    <span aria-hidden="true" className={"grid size-9 shrink-0 place-items-center rounded-xl @min-[640px]/main:size-10 @min-[640px]/main:rounded-[13px] " + className}
+    <span aria-hidden="true" className={"grid size-9 shrink-0 place-items-center rounded-[17px] @min-[640px]/main:size-10 @min-[640px]/main:rounded-[13px] " + className}
       style={{ background: `color-mix(in srgb, ${TONE_VAR[tone]} 16%, transparent)`, color: TONE_VAR[tone] }}>
       <Icon className="size-[18px] @min-[640px]/main:size-5" strokeWidth={1.9} />
     </span>

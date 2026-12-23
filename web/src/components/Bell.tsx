@@ -70,7 +70,7 @@ export function Bell() {
             {list.map((n) => { const k = KIND[n.kind] || { label: "Задание", icon: BellIcon, tone: "bg-muted text-muted-foreground" }, I = k.icon; return (
               <button key={n.id} type="button" onClick={() => pick(n)}
                 className={cn("glass-inner flex min-w-0 items-start gap-3 rounded-2xl px-3 py-2.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-primary/40", n.read_at && "opacity-70")}>
-                <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", k.tone)}><I className="size-[18px]" strokeWidth={1.9} /></span>
+                <span className={cn("grid size-9 shrink-0 place-items-center rounded-[15px]", k.tone)}><I className="size-[18px]" strokeWidth={1.9} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2"><small className="truncate text-[11.5px] font-semibold text-muted-foreground">{k.label}</small><small className="num shrink-0 text-[11px] text-muted-foreground">{when(n.due_at)}</small></span>
                   <b className="block truncate text-[14px] font-semibold">{n.title}</b>

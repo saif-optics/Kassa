@@ -6,6 +6,7 @@ import { land, useCountUp } from "@/lib/motion";
 import { fmt } from "@/features/pay/logic";
 import { fmtM } from "@/features/plan/logic";
 import { goProps, type Dest } from "@/lib/go";
+import { useCanGo } from "@/lib/access";
 import { Glow, IconBox, SparkArea, type Tone } from "./TileDeco";
 import type { LucideIcon } from "lucide-react";
 
@@ -17,6 +18,8 @@ const HasIcon = createContext(false);
 /** to + label — плитка-ссылка: курсор, подъём при наведении, Enter, подпись «Открыть …» */
 /** icon + tone — цветная иконка в квадрате справа вверху; glow — свечение цвета смысла (статусные плитки); spark — мини-график под числом */
 export function Tile({ i = 0, hero, heroColor, warn, className, children, to, label, icon, tone = "brand", glow, spark }: { i?: number; hero?: boolean; heroColor?: string; warn?: boolean; className?: string; children: React.ReactNode; to?: Dest | (() => void); label?: string; icon?: LucideIcon; tone?: Tone; glow?: Tone | null; spark?: number[] }) {
+  const can = useCanGo();
+  if (to && !can(to)) to = undefined; // раздел закрыт по правам — обычная плитка
   return (
     <OnHero.Provider value={!!hero}><HasIcon.Provider value={!!icon && !hero}>
       <motion.div {...land(i)} {...(to ? { ...goProps(to, label || "раздел"), whileHover: { y: -2 } } : {})}
@@ -27,7 +30,7 @@ export function Tile({ i = 0, hero, heroColor, warn, className, children, to, la
           warn && "ring-1 ring-minus/50", className)}>
         {glow && !hero && <Glow tone={glow} />}{spark && <SparkArea data={spark} tone={hero ? "muted" : tone} color={hero ? "rgb(255 255 255 / .38)" : undefined} />}
         {icon && !hero && <span className="absolute top-3.5 right-3.5 @min-[640px]/main:top-4 @min-[640px]/main:right-5"><IconBox icon={icon} tone={tone} /></span>}
-        {icon && hero && <span className="absolute max-[639px]:hidden top-3.5 right-3.5 @min-[640px]/main:top-4 @min-[640px]/main:right-5"><span aria-hidden="true" className="grid size-9 place-items-center rounded-xl bg-white/20 text-white @min-[640px]/main:size-10 @min-[640px]/main:rounded-[13px]">{(() => { const I = icon; return <I className="size-[18px] @min-[640px]/main:size-5" strokeWidth={1.9} />; })()}</span></span>}
+        {icon && hero && <span className="absolute max-[639px]:hidden top-3.5 right-3.5 @min-[640px]/main:top-4 @min-[640px]/main:right-5"><span aria-hidden="true" className="grid size-9 place-items-center rounded-[17px] bg-white/20 text-white @min-[640px]/main:size-10 @min-[640px]/main:rounded-[13px]">{(() => { const I = icon; return <I className="size-[18px] @min-[640px]/main:size-5" strokeWidth={1.9} />; })()}</span></span>}
         {children}</motion.div>
     </HasIcon.Provider></OnHero.Provider>
   );

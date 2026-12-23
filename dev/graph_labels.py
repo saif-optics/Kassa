@@ -412,6 +412,23 @@ def apply_explain(g: dict) -> None:
     print(f"объяснения: всего {len(ex)}, свой комментарий {cnt['own']}, «о файле» {cnt['file']}, внешние {cnt['ext']}, описания нет {cnt['none']}")
 
 
+NOINDEX = '<meta name="robots" content="noindex, nofollow">'
+
+
+# Страницы карты кода выложены на Pages: закрываем их от поисковиков (повторный запуск тег не дублирует)
+def apply_noindex() -> None:
+    for name in ("graph.html", "GRAPH_TREE.html"):
+        path = os.path.join(OUT, name)
+        if not os.path.exists(path):
+            continue
+        h = open(path, encoding="utf-8").read()
+        if NOINDEX in h:
+            continue
+        h, k = re.subn(r"(<meta charset=[^>]*>)", lambda m: m.group(1) + "\n" + NOINDEX, h, count=1, flags=re.I)
+        if not k:
+            print(f"ПРЕДУПРЕЖДЕНИЕ: в {name} нет <meta charset> — запрет индексации не вставлен"); continue
+        open(path, "w", encoding="utf-8").write(h)
+
 
 def main() -> int:
     if not os.path.exists(GRAPH):
@@ -458,6 +475,7 @@ def main() -> int:
         if r.returncode != 0:
             print((r.stderr or r.stdout).strip()); return r.returncode
     apply_explain(json.load(open(GRAPH, encoding="utf-8")))
+    apply_noindex()
     return 0
 
 

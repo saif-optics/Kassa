@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { goProps } from "@/lib/go";
+import { useCanGo } from "@/lib/access";
 import { cn } from "@/lib/utils";
 import { Scroll } from "../analytics/Puzzle";
 import { Bar } from "./parts";
@@ -38,7 +39,7 @@ export function BeText({ b, className }: { b: PlanBe; className?: string }) {
 }
 
 function Card({ r, K, col, rank, dest, be }: { r: PointRow; K: PlanCalc; col: string; rank: boolean; dest: { tab: string; params: Record<string, string> }; be?: PlanBe }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), link = useCanGo()(dest); // без права на «Продажи» карточка не ссылка
   const checks = <div className="num truncate text-[12px] text-muted-foreground">чеков · средний чек <b className="text-foreground">{r.n} · {fmt(r.avg)}</b></div>;
   const fc = r.pt ? plColor(K.past ? r.st.pct : r.st.fpct) : "var(--primary)";
   const extra = (
@@ -51,8 +52,8 @@ function Card({ r, K, col, rank, dest, be }: { r: PointRow; K: PlanCalc; col: st
     </div>
   );
   return (
-    <section {...goProps(dest, `продажи точки ${r.p}`)}
-      className="pz-i cursor-pointer outline-none transition-[translate,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/50 @min-[1060px]/main:h-[var(--rh)] @min-[1060px]/main:shrink-0 @min-[1060px]/main:hover:-translate-y-0.5 @min-[1060px]/main:hover:shadow-lg">
+    <section {...(link ? goProps(dest, `продажи точки ${r.p}`) : {})}
+      className={cn("pz-i @min-[1060px]/main:h-[var(--rh)] @min-[1060px]/main:shrink-0", link && "cursor-pointer outline-none transition-[translate,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/50 @min-[1060px]/main:hover:-translate-y-0.5 @min-[1060px]/main:hover:shadow-lg")}>
       <div className={cn("pz-in justify-between !gap-1 !py-2.5", be && "@min-[1060px]/main:!gap-[3px] @min-[1060px]/main:!py-2")}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">

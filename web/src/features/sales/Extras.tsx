@@ -55,7 +55,7 @@ export function SettingsBox({ settings, onSave, i = 0 }: { settings: Settings; o
         {Object.keys(settings.closed).length > 0 && <p className="text-[13px] text-muted-foreground">Закрытые точки остаются в списке ради истории: {Object.entries(settings.closed).map(([p, d]) => `${p} — последний день ${dShort(d)}.${d.slice(0, 4)}`).join(", ")}. Новые записи по ним после этой даты не вносятся.</p>}
         <Field label="Категории товаров (через запятую)"><Input value={cats} onChange={(e) => setCats(e.target.value)} aria-label="Категории" /></Field>
         <Field label="План выручки на месяц, сум" className="sm:max-w-xs"><Input inputMode="numeric" value={plan} onChange={(e) => setPlan(fmtIn(e.target.value, fmt))} placeholder="не задан" aria-label="План выручки" className="num" /></Field>
-        <div className="flex items-center gap-3"><Button type="button" onClick={save} className="max-sm:h-11 max-sm:w-full">Сохранить настройки</Button><span role="status" className="text-[13px] text-muted-foreground">{msg}</span></div>
+        <div className="flex flex-wrap items-center gap-3"><Button type="button" onClick={save} className="max-sm:h-11 max-sm:w-full">Сохранить настройки</Button><span role="status" className="text-[13px] text-muted-foreground">{msg}</span></div>
       </div>}
     </motion.section>
   );

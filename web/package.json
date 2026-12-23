@@ -10,6 +10,7 @@
     "recon-test": "tsx scripts/recon-match-test.ts",
     "parity": "tsx scripts/recon-match-test.ts && tsx scripts/parity.ts && tsx scripts/kassa-parity.ts && tsx scripts/report-parity.ts && tsx scripts/sales-parity.ts && tsx scripts/analytics-parity.ts && tsx scripts/plan-parity.ts a && tsx scripts/plan-parity.ts b && tsx scripts/closed-check.ts",
     "closed-check": "tsx scripts/closed-check.ts",
+    "radius-check": "tsx scripts/radius-check.ts",
     "kpi-check": "tsx scripts/kpi-check.ts",
     "be-check": "tsx scripts/be-check.ts",
     "fin-check": "tsx scripts/fin-check.ts",

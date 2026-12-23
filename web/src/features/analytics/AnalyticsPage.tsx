@@ -98,9 +98,9 @@ export function AnalyticsPage({ d }: { d: Data }) {
   const hp = useHashParams();
   useEffect(() => {
     if (![...hp.keys()].length) return;
-    const t = hp.get("tab"), from = hp.get("from") || "", to = hp.get("to") || "", pt = hp.get("point"), ok = (s: string) => /^d{4}-d{2}-d{2}$/.test(s);
+    const t = hp.get("tab"), from = hp.get("from") || "", to = hp.get("to") || "", pt = hp.get("point"), ok = (s: string) => /^20\d{2}-\d{2}-\d{2}$/.test(s) && new Date(s + "T00:00:00Z").toJSON()?.slice(0, 10) === s; // настоящая дата
     if (t && tabs.some(([k]) => k === t)) setTab(t);
-    if (ok(from) && ok(to)) setF({ from, to, preset: "custom" });
+    if (ok(from) && ok(to) && from <= to) setF({ from, to, preset: "custom" });
     if (pt && c.points.includes(pt)) setF({ point: pt });
     clearHashParams();
   }, [hp]); // eslint-disable-line react-hooks/exhaustive-deps

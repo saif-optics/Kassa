@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Brand } from "@/components/Logo";
 import { FlowPill } from "@/components/FlowPill";
+import { NoSection } from "@/components/NoSection";
 import { fade, rise, useReducedMotion } from "@/lib/motion";
 import { go as goTo, fixHash, hashTab } from "@/lib/go";
 import { NAV } from "@/lib/nav";
@@ -98,16 +99,43 @@ function Clock() {
   return <span className="glass hidden flex-col justify-center rounded-full px-4 py-1 leading-tight md:flex"><b className="num text-[13px]">{String(d.getUTCHours()).padStart(2, "0")}:{String(d.getUTCMinutes()).padStart(2, "0")}</b><small className="text-[10.5px] text-muted-foreground">{W[d.getUTCDay()]}, {d.getUTCDate()} {M[d.getUTCMonth()]}</small></span>;
 }
 
+// выход: раздел из адреса убираем, чтобы следующий пользователь не начал с чужого («нет доступа»)
+function leave() { history.replaceState(null, "", location.pathname + location.search); window.dispatchEvent(new HashChangeEvent("hashchange")); void signOut(); qc.clear(); }
+
+// «Выйти» в шапке телефона — для ролей без кнопки «Ещё» (разделов не больше пяти): сначала переспрашиваем
+function PhoneLogout() {
+  const [open, setOpen] = useState(false), ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); }, esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", away); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative sm:hidden">
+      <Button variant="secondary" size="icon-lg" className="glass rounded-full" onClick={() => setOpen((v) => !v)} aria-haspopup="dialog" aria-expanded={open} aria-label="Выйти"><LogOut /></Button>
+      {open && <div role="dialog" aria-label="Выйти из аккаунта?" className="glass absolute top-full right-0 z-40 mt-2 flex w-60 flex-col gap-3 rounded-2xl p-3 text-[14px]">
+        <b>Выйти из аккаунта?</b>
+        <div className="grid grid-cols-2 gap-2">
+          <Button className="h-11 rounded-full" onClick={() => { setOpen(false); leave(); }}>Выйти</Button>
+          <Button variant="secondary" className="h-11 rounded-full" onClick={() => setOpen(false)}>Отмена</Button>
+        </div>
+      </div>}
+    </div>
+  );
+}
+
 // раздел — из адреса (#kassa, #pay); неготовые разделы открываются на рабочем сайте
-// недоступный по правам раздел — первый доступный («Главная» открыта всем)
+// пустой адрес — «Главная»; чужой по правам раздел — DENIED, неизвестный адрес — MISSING (экран NoSection, адрес не меняем)
+const DENIED = "!denied", MISSING = "!missing";
 function useTab(allowed: string[]) {
-  const get = () => { const h = hashTab(); if (KIT() && h === "kit") return "home"; return allowed.includes(h) ? h : allowed[0] || "home"; };
+  const get = () => { const h = hashTab(); if (!h) return allowed[0] || "home"; if (KIT() && h === "kit") return "home"; return allowed.includes(h) ? h : NAV.some((n) => n.id === h) ? DENIED : MISSING; };
   const [t, setT] = useState(get);
   useEffect(() => {
     const f = () => {
       const h = location.hash.replace("#", "").split("?")[0], n = get();
-      // неизвестный или недоступный раздел (и синоним) — в адресе пишем настоящий
-      if (!(KIT() && h === "kit") && h !== n) fixHash(n);
+      // синоним, другой регистр или пустой адрес — в адресе пишем настоящий раздел
+      if (!(KIT() && h === "kit") && h !== n && n !== DENIED && n !== MISSING) fixHash(n);
       setT(n);
     };
     f(); window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f);
@@ -169,7 +197,7 @@ function Shell({ email }: { email: string }) {
   useEffect(() => { if (!ready) return; const rest = ids.split(",").filter((x) => x && x !== tab); return prefetchIdle([tab, ...rest]); }, [ids, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const warm = (e: React.SyntheticEvent) => { const k = (e.target as HTMLElement).closest?.("[data-key]")?.getAttribute("data-key"); if (k) void prefetch(k); };
   const MAIN = nav.length <= 5 ? nav : nav.slice(0, 4), REST = nav.slice(MAIN.length);
-  const inMain = MAIN.some((n) => n.id === tab), botKey = inMain ? tab : "more";
+  const special = tab === DENIED || tab === MISSING, inMain = special || MAIN.some((n) => n.id === tab), botKey = inMain ? tab : "more";
   const role = access.role === "owner" || access.role === "admin" ? "" : ROLE_LABEL[access.role] + (access.point ? " · " + access.point : "");
   return (
     <div className="min-h-[calc(100dvh/var(--ui-z))]">
@@ -201,7 +229,7 @@ function Shell({ email }: { email: string }) {
           </div>
           <div className="mt-2 flex items-center gap-2 border-t pt-3 text-[13px]">
             <i className="size-2 shrink-0 rounded-full bg-plus" /><span className="min-w-0 flex-1 truncate">{email}</span>
-            <Button variant="ghost" size="sm" className="rounded-full" onClick={() => { setMore(false); signOut(); qc.clear(); }}><LogOut />Выйти</Button>
+            <Button variant="ghost" size="sm" className="rounded-full" onClick={() => { setMore(false); leave(); }}><LogOut />Выйти</Button>
           </div>
         </SheetContent>
       </Sheet>
@@ -222,8 +250,9 @@ function Shell({ email }: { email: string }) {
       <div className={cn("transition-[padding] duration-(--dur-base) ease-(--ease-out)", sb.min ? "sm:pl-16" : "sm:pl-64")}>
       <div data-main="" className="px-4 @container/main pt-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-10 xl:px-8">
         <div className="mb-6 flex min-h-11 items-center gap-2.5">
-          <span className="glass flex min-w-0 shrink items-center overflow-hidden rounded-full px-4 py-2 sm:hidden"><Brand sub={false} /></span>
-          <span className="glass hidden items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] sm:flex"><b>Saif-Optics</b><span className="text-muted-foreground">›</span><span className="text-muted-foreground">{NAV.find((n) => n.id === tab)?.label}</span></span>
+          {/* с кнопкой «Выйти» на узком телефоне название не помещается — оставляем только знак */}
+          <span className={cn("glass flex min-w-0 shrink items-center overflow-hidden rounded-full px-4 py-2 sm:hidden", REST.length === 0 && "max-[439px]:[&_.flex-col]:hidden")}><Brand sub={false} /></span>
+          <span className="glass hidden items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] sm:flex"><b>Saif-Optics</b>{!special && <><span className="text-muted-foreground">›</span><span className="text-muted-foreground">{NAV.find((n) => n.id === tab)?.label}</span></>}</span>
           {role && <span className="glass hidden items-center rounded-full px-3 py-2.5 text-[12.5px] text-muted-foreground md:flex">{role}
             {/* точки просмотра — маленькой подписью, только где хватает места */}
             {access.viewPoints.length > 0 && <span className="ml-1.5 hidden text-[11.5px] lg:inline">+ просмотр: {access.viewPoints.join(", ")}</span>}</span>}
@@ -232,12 +261,15 @@ function Shell({ email }: { email: string }) {
             <Clock />
             <SizeMenu sz={sz} />
             <Button variant="secondary" size="icon-lg" className="glass rounded-full" onClick={toggle} aria-label="Сменить тему">{dark ? <Sun /> : <Moon />}</Button>
+            {REST.length === 0 && <PhoneLogout />}
             <span className="glass hidden items-center gap-2 rounded-full py-1 pr-1 pl-4 text-[13px] sm:flex"><i className="size-2 rounded-full bg-plus" />{email}
-              <Button variant="ghost" size="sm" className="rounded-full" onClick={() => { signOut(); qc.clear(); }}><LogOut />Выйти</Button></span>
+              <Button variant="ghost" size="sm" className="rounded-full" onClick={leave}><LogOut />Выйти</Button></span>
           </div>
         </div>
         {/* раздел меняется по ключу без AnimatePresence: новый не ждёт ухода старого (в скрытой вкладке уход не заканчивается — оставалась пустота), поэтому только подъём при входе */}
-        {q.isLoading ? (
+        {special ? (
+          <motion.div key={tab} {...rise(!!reduceMotion)}><NoSection denied={tab === DENIED} /></motion.div>
+        ) : q.isLoading ? (
           <motion.div key="load" {...fade} className="grid gap-4"><Skeleton className="h-24 rounded-3xl" /><div className="grid gap-4 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-3xl" />)}</div><Skeleton className="h-96 rounded-3xl" /></motion.div>
         ) : q.error ? (
           <motion.p key="err" className="glass rounded-3xl p-6 text-minus">Не удалось загрузить данные: {String((q.error as Error).message || q.error)}</motion.p>
@@ -266,7 +298,7 @@ function Gate({ email }: { email: string }) {
       <div className="glass flex max-w-md flex-col items-center gap-4 rounded-[28px] p-8 text-center">
         <Brand />
         <p className="text-[15px]">У {email} нет доступа к кассе. Попросите владельца добавить эту почту.</p>
-        <Button className="rounded-full" onClick={() => { signOut(); qc.clear(); }}><LogOut />Выйти</Button>
+        <Button className="rounded-full" onClick={leave}><LogOut />Выйти</Button>
       </div>
     </div>
   );
