@@ -10,6 +10,8 @@ Graphify при каждом `graphify update .` заново делит гра�
 """
 import json, os, re, subprocess, sys, random
 from collections import Counter, defaultdict
+sys.dont_write_bytecode = True  # без dev/__pycache__ в репозитории
+import graph_view
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "graphify-out")
@@ -74,10 +76,10 @@ def area(path: str) -> str:
     p = path.replace("\\", "/")
     m = re.match(r"web/src/features/([^/]+)/", p)
     if m:
-        return "Новая версия: " + SECTION.get(m.group(1), m.group(1))
+        return SECTION.get(m.group(1), m.group(1))
     if p.startswith("web/src/components/ui/"): return "UI shadcn"
-    if p.startswith("web/src/components/"): return "Новая версия: общие компоненты"
-    if p.startswith("web/src/lib/") or p in ("web/src/App.tsx", "web/src/main.tsx"): return "Новая версия: каркас и данные"
+    if p.startswith("web/src/components/"): return "Общие компоненты"
+    if p.startswith("web/src/lib/") or p in ("web/src/App.tsx", "web/src/main.tsx"): return "Каркас и данные"
     if p.startswith("web/scripts/"): return "Скрипты сверок и выгрузок"
     if p.startswith("web/") and p.endswith((".json", ".config.ts", ".d.ts")): return "Настройки web"
     if p.startswith("supabase/functions/"): return "Серверные функции Supabase"
@@ -87,16 +89,15 @@ def area(path: str) -> str:
     if m:
         return "Старый сайт: " + OLD_MOD.get(m.group(1), m.group(1))
     if p.startswith("dev/patch_"): return "Сборка старого сайта: патчи"
-    if p.startswith("dev/"): return "Сборка старого сайта"
+    if p.startswith("dev/"): return "Служебные скрипты"
     if p.startswith("smena/"): return "Киоск смены (Face ID)"
     if p.endswith(".md"): return "Документация"
     return "Прочее"
 
 # ---------------------------------------------------------------------------------------------
 # Объяснение каждой точки (без LLM, только из кода и рёбер графа): что это, где, что делает, связи.
-# Результат: подсказка при наведении (title), блок «Объяснение» в панели справа, файл .graphify_explain.json.
+# Результат: подсказка при наведении (title), блок «О точке» в панели слева, файл .graphify_explain.json.
 # ---------------------------------------------------------------------------------------------
-EXPL_MARK = "/*kassa-explain*/"
 DIRECTIVE = re.compile(r"eslint|@ts-|prettier-ignore|istanbul|vite-ignore|biome-ignore|webpackChunk|^\W*region\b|^\W*endregion\b|^[-=_*#/ ]{3,}$|^\s*(noqa|type:\s*ignore|pylint|fmt:)", re.I)
 _FILES: dict = {}
 
@@ -228,8 +229,7 @@ def _where(n: dict) -> str:
     sf = n.get("source_file") or ""
     if not sf: return "не из нашего кода"
     a = area(sf)
-    if a.startswith("Новая версия: "):
-        a = ("Раздел сайта «" if "/features/" in sf else "Сайт, «") + a[len("Новая версия: "):] + "»"
+    if sf.startswith("web/src/features/"): a = f"Раздел сайта «{a}»"
     loc = (n.get("source_location") or "").lstrip("L")
     return f"{a} · {sf}" + (f", строка {loc}" if loc.isdigit() else "")
 
@@ -336,7 +336,7 @@ def build_explain(g: dict) -> dict:
         if calls: rows.append(["Вызывает" if not kind.startswith("Файл") else "Подключает", calls])
         if used: rows.append(["Его используют" if not kind.startswith("Файл") else "Файл подключают", used])
         first = re.split(r"(?<=[.!?…])\s", what, maxsplit=1)[0][:140]
-        short = f"{kind} · {area(sf).replace('Новая версия: ', '') if sf else 'внешнее'} · {first}"
+        short = f"{kind} · {area(sf) if sf else 'внешнее'} · {first}"
         res[nid] = {"rows": rows, "title": short, "cover": cover}
     return res
 
@@ -348,66 +348,12 @@ def _js(obj) -> str:
             .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
 
 
-def apply_explain(g: dict) -> None:
-    html_path = os.path.join(OUT, "graph.html")
+# Пишет объяснения в файл и собирает упорядоченную картинку graph.html (dev/graph_view.py)
+def apply_explain(g: dict, labels: dict) -> None:
     ex = build_explain(g)
     with open(os.path.join(OUT, ".graphify_explain.json"), "w", encoding="utf-8") as f:
         json.dump({k: ex[k]["rows"] for k in sorted(ex)}, f, ensure_ascii=False, indent=0)
-    if not os.path.exists(html_path):
-        print("ПРЕДУПРЕЖДЕНИЕ: graph.html нет — объяснения не вставлены"); return
-    h = open(html_path, encoding="utf-8").read()
-    m = re.search(r"^const RAW_NODES = (\[.*\]);$", h, re.M)
-    if not m:
-        print("ПРЕДУПРЕЖДЕНИЕ: в graph.html не найден RAW_NODES — подсказки не поставлены"); return
-    raw = json.loads(m.group(1))
-    for rn in raw:
-        e = ex.get(rn["id"])
-        if e: rn["title"] = e["title"]
-    h = h[:m.start()] + "const RAW_NODES = " + _js(raw) + ";" + h[m.end():]
-    expl_js = EXPL_MARK + "const EXPL = " + _js({k: v["rows"] for k, v in ex.items()}) + ";"
-    first = EXPL_MARK in h
-    if first:
-        h = re.sub(r"^" + re.escape(EXPL_MARK) + r"const EXPL = .*;$", lambda _: expl_js, h, count=1, flags=re.M)
-    else:
-        line = re.search(r"^const RAW_NODES = .*$", h, re.M)
-        h = h[:line.end()] + "\n" + expl_js + h[line.end():]
-        # блок «Объяснение» в панели справа (showInfo)
-        anchor = "  let html = `<div class=\"field\"><b>${esc(n.label)}</b></div>`;\n"
-        block = ("  if (typeof EXPL !== 'undefined' && EXPL[nodeId]) {\n"
-                 "    html += '<div class=\"expl\"><div class=\"expl-h\">Объяснение</div>' + EXPL[nodeId].map(r => '<div class=\"expl-row\"><b>' + esc(r[0]) + ':</b> ' + esc(r[1]) + '</div>').join('') + '</div>';\n"
-                 "  }\n")
-        if anchor in h:
-            h = h.replace(anchor, anchor + block, 1)
-            # служебные строки старого блока заменяем русскими
-            for a, b in [("Type: ${esc(n.file_type || 'unknown')}", "Тип в графе: ${esc(n.file_type || '?')}"),
-                         ("Community: ${esc(n.community_name || '')}", "Группа: ${esc(n.community_name || '')}"),
-                         ("Source: ${esc(n.source_file || '-')}", "Файл: ${esc(n.source_file || '-')}"),
-                         ("Members: ${esc(n.member_count)}", "Точек в группе: ${esc(n.member_count)}"),
-                         ("Degree: ${n.degree}", "Связей: ${n.degree}"),
-                         ("Neighbors (${neighborIds.length})", "Соседние точки (${neighborIds.length})")]:
-                h = h.replace(a, b)
-        else:
-            print("ПРЕДУПРЕЖДЕНИЕ: в graph.html не найдено место вставки в showInfo — панель без блока «Объяснение» (подсказки есть)")
-        css = ("  #info-content .expl { margin: 8px 0; padding: 8px 10px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); }\n"
-               "  #info-content .expl-h { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }\n"
-               "  #info-content .expl-row { margin-bottom: 5px; word-break: break-word; }\n"
-               "  #sidebar { width: 340px; }\n")
-        if "</style>" in h: h = h.replace("</style>", css + "</style>", 1)
-        else: print("ПРЕДУПРЕЖДЕНИЕ: нет </style> — стили панели не добавлены")
-        tr = [('<html lang="en">', '<html lang="ru">'),
-              ("<title>graphify - graphify-out/graph.html</title>", "<title>Карта кода Кассы Оптики</title>"),
-              ("<h3>Node Info</h3>", "<h3>О точке</h3>"),
-              ("Click a node to inspect it", "Нажмите на точку — появится объяснение"),
-              ("<h3>Communities</h3>", "<h3>Группы</h3>"),
-              ("Select All</label>", "Все</label>"),
-              ('placeholder="Search nodes..."', 'placeholder="Поиск по названию…"'),
-              (">Light</button>", ">Светлая</button>"), (">Dark</button>", ">Тёмная</button>"), (">System</button>", ">Как в системе</button>")]
-        for a, b in tr:
-            if a not in h: print(f"ПРЕДУПРЕЖДЕНИЕ: не найдена строка «{a}» — перевод пропущен")
-            h = h.replace(a, b)
-        h, k = re.subn(r"(\d+) nodes &middot; (\d+) edges &middot; (\d+) communities", r"\1 точек &middot; \2 связей &middot; \3 групп", h)
-        if not k: print("ПРЕДУПРЕЖДЕНИЕ: не найдена подпись «N nodes · M edges · K communities»")
-    open(html_path, "w", encoding="utf-8").write(h)
+    graph_view.render(os.path.join(OUT, "graph.html"), g, labels, ex, NOINDEX, _js)
     cnt = Counter(v["cover"] for v in ex.values())
     print(f"объяснения: всего {len(ex)}, свой комментарий {cnt['own']}, «о файле» {cnt['file']}, внешние {cnt['ext']}, описания нет {cnt['none']}")
 
@@ -448,15 +394,16 @@ def main() -> int:
     for n in nodes:
         groups[str(n.get("community"))].append(n)
     labels, used = {}, Counter()
-    for c, ns in groups.items():
+    # порядок по размеру и id, а не по файлу: тогда имена одинаковы при повторном запуске
+    for c, ns in sorted(groups.items(), key=lambda kv: (-len(kv[1]), min(n["id"] for n in kv[1]))):
         areas = Counter(area(n.get("source_file") or "") for n in ns if n.get("source_file"))
         name = areas.most_common(1)[0][0] if areas else "Прочее"
-        hub = max(ns, key=lambda n: deg[n["id"]])
+        hub = max(ns, key=lambda n: (deg[n["id"]], n["id"]))
         hub_name = (hub.get("label") or hub["id"]).replace("()", "")
         if name == "Старый сайт: base.html":
             low = hub_name.lower(); sub = next((s for k, s in OLD_HUB if k in low), None)
             name = "Старый сайт: " + (sub or "base.html") + f" ({hub_name})"
-        elif name in ("UI shadcn", "Новая версия: общие компоненты", "Новая версия: каркас и данные", "Скрипты сверок и выгрузок",
+        elif name in ("UI shadcn", "Общие компоненты", "Каркас и данные", "Скрипты сверок и выгрузок",
                       "Настройки web", "Документация", "Прочее") or used[name]:
             name = f"{name} ({hub_name})"
         used[name] += 1
@@ -474,7 +421,7 @@ def main() -> int:
         except OSError: pass
         if r.returncode != 0:
             print((r.stderr or r.stdout).strip()); return r.returncode
-    apply_explain(json.load(open(GRAPH, encoding="utf-8")))
+    apply_explain(json.load(open(GRAPH, encoding="utf-8")), labels)
     apply_noindex()
     return 0
 
