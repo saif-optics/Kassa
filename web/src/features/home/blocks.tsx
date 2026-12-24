@@ -7,6 +7,7 @@ import { Chip } from "@/components/Tile";
 import { Row, RowCell, RowName, Rows } from "@/components/Rows";
 import { cn } from "@/lib/utils";
 import { fmtD, isNewProblem, isOpen, isOverdue, ST, type Task } from "../tasks/logic";
+import { mineFirst } from "../tasks/calendar";
 import { pointColor } from "../plan/Points";
 import { addD, dShort, fmt, plural } from "../plan/logic";
 import { dayExpOf, expTitle, expVal, type DayExp } from "../sales/logic";
@@ -17,15 +18,23 @@ import { GO } from "./shared";
 /** задание с весом: 0 — просрочено, 1 — срочная проблема, 2 — срок сегодня, 3 — ждёт проверки, 4 — новая проблема */
 export type TaskRow = Task & { r: number };
 
-/** задания, которые требуют внимания сегодня, по важности (остальные открытые — в разделе «Задания») */
+/** задания, которые требуют внимания сегодня: свои первыми, дальше по важности (остальные открытые — в разделе «Задания») */
 export function taskList(l: Task[], today: string): TaskRow[] {
   const rank = (x: Task) => isOverdue(x, today) ? 0 : x.source === "seller" && x.urgent && isOpen(x) ? 1 : isOpen(x) && !!x.due && x.due.slice(0, 10) <= today ? 2 : x.status === "done" ? 3 : isNewProblem(x) ? 4 : 9;
-  return l.map((x) => ({ ...x, r: rank(x) })).filter((x) => x.r < 9).sort((p, q) => p.r - q.r || (p.due || "9").localeCompare(q.due || "9"));
+  return l.map((x) => ({ ...x, r: rank(x) })).filter((x) => x.r < 9).sort((p, q) => mineFirst(p, q) || p.r - q.r || (p.due || "9").localeCompare(q.due || "9"));
 }
 const TAG: Record<number, { tag: string; tone: "minus" | "warn" | "info" }> = { 0: { tag: "просрочено", tone: "minus" }, 1: { tag: "срочно", tone: "minus" }, 2: { tag: "сегодня", tone: "info" }, 3: { tag: "проверка", tone: "warn" }, 4: { tag: "новая", tone: "warn" } };
 const TONE_TX = { minus: "text-minus", warn: "text-warn", info: "text-primary" } as const;
 
-/** строка задания: значок статуса, название, точка · ответственный · срок, пилюля */
+/** кому задание, словами: личное — ответственный (или «лично»), иначе точка (или «все точки») и ответственный */
+const whoLine = (x: Task) => {
+  const who = x.mine ? "Вы" : x.assignee;
+  return x.scope === "person" ? who || "лично" : `${x.scope === "all" ? "все точки" : x.point || "точка"} · ${who || "без ответственного"}`;
+};
+/** подпись «моих: N» в заголовке блока заданий Главной (пусто — своих нет) */
+export const mineNote = (l: TaskRow[]) => { const n = l.filter((x) => x.mine).length; return n ? `моих: ${n}` : undefined; };
+
+/** строка задания: значок статуса, название, кому · срок, пилюля */
 export function TaskLine({ x, today }: { x: TaskRow; today: string }) {
   const tg = TAG[x.r], I = x.r === 3 ? CircleCheck : x.r <= 1 ? CircleAlert : x.r === 4 ? MessageSquareWarning : x.status === "work" ? Clock : Circle;
   const due = x.r === 3 ? ST.done.toLowerCase() : x.due ? (x.r === 0 ? `просрочено ${dDiff(x.due.slice(0, 10), today)} дн.` : "до " + fmtD(x.due.slice(0, 10)).slice(0, 5)) : "без срока";
@@ -33,7 +42,7 @@ export function TaskLine({ x, today }: { x: TaskRow; today: string }) {
     <Row className="min-h-10" to={x.source === "seller" && x.r !== 3 ? { tab: "tasks", params: { view: "problems" } } : { tab: "tasks", params: { task: x.id } }} label={"задание " + x.title}>
       <span className="flex min-w-0 items-center gap-2.5">
         <I className={cn("size-[18px] shrink-0", TONE_TX[tg.tone])} strokeWidth={2} />
-        <RowName title={x.title} sub={`${x.point || "все точки"} · ${x.assignee || "без ответственного"} · ${due}`} />
+        <RowName title={x.title} sub={`${whoLine(x)} · ${due}`} />
       </span>
       <Chip tone={tg.tone} className="justify-self-end">{tg.tag}</Chip>
     </Row>
@@ -51,7 +60,7 @@ export function TaskChips({ l }: { l: TaskRow[] }) {
 /** «Задания сегодня» — отдельный блок, когда заданий три и больше; top — сколько строк помещается */
 export function TasksCard({ l, today, top, i }: { l: TaskRow[]; today: string; top: number; i: number }) {
   return (
-    <Card title="Задания сегодня" i={i} className="gap-1.5" action={{ label: l.length > top ? `Все · ещё ${l.length - top}` : "Все", onClick: GO("tasks") }}>
+    <Card title="Задания сегодня" mark={mineNote(l)} i={i} className="gap-1.5" action={{ label: l.length > top ? `Все · ещё ${l.length - top}` : "Все", onClick: GO("tasks") }}>
       <div className="-mt-1"><TaskChips l={l} /></div>
       <Rows cols="1fr auto" phone="1fr auto" fill>
         {l.slice(0, top).map((x) => <TaskLine key={x.id} x={x} today={today} />)}

@@ -14,8 +14,8 @@ import { Segments } from "@/components/Segments";
 import { fillLayout, pickCols } from "@/lib/fillgrid";
 import { cn } from "@/lib/utils";
 import { useWidth } from "@/features/sales/useWidth";
-import { TONE_COL, eventWhen, isOver, upcoming, type Tone } from "./calendar";
-import { Check22, DateTile, agoText, assigneeName, dueWords, scopeWords, type Who } from "./common";
+import { TONE_COL, eventWhen, isOver, mineFirst, upcoming, type Tone } from "./calendar";
+import { Check22, DateTile, MineChip, agoText, assigneeName, dueWords, scopeWords, type Who } from "./common";
 import { PRI, ST, isNewProblem, type CalEvent, type Priority, type Status, type Task, type TaskFile } from "./logic";
 import { FileList } from "./parts";
 import { Leave, useLeaving } from "@/components/Leaving";
@@ -48,7 +48,7 @@ function blockH(rows: Task[], limit: number, w: number, min: number, max: number
   return 61 + h - 8 + (rows.length > n ? 40 : 0);
 }
 
-/** фильтры и группы; «Без срока» — в конце «Скоро» */
+/** фильтры и группы; в «Просрочено», «Сегодня» и «Скоро» свои первыми; «Без срока» — в конце «Скоро» */
 function useModel(tasks: Task[], files: TaskFile[], today: string, extra?: ReactNode, extraOn = 0) {
   const [pri, setPri] = useState("all"), [text, setText] = useState("");
   const filesBy = useMemo(() => { const m = new Map<string, TaskFile[]>(); files.forEach((f) => m.set(f.task_id, [...(m.get(f.task_id) || []), f])); return m; }, [files]);
@@ -63,7 +63,8 @@ function useModel(tasks: Task[], files: TaskFile[], today: string, extra?: React
     list.filter((t) => !isNewProblem(t)).forEach((t) => out[pick(t)].push(t));
     const key = (t: Task) => (t.due || "9999") + (t.due_time || "99") + (t.urgent || t.priority === "high" ? "0" : "1");
     const at = (t: Task) => String(t.verified_at || t.done_at || "");
-    out.over.sort((a, b) => key(a).localeCompare(key(b))); out.today.sort((a, b) => key(a).localeCompare(key(b))); out.soon.sort((a, b) => key(a).localeCompare(key(b)));
+    const open = (a: Task, b: Task) => mineFirst(a, b) || key(a).localeCompare(key(b));
+    out.over.sort(open); out.today.sort(open); out.soon.sort(open);
     out.check.sort((a, b) => at(a).localeCompare(at(b))); out.closed.sort((a, b) => at(b).localeCompare(at(a)));
     return out;
   }, [list, today]);
@@ -96,7 +97,8 @@ function ProblemsLink({ n, w, onClick }: { n: number; w: Who; onClick: () => voi
 /** компактная карточка задания; превью фото — вне нажимаемой области (у фото свои кнопки «открыть») */
 function Mini({ t, w, today, files, onOpen, onToggle, thumbs }: { t: Task; w: Who; today: string; files: TaskFile[]; onOpen: () => void; onToggle: () => void; thumbs?: boolean }) {
   const dw = dueWords(t, today), closed = t.status === "closed", problem = t.source === "seller", can = w.me.isAdmin && (t.status === "done" || (problem && !closed));
-  const an = t.scope !== "person" ? assigneeName(w, t) : "", hot = t.urgent || t.priority === "high";
+  // своё задание — пилюля «Вы» в начале строки, без повтора «Вы» в тексте
+  const mine = !!t.mine, an = t.scope !== "person" && !mine ? assigneeName(w, t) : "", where = t.scope === "person" && mine ? "" : scopeWords(t, w), hot = t.urgent || t.priority === "high";
   const when = t.status === "done" ? (t.done_at ? "сдано " + agoText(t.done_at) : "сдано") : closed ? (t.verified_at ? "принято " + agoText(t.verified_at) : "принято") : dw.text || (t.due ? "" : "без срока");
   const key = (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } };
   return (
@@ -110,8 +112,9 @@ function Mini({ t, w, today, files, onOpen, onToggle, thumbs }: { t: Task; w: Wh
             {files.length > 0 && <span className="mt-0.5 flex shrink-0 items-center gap-0.5 text-[13px] text-muted-foreground" aria-label={`Файлов: ${files.length}`}><Paperclip className="size-3.5" />{files.length}</span>}
           </span>
           <span className="truncate text-[13px] text-muted-foreground">
+            {mine && <MineChip className="mr-1.5" />}
             {when && <span className={cn(dw.over && t.status !== "done" ? "font-semibold text-minus" : t.status === "done" ? "font-semibold text-warn" : undefined)}>{when}</span>}
-            {[scopeWords(t, w), an].filter(Boolean).map((x, i) => <span key={i}>{(when || i) ? " · " : ""}{x}</span>)}
+            {[where, an].filter(Boolean).map((x, i) => <span key={i}>{(when || i) ? " · " : ""}{x}</span>)}
           </span>
         </div>
         {thumbs && files.length > 0 && <div className="mt-1.5 [&_figcaption]:hidden [&_figure]:w-12 [&_figure>*:first-child]:size-12"><FileList files={files.slice(0, 4)} /></div>}

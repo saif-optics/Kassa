@@ -32,7 +32,8 @@ import { FormShell, ProblemForm } from "./parts";
 import { ProblemsView } from "./ProblemsView";
 import { TypesSheet } from "./TypesSheet";
 import { activePoints } from "@/lib/closed";
-import { MAXLEN, TASK_POINTS, errMsg, isNewProblem, problemTypes, taskStats, todayTash, useEvents, useTaskActions, useTasks, type Task } from "./logic";
+import { MineTile } from "./MineTile";
+import { MAXLEN, TASK_POINTS, errMsg, isNewProblem, myStats, problemTypes, taskStats, todayTash, useEvents, useTaskActions, useTasks, type Task } from "./logic";
 
 const ROW = "flex flex-col gap-1.5 @min-[1060px]/main:flex-row @min-[1060px]/main:items-end @min-[1060px]/main:justify-between @min-[1060px]/main:gap-3"; // значение и пояснение: на узких плитках друг под другом
 const VIEWKEY = "kassa-web.tasks.view";
@@ -52,7 +53,7 @@ function Flt({ value, onChange, items, label }: { value: string; onChange: (v: s
 export function TasksPage({ d }: { d: Data }) {
   const a = useAccess(), admin = a.isAdmin, today = todayTash(), phone = useIsPhone(), narrow = useNarrowMain();
   const [view, setViewS] = useState<View>(readView), [ym, setYmS] = useState(ymOf(today)), [sel, setSel] = useState(today);
-  const [filt, setFilt] = useState({ point: "all", user: "all" });
+  const [filt, setFilt] = useState({ point: "all", user: "all" }), [onlyMine, setOnlyMine] = useState(false);
   const [taskForm, setTaskForm] = useState<string | null>(null), [eventForm, setEventForm] = useState<string | null>(null), [problem, setProblem] = useState(false);
   const [seed, setSeed] = useState<TaskInitial | null>(null);
   const [openTask, setOpenTask] = useState<string | null>(null), [openEvent, setOpenEvent] = useState<string | null>(null), [setup, setSetup] = useState(false);
@@ -70,7 +71,13 @@ export function TasksPage({ d }: { d: Data }) {
   // фильтры админа; остальные уже получили от базы только своё
   const lite = useMemo(() => users.map((u) => ({ email: u.email, point: u.point })), [users]);
   const on = admin && (filt.point !== "all" || filt.user !== "all");
-  const tasks = useMemo(() => (q.data?.tasks || []).filter((t) => !on || passFilter(t, filt, lite)), [q.data, on, filt, lite]);
+  // «только мои» — для владельца и админа; не осталось своих заданий — фильтр не действует (плитки тоже нет)
+  const hasMine = admin && !!q.data?.tasks.some((t) => t.mine), mineOn = onlyMine && hasMine;
+  const tasks = useMemo(() => (q.data?.tasks || []).filter((t) => (!mineOn || t.mine) && (!on || passFilter(t, filt, lite))), [q.data, mineOn, on, filt, lite]);
+  // своих заданий не осталось (удалили, передали другому) — выключаем «только мои», иначе фильтр включится сам при новом задании
+  useEffect(() => { if (q.data && !hasMine) setOnlyMine(false); }, [q.data, hasMine]);
+  // новые проблемы считаем без «только мои»: у них ещё нет ответственного, а вкладка «Проблемы» показывает все
+  const newProblems = useMemo(() => (q.data?.tasks || []).filter((t) => isNewProblem(t) && (!on || passFilter(t, filt, lite))).length, [q.data, on, filt, lite]);
   const events = useMemo(() => (eq.data?.events || []).filter((e) => !on || passFilter(e, filt, lite)), [eq.data, on, filt, lite]);
   const comments = q.data?.comments || [], files = q.data?.files || [];
   // переход по ссылке: #tasks?view=problems (вид) и #tasks?task=<id> (карточка, из колокольчика) — разбираются в одном месте:
@@ -99,7 +106,7 @@ export function TasksPage({ d }: { d: Data }) {
     } catch { /* битая заготовка — форма не открывается */ }
   }, [linkNew, admin, today]);
 
-  const st = taskStats(tasks, today), newProblems = tasks.filter(isNewProblem).length;
+  const st = taskStats(tasks, today);
   const byDay = useMemo(() => itemsByDay(tasks, events, g.from, g.to, today), [tasks, events, g, today]);
   const dayItems = useMemo(() => dayList(tasks, events, sel, today), [tasks, events, sel, today]);
   const soon = useMemo(() => upcoming(events, today), [events, today]);
@@ -129,10 +136,13 @@ export function TasksPage({ d }: { d: Data }) {
 
   const pointItems = [{ key: "all", label: "Все точки" }, ...TASK_POINTS.map((p) => ({ key: p, label: p }))];
   const userItems = [{ key: "all", label: "Все исполнители" }, ...users.map((u) => ({ key: u.email, label: userName(u) }))];
-  const fOn = +(filt.point !== "all") + +(filt.user !== "all");
+  const fOn = +(filt.point !== "all") + +(filt.user !== "all") + +mineOn;
+  // включение «только мои» сбрасывает точку и исполнителя, чтобы на экране было то же, что посчитано в плитке
+  const toggleMine = () => { if (!mineOn) setFilt({ point: "all", user: "all" }); setOnlyMine(!mineOn); };
   const filters = admin ? <>
     <Flt label="Точка" value={filt.point} onChange={(v) => setFilt((f) => ({ ...f, point: v }))} items={pointItems} />
     <Flt label="Исполнитель" value={filt.user} onChange={(v) => setFilt((f) => ({ ...f, user: v }))} items={userItems} />
+    {hasMine && <Button type="button" variant={mineOn ? "default" : "secondary"} aria-pressed={mineOn} onClick={toggleMine} className="h-10 rounded-full px-4 text-[13.5px] font-semibold">Только мои</Button>}
   </> : null;
   const violet = "bg-[color-mix(in_srgb,var(--chart-2)_16%,transparent)] text-chart-2 hover:bg-[color-mix(in_srgb,var(--chart-2)_24%,transparent)]";
   const evTitle = eventsOk ? "Новое событие" : "События появятся после обновления базы";
@@ -174,6 +184,8 @@ export function TasksPage({ d }: { d: Data }) {
       <PageHead compact title="Задания" sub={sub} mid={mid} actions={actions} />
       {/* у «Списка» своя полоса фильтров — на телефоне точка и исполнитель встают в неё, второй кнопки «Фильтры» нет */}
       {admin && phone && !probs && view !== "list" && <FilterBar count={fOn} summary={`${tasks.length} ${pl(tasks.length, "задание", "задания", "заданий")}`}>{filters}</FilterBar>}
+
+      {!probs && hasMine && <MineTile s={myStats(q.data?.tasks || [], today)} on={mineOn} onClick={toggleMine} />}
 
       {!probs && <div className="grid grid-cols-2 gap-3.5 @min-[640px]/main:grid-cols-4">
         {!phone && <Tile i={nx()} hero icon={CalendarDays}>

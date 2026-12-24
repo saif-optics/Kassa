@@ -42,14 +42,25 @@ export const lc = (s?: string | null) => String(s || "").trim().toLowerCase();
 export const visibleTo = (s: Scoped, w: Viewer) => s.scope === "all" || (s.scope === "point" && !!s.point && (w.points ? w.points.includes(s.point) : s.point === w.point)) || (s.scope === "person" && !!s.assignee_email && lc(s.assignee_email) === lc(w.email));
 
 export interface Filt { point: string; user: string }
-/** фильтры админа: точка (общие «на всех» остаются) и исполнитель («как видит этот человек») */
+/** фильтры админа: точка (общие «на всех» остаются, личные задания владельца и админа без точки — тоже) и исполнитель
+ *  (всё, где он ответственный, и то, что ему видно) */
 export function passFilter(s: Scoped, f: Filt, users: { email: string; point: string | null }[]): boolean {
-  const u = f.user !== "all" ? users.find((x) => lc(x.email) === lc(f.user)) : null;
-  if (f.user !== "all" && (!u || !visibleTo(s, { email: u.email, point: u.point }))) return false;
+  if (f.user !== "all") {
+    const u = users.find((x) => lc(x.email) === lc(f.user));
+    if (!u) return false;
+    if (lc(s.assignee_email) !== lc(u.email) && !visibleTo(s, { email: u.email, point: u.point })) return false;
+  }
   if (f.point === "all" || s.scope === "all") return true;
-  if (s.scope === "point") return s.point === f.point;
-  return users.find((x) => lc(x.email) === lc(s.assignee_email))?.point === f.point;
+  if (s.point) return s.point === f.point;
+  if (s.scope === "point") return false;
+  // личное: по точке ответственного; у кого точки нет — не прячем; кого нет в списке (отключён) — только при «Все точки»
+  const p = users.find((x) => lc(x.email) === lc(s.assignee_email));
+  return !!p && (!p.point || p.point === f.point);
 }
+
+/** порядок «свои первыми»: открытые задания, где я ответственный, выше остальных (сданные и принятые не поднимаем — не вытесняют чужие просроченные); дальше — прежний порядок вызывающего */
+const up = (t: Pick<Task, "mine" | "status">) => +(!!t.mine && t.status !== "done" && t.status !== "closed");
+export const mineFirst = (a: Pick<Task, "mine" | "status">, b: Pick<Task, "mine" | "status">) => up(b) - up(a);
 
 // ===== метки дня =====
 export type Tone = "coral" | "brand" | "muted" | "violet" | "green" | "amber";
@@ -79,11 +90,11 @@ export function itemsByDay(tasks: Task[], events: CalEvent[], from: string, to: 
   return m;
 }
 
-/** список выбранного дня: задания со сроком в этот день (для сегодня — ещё просроченные), потом события */
+/** список выбранного дня: задания со сроком в этот день (для сегодня — ещё просроченные), свои первыми, потом события */
 export function dayList(tasks: Task[], events: CalEvent[], day: string, today: string): CalItem[] {
   const ts = tasks.filter((t) => t.due === day || (day === today && isOver(t, today)));
   const over = (t: Task) => (isOver(t, today) ? 0 : 1);
-  ts.sort((a, b) => over(a) - over(b) || +(a.status === "closed") - +(b.status === "closed") || (a.due_time || "99").localeCompare(b.due_time || "99") || a.title.localeCompare(b.title, "ru"));
+  ts.sort((a, b) => mineFirst(a, b) || over(a) - over(b) || +(a.status === "closed") - +(b.status === "closed") || (a.due_time || "99").localeCompare(b.due_time || "99") || a.title.localeCompare(b.title, "ru"));
   const es = events.filter((e) => e.starts_on <= day && (e.ends_on || e.starts_on) >= day).map(eventItem).sort(order);
   return [...ts.map((t) => taskItem(t, today)), ...es];
 }

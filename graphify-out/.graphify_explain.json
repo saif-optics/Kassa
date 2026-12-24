@@ -3592,7 +3592,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 26"
+"Настройки web · web/package.json, строка 27"
 ],
 [
 "Что делает",
@@ -3610,7 +3610,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 27"
+"Настройки web · web/package.json, строка 28"
 ],
 [
 "Что делает",
@@ -3628,7 +3628,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 23"
+"Настройки web · web/package.json, строка 24"
 ],
 [
 "Что делает",
@@ -3664,7 +3664,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 28"
+"Настройки web · web/package.json, строка 29"
 ],
 [
 "Что делает",
@@ -3672,7 +3672,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, HomePage.tsx, TasksPage.tsx, BzStockView.tsx (всего 99)"
+"SalesPage.tsx, ReconPage.tsx, HomePage.tsx, TasksPage.tsx, BzStockView.tsx (всего 100)"
 ]
 ],
 "ref_motion": [
@@ -3682,7 +3682,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 29"
+"Настройки web · web/package.json, строка 30"
 ],
 [
 "Что делает",
@@ -3690,7 +3690,7 @@
 ],
 [
 "Его используют",
-"ReconPage.tsx, TasksPage.tsx, BzStockView.tsx, AnalyticsPage.tsx, PayPage.tsx (всего 48)"
+"ReconPage.tsx, TasksPage.tsx, BzStockView.tsx, AnalyticsPage.tsx, PayPage.tsx (всего 49)"
 ]
 ],
 "ref_node_fs": [
@@ -3754,7 +3754,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 30"
+"Настройки web · web/package.json, строка 31"
 ],
 [
 "Что делает",
@@ -3772,7 +3772,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 31"
+"Настройки web · web/package.json, строка 32"
 ],
 [
 "Что делает",
@@ -3790,7 +3790,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 32"
+"Настройки web · web/package.json, строка 33"
 ],
 [
 "Что делает",
@@ -3808,7 +3808,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 33"
+"Настройки web · web/package.json, строка 34"
 ],
 [
 "Что делает",
@@ -3826,7 +3826,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 34"
+"Настройки web · web/package.json, строка 35"
 ],
 [
 "Что делает",
@@ -3844,7 +3844,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 35"
+"Настройки web · web/package.json, строка 36"
 ],
 [
 "Что делает",
@@ -3862,7 +3862,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 36"
+"Настройки web · web/package.json, строка 37"
 ],
 [
 "Что делает",
@@ -3880,7 +3880,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 24"
+"Настройки web · web/package.json, строка 25"
 ],
 [
 "Что делает",
@@ -3898,7 +3898,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 47"
+"Настройки web · web/package.json, строка 48"
 ],
 [
 "Что делает",
@@ -3916,7 +3916,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 42"
+"Настройки web · web/package.json, строка 43"
 ],
 [
 "Что делает",
@@ -3934,7 +3934,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 25"
+"Настройки web · web/package.json, строка 26"
 ],
 [
 "Что делает",
@@ -3952,7 +3952,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 48"
+"Настройки web · web/package.json, строка 49"
 ],
 [
 "Что делает",
@@ -3970,7 +3970,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 37"
+"Настройки web · web/package.json, строка 38"
 ],
 [
 "Что делает",
@@ -3988,7 +3988,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 43"
+"Настройки web · web/package.json, строка 44"
 ],
 [
 "Что делает",
@@ -4006,7 +4006,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 44"
+"Настройки web · web/package.json, строка 45"
 ],
 [
 "Что делает",
@@ -4024,7 +4024,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 45"
+"Настройки web · web/package.json, строка 46"
 ],
 [
 "Что делает",
@@ -4042,7 +4042,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 49"
+"Настройки web · web/package.json, строка 50"
 ],
 [
 "Что делает",
@@ -4060,7 +4060,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 50"
+"Настройки web · web/package.json, строка 51"
 ],
 [
 "Что делает",
@@ -4078,7 +4078,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 46"
+"Настройки web · web/package.json, строка 47"
 ],
 [
 "Что делает",
@@ -4096,7 +4096,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 38"
+"Настройки web · web/package.json, строка 39"
 ],
 [
 "Что делает",
@@ -4114,7 +4114,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 39"
+"Настройки web · web/package.json, строка 40"
 ],
 [
 "Что делает",
@@ -6044,7 +6044,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 22"
+"Настройки web · web/package.json, строка 23"
 ],
 [
 "Что делает",
@@ -6058,7 +6058,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 26"
+"Настройки web · web/package.json, строка 27"
 ],
 [
 "Что делает",
@@ -6072,7 +6072,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 27"
+"Настройки web · web/package.json, строка 28"
 ],
 [
 "Что делает",
@@ -6086,7 +6086,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 23"
+"Настройки web · web/package.json, строка 24"
 ],
 [
 "Что делает",
@@ -6100,7 +6100,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 28"
+"Настройки web · web/package.json, строка 29"
 ],
 [
 "Что делает",
@@ -6114,7 +6114,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 29"
+"Настройки web · web/package.json, строка 30"
 ],
 [
 "Что делает",
@@ -6128,7 +6128,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 30"
+"Настройки web · web/package.json, строка 31"
 ],
 [
 "Что делает",
@@ -6142,7 +6142,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 31"
+"Настройки web · web/package.json, строка 32"
 ],
 [
 "Что делает",
@@ -6156,7 +6156,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 32"
+"Настройки web · web/package.json, строка 33"
 ],
 [
 "Что делает",
@@ -6170,7 +6170,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 33"
+"Настройки web · web/package.json, строка 34"
 ],
 [
 "Что делает",
@@ -6184,7 +6184,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 34"
+"Настройки web · web/package.json, строка 35"
 ],
 [
 "Что делает",
@@ -6198,7 +6198,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 35"
+"Настройки web · web/package.json, строка 36"
 ],
 [
 "Что делает",
@@ -6212,7 +6212,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 36"
+"Настройки web · web/package.json, строка 37"
 ],
 [
 "Что делает",
@@ -6226,7 +6226,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 24"
+"Настройки web · web/package.json, строка 25"
 ],
 [
 "Что делает",
@@ -6240,7 +6240,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 25"
+"Настройки web · web/package.json, строка 26"
 ],
 [
 "Что делает",
@@ -6254,7 +6254,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 37"
+"Настройки web · web/package.json, строка 38"
 ],
 [
 "Что делает",
@@ -6268,7 +6268,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 38"
+"Настройки web · web/package.json, строка 39"
 ],
 [
 "Что делает",
@@ -6282,7 +6282,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 39"
+"Настройки web · web/package.json, строка 40"
 ],
 [
 "Что делает",
@@ -6296,7 +6296,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 41"
+"Настройки web · web/package.json, строка 42"
 ],
 [
 "Что делает",
@@ -6310,7 +6310,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 47"
+"Настройки web · web/package.json, строка 48"
 ],
 [
 "Что делает",
@@ -6324,7 +6324,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 42"
+"Настройки web · web/package.json, строка 43"
 ],
 [
 "Что делает",
@@ -6338,7 +6338,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 48"
+"Настройки web · web/package.json, строка 49"
 ],
 [
 "Что делает",
@@ -6352,7 +6352,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 43"
+"Настройки web · web/package.json, строка 44"
 ],
 [
 "Что делает",
@@ -6366,7 +6366,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 44"
+"Настройки web · web/package.json, строка 45"
 ],
 [
 "Что делает",
@@ -6380,7 +6380,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 45"
+"Настройки web · web/package.json, строка 46"
 ],
 [
 "Что делает",
@@ -6394,7 +6394,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 49"
+"Настройки web · web/package.json, строка 50"
 ],
 [
 "Что делает",
@@ -6408,7 +6408,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 50"
+"Настройки web · web/package.json, строка 51"
 ],
 [
 "Что делает",
@@ -6422,7 +6422,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 46"
+"Настройки web · web/package.json, строка 47"
 ],
 [
 "Что делает",
@@ -6478,7 +6478,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 15"
+"Настройки web · web/package.json, строка 16"
 ],
 [
 "Что делает",
@@ -6534,7 +6534,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 16"
+"Настройки web · web/package.json, строка 17"
 ],
 [
 "Что делает",
@@ -6548,7 +6548,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 14"
+"Настройки web · web/package.json, строка 15"
 ],
 [
 "Что делает",
@@ -6562,7 +6562,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 18"
+"Настройки web · web/package.json, строка 19"
 ],
 [
 "Что делает",
@@ -6576,7 +6576,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 20"
+"Настройки web · web/package.json, строка 21"
 ],
 [
 "Что делает",
@@ -6604,7 +6604,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 17"
+"Настройки web · web/package.json, строка 18"
 ],
 [
 "Что делает",
@@ -6632,7 +6632,7 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 13"
+"Настройки web · web/package.json, строка 14"
 ],
 [
 "Что делает",
@@ -6660,7 +6660,21 @@
 ],
 [
 "Где",
-"Настройки web · web/package.json, строка 19"
+"Настройки web · web/package.json, строка 20"
+],
+[
+"Что делает",
+"описания в коде нет"
+]
+],
+"web_package_scripts_tasks_filter_check": [
+[
+"Что это",
+"Значение / объект"
+],
+[
+"Где",
+"Настройки web · web/package.json, строка 13"
 ],
 [
 "Что делает",
@@ -12385,6 +12399,158 @@
 "clicks_job, anim_job, boot, close_layers (всего 4)"
 ]
 ],
+"web_scripts_tasks_filter_check": [
+[
+"Что это",
+"Файл: проверка расчётов"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/tasks-filter-check.ts, строка 1"
+],
+[
+"Что делает",
+"Проверка фильтров «Заданий» (точка, исполнитель) и порядка «свои первыми» на выдуманных данных. Запуск: npm run tasks-filter-check (в выкладку не входит)."
+],
+[
+"Внутри",
+"9 частей (функции, значения)"
+],
+[
+"Подключает",
+"tasks/logic.ts, calendar.ts, Task, CalEvent, dayList (всего 8)"
+]
+],
+"web_scripts_tasks_filter_check_all": [
+[
+"Что это",
+"Значение / объект (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/tasks-filter-check.ts, строка 19"
+],
+[
+"Что делает",
+"о файле: Проверка фильтров «Заданий» (точка, исполнитель) и порядка «свои первыми» на выдуманных данных. Запуск: npm run tasks-filter-check (в выкладку не входит)."
+]
+],
+"web_scripts_tasks_filter_check_atpoint": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/tasks-filter-check.ts, строка 18"
+],
+[
+"Что делает",
+"о файле: Проверка фильтров «Заданий» (точка, исполнитель) и порядка «свои первыми» на выдуманных данных. Запуск: npm run tasks-filter-check (в выкладку не входит)."
+]
+],
+"web_scripts_tasks_filter_check_eq": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/tasks-filter-check.ts, строка 7"
+],
+[
+"Что делает",
+"о файле: Проверка фильтров «Заданий» (точка, исполнитель) и порядка «свои первыми» на выдуманных данных. Запуск: npm run tasks-filter-check (в выкладку не входит)."
+]
+],
+"web_scripts_tasks_filter_check_ev": [
+[
+"Что это",
+"Значение / объект (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/tasks-filter-check.ts, строка 51"
+],
+[
+"Что делает",
+"о файле: Проверка фильтров «Заданий» (точка, исполнитель) и порядка «свои первыми» на выдуманных данных. Запуск: npm run tasks-filter-check (в выкладку не входит)."
+]
+],
+"web_scripts_tasks_filter_check_person": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/tasks-filter-check.ts, строка 17"
+],
+[
+"Что делает",
+"о файле: Проверка фильтров «Заданий» (точка, исполнитель) и порядка «свои первыми» на выдуманных данных. Запуск: npm run tasks-filter-check (в выкладку не входит)."
+]
+],
+"web_scripts_tasks_filter_check_run": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/tasks-filter-check.ts, строка 20"
+],
+[
+"Что делает",
+"о файле: Проверка фильтров «Заданий» (точка, исполнитель) и порядка «свои первыми» на выдуманных данных. Запуск: npm run tasks-filter-check (в выкладку не входит)."
+],
+[
+"Вызывает",
+"passFilter (всего 1)"
+]
+],
+"web_scripts_tasks_filter_check_t": [
+[
+"Что это",
+"Функция (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/tasks-filter-check.ts, строка 49"
+],
+[
+"Что делает",
+"о файле: Проверка фильтров «Заданий» (точка, исполнитель) и порядка «свои первыми» на выдуманных данных. Запуск: npm run tasks-filter-check (в выкладку не входит)."
+]
+],
+"web_scripts_tasks_filter_check_tasks": [
+[
+"Что это",
+"Значение / объект (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/tasks-filter-check.ts, строка 50"
+],
+[
+"Что делает",
+"о файле: Проверка фильтров «Заданий» (точка, исполнитель) и порядка «свои первыми» на выдуманных данных. Запуск: npm run tasks-filter-check (в выкладку не входит)."
+]
+],
+"web_scripts_tasks_filter_check_users": [
+[
+"Что это",
+"Значение / объект (проверка расчётов)"
+],
+[
+"Где",
+"Скрипты сверок и выгрузок · web/scripts/tasks-filter-check.ts, строка 12"
+],
+[
+"Что делает",
+"о файле: Проверка фильтров «Заданий» (точка, исполнитель) и порядка «свои первыми» на выдуманных данных. Запуск: npm run tasks-filter-check (в выкладку не входит)."
+]
+],
 "web_src_app": [
 [
 "Что это",
@@ -13016,11 +13182,11 @@
 ],
 [
 "Где",
-"Общие компоненты · web/src/components/Card.tsx, строка 15"
+"Общие компоненты · web/src/components/Card.tsx, строка 16"
 ],
 [
 "Что делает",
-"to + label — вся панель становится ссылкой (подъём при наведении, Enter, «Открыть …»). --nest-r — радиус вложенных карточек-строк (RowCards): innerRadius из lib/radius при отступе 16 и 24 px"
+"mark — короткая подпись сразу за заголовком, видна и при кнопке действия. to + label — вся панель становится ссылкой (подъём при наведении, Enter, «Открыть …»). --nest-r — радиус вложенных карточек-строк (RowCards): innerRadius из lib/radius при отступе 16 и 24 px"
 ],
 [
 "Вызывает",
@@ -13182,7 +13348,7 @@
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, useMedia.ts, motion.ts (всего 9)"
+"react, utils.ts, web_src_lib_utils_cn, motion.ts, useMedia.ts (всего 9)"
 ],
 [
 "Файл подключают",
@@ -13924,7 +14090,7 @@
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, lucide-react, useMedia.ts (всего 27)"
+"react, utils.ts, web_src_lib_utils_cn, lucide-react, motion.ts (всего 27)"
 ],
 [
 "Файл подключают",
@@ -28144,7 +28310,7 @@
 ],
 [
 "Подключает",
-"Card, motion.ts, Card.tsx, motion, land (всего 5)"
+"Card, motion.ts, motion, Card.tsx, land (всего 5)"
 ],
 [
 "Файл подключают",
@@ -31884,11 +32050,11 @@
 ],
 [
 "Внутри",
-"11 частей (функции, значения)"
+"13 частей (функции, значения)"
 ],
 [
 "Подключает",
-"react, sales/logic.ts, utils.ts, web_src_lib_utils_cn, pay/logic.ts (всего 40)"
+"react, sales/logic.ts, utils.ts, web_src_lib_utils_cn, pay/logic.ts (всего 42)"
 ],
 [
 "Файл подключают",
@@ -31902,7 +32068,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 78"
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 87"
 ],
 [
 "Что делает",
@@ -31920,7 +32086,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 94"
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 103"
 ],
 [
 "Что делает",
@@ -31935,6 +32101,24 @@
 "HomePage.tsx, HomeFull (всего 2)"
 ]
 ],
+"web_src_features_home_blocks_minenote": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 35"
+],
+[
+"Что делает",
+"подпись «моих: N» в заголовке блока заданий Главной (пусто — своих нет)"
+],
+[
+"Его используют",
+"HomePage.tsx, HomeFull, TasksCard (всего 3)"
+]
+],
 "web_src_features_home_blocks_tag": [
 [
 "Что это",
@@ -31942,7 +32126,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 25"
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 26"
 ],
 [
 "Что делает",
@@ -31956,7 +32140,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 45"
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 54"
 ],
 [
 "Что делает",
@@ -31978,15 +32162,15 @@
 ],
 [
 "Где",
-"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 29"
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 38"
 ],
 [
 "Что делает",
-"строка задания: значок статуса, название, точка · ответственный · срок, пилюля"
+"строка задания: значок статуса, название, кому · срок, пилюля"
 ],
 [
 "Вызывает",
-"Chip, Row, RowName, dDiff, fmtD (всего 5)"
+"Chip, Row, RowName, dDiff, fmtD (всего 6)"
 ],
 [
 "Его используют",
@@ -32000,15 +32184,15 @@
 ],
 [
 "Где",
-"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 21"
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 22"
 ],
 [
 "Что делает",
-"задания, которые требуют внимания сегодня, по важности (остальные открытые — в разделе «Задания»)"
+"задания, которые требуют внимания сегодня: свои первыми, дальше по важности (остальные открытые — в разделе «Задания»)"
 ],
 [
 "Вызывает",
-"isOpen, isNewProblem, isOverdue (всего 3)"
+"isOpen, isNewProblem, isOverdue, mineFirst (всего 4)"
 ],
 [
 "Его используют",
@@ -32022,7 +32206,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 18"
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 19"
 ],
 [
 "Что делает",
@@ -32036,7 +32220,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 64"
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 73"
 ],
 [
 "Что делает",
@@ -32058,7 +32242,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 52"
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 61"
 ],
 [
 "Что делает",
@@ -32066,7 +32250,7 @@
 ],
 [
 "Вызывает",
-"Card, Rows, GO, TaskLine, TaskChips (всего 5)"
+"Card, Rows, GO, TaskLine, TaskChips (всего 6)"
 ],
 [
 "Его используют",
@@ -32080,7 +32264,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 26"
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 27"
 ],
 [
 "Что делает",
@@ -32094,7 +32278,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 79"
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 88"
 ],
 [
 "Что делает",
@@ -32107,6 +32291,24 @@
 [
 "Его используют",
 "ExpCard (всего 1)"
+]
+],
+"web_src_features_home_blocks_wholine": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Главная» · web/src/features/home/blocks.tsx, строка 30"
+],
+[
+"Что делает",
+"кому задание, словами: личное — ответственный (или «лично»), иначе точка (или «все точки») и ответственный"
+],
+[
+"Его используют",
+"TaskLine (всего 1)"
 ]
 ],
 "web_src_features_home_cost": [
@@ -32536,7 +32738,7 @@
 ],
 [
 "Подключает",
-"Button, react, sales/logic.ts, useIsPhone, utils.ts (всего 91)"
+"Button, react, sales/logic.ts, useIsPhone, utils.ts (всего 92)"
 ],
 [
 "Файл подключают",
@@ -32648,7 +32850,7 @@
 ],
 [
 "Вызывает",
-"Button, useIsPhone, Card, Chip, Tile (всего 54)"
+"Button, useIsPhone, Card, Chip, Tile (всего 55)"
 ],
 [
 "Его используют",
@@ -35258,7 +35460,7 @@
 ],
 [
 "Подключает",
-"react, useIsPhone, fmt, useMedia.ts, motion.ts (всего 12)"
+"react, useIsPhone, fmt, motion.ts, useMedia.ts (всего 12)"
 ],
 [
 "Файл подключают",
@@ -39390,7 +39592,7 @@
 ],
 [
 "Подключает",
-"useMedia.ts, motion.ts, render.ts, map.ts, DUR (всего 38)"
+"motion.ts, useMedia.ts, render.ts, map.ts, DUR (всего 38)"
 ],
 [
 "Файл подключают",
@@ -44146,7 +44348,7 @@
 ],
 [
 "Его используют",
-"PayPage.tsx, home/logic.ts, PayPage, home/blocks.tsx, homeData (всего 10)"
+"PayPage.tsx, home/logic.ts, home/blocks.tsx, PayPage, homeData (всего 10)"
 ]
 ],
 "web_src_features_pay_logic_debtline": [
@@ -48506,7 +48708,7 @@
 ],
 [
 "Подключает",
-"useIsPhone, plan/logic.ts, useMedia.ts, motion.ts, Puzzle.tsx (всего 16)"
+"useIsPhone, plan/logic.ts, motion.ts, useMedia.ts, Puzzle.tsx (всего 16)"
 ],
 [
 "Файл подключают",
@@ -63276,7 +63478,7 @@
 ],
 [
 "Внутри",
-"37 частей (функции, значения)"
+"39 частей (функции, значения)"
 ],
 [
 "Подключает",
@@ -63284,7 +63486,7 @@
 ],
 [
 "Файл подключают",
-"TasksPage.tsx, tasks/parts.tsx, forms.tsx, ListView.tsx, ProblemsView.tsx (всего 10)"
+"TasksPage.tsx, tasks/parts.tsx, forms.tsx, ListView.tsx, ProblemsView.tsx (всего 12)"
 ]
 ],
 "web_src_features_tasks_calendar_adddays": [
@@ -63334,7 +63536,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 58"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 69"
 ],
 [
 "Что делает",
@@ -63356,19 +63558,19 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 83"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 94"
 ],
 [
 "Что делает",
-"список выбранного дня: задания со сроком в этот день (для сегодня — ещё просроченные), потом события"
+"список выбранного дня: задания со сроком в этот день (для сегодня — ещё просроченные), свои первыми, потом события"
 ],
 [
 "Вызывает",
-"isOver, eventItem, order, taskItem (всего 4)"
+"mineFirst, isOver, eventItem, order, taskItem (всего 5)"
 ],
 [
 "Его используют",
-"TasksPage.tsx, TasksPage (всего 2)"
+"TasksPage.tsx, TasksPage, tasks-filter-check.ts (всего 3)"
 ]
 ],
 "web_src_features_tasks_calendar_ddmm": [
@@ -63440,7 +63642,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 66"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 77"
 ],
 [
 "Что делает",
@@ -63462,7 +63664,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 64"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 75"
 ],
 [
 "Что делает",
@@ -63480,7 +63682,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 94"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 105"
 ],
 [
 "Что делает",
@@ -63507,6 +63709,10 @@
 [
 "Что делает",
 "о файле: Календарь раздела «Задания»: сетка месяца (неделя с понедельника), метки дней, видимость и фильтры. Все даты — строки YYYY-MM-DD по Ташкенту, считаем в UTC, чтобы не зависеть от часового пояса браузера."
+],
+[
+"Его используют",
+"tasks-filter-check.ts (всего 1)"
 ]
 ],
 "web_src_features_tasks_calendar_gridrange": [
@@ -63538,7 +63744,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 61"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 72"
 ],
 [
 "Что делает",
@@ -63556,7 +63762,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 71"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 82"
 ],
 [
 "Что делает",
@@ -63627,6 +63833,28 @@
 [
 "Его используют",
 "tasks/parts.tsx, forms.tsx, tasks/logic.ts, tasks/common.tsx, Details (всего 17)"
+]
+],
+"web_src_features_tasks_calendar_minefirst": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 63"
+],
+[
+"Что делает",
+"о файле: Календарь раздела «Задания»: сетка месяца (неделя с понедельника), метки дней, видимость и фильтры. Все даты — строки YYYY-MM-DD по Ташкенту, считаем в UTC, чтобы не зависеть от часового пояса браузера."
+],
+[
+"Вызывает",
+"up (всего 1)"
+],
+[
+"Его используют",
+"ListView.tsx, home/blocks.tsx, useModel, dayList, taskList (всего 5)"
 ]
 ],
 "web_src_features_tasks_calendar_mon_short": [
@@ -63744,7 +63972,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 68"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 79"
 ],
 [
 "Что делает",
@@ -63766,11 +63994,11 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 46"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 47"
 ],
 [
 "Что делает",
-"фильтры админа: точка (общие «на всех» остаются) и исполнитель («как видит этот человек»)"
+"фильтры админа: точка (общие «на всех» остаются, личные задания владельца и админа без точки — тоже) и исполнитель (всё, где он ответственный, и то, что ему видно)"
 ],
 [
 "Вызывает",
@@ -63778,7 +64006,7 @@
 ],
 [
 "Его используют",
-"TasksPage.tsx, TasksPage (всего 2)"
+"TasksPage.tsx, TasksPage, tasks-filter-check.ts, run (всего 4)"
 ]
 ],
 "web_src_features_tasks_calendar_rank": [
@@ -63788,7 +64016,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 67"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 78"
 ],
 [
 "Что делает",
@@ -63818,7 +64046,7 @@
 ],
 [
 "Его используют",
-"tasks/common.tsx (всего 1)"
+"tasks/common.tsx, tasks-filter-check.ts (всего 2)"
 ]
 ],
 "web_src_features_tasks_calendar_taskitem": [
@@ -63828,7 +64056,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 65"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 76"
 ],
 [
 "Что делает",
@@ -63850,7 +64078,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 63"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 74"
 ],
 [
 "Что делает",
@@ -63872,7 +64100,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 55"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 66"
 ],
 [
 "Что делает",
@@ -63890,7 +64118,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 57"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 68"
 ],
 [
 "Что делает",
@@ -63901,6 +64129,24 @@
 "ListView.tsx, ProblemsView.tsx, tasks/common.tsx, CalendarView.tsx (всего 4)"
 ]
 ],
+"web_src_features_tasks_calendar_up": [
+[
+"Что это",
+"Функция"
+],
+[
+"Где",
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 62"
+],
+[
+"Что делает",
+"порядок «свои первыми»: открытые задания, где я ответственный, выше остальных (сданные и принятые не поднимаем — не вытесняют чужие просроченные); дальше — прежний порядок вызывающего"
+],
+[
+"Его используют",
+"mineFirst (всего 1)"
+]
+],
 "web_src_features_tasks_calendar_upcoming": [
 [
 "Что это",
@@ -63908,7 +64154,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 92"
+"Раздел сайта «Задания» · web/src/features/tasks/calendar.ts, строка 103"
 ],
 [
 "Что делает",
@@ -64116,7 +64362,7 @@
 ],
 [
 "Вызывает",
-"Leave, useLeaving, DayRow, Empty (всего 4)"
+"DayRow, Leave, useLeaving, Empty (всего 4)"
 ],
 [
 "Его используют",
@@ -64350,7 +64596,7 @@
 ],
 [
 "Внутри",
-"19 частей (функции, значения)"
+"20 частей (функции, значения)"
 ],
 [
 "Подключает",
@@ -64368,7 +64614,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 71"
+"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 74"
 ],
 [
 "Что делает",
@@ -64386,7 +64632,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 57"
+"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 60"
 ],
 [
 "Что делает",
@@ -64408,7 +64654,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 81"
+"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 84"
 ],
 [
 "Что делает",
@@ -64426,7 +64672,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 92"
+"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 95"
 ],
 [
 "Что делает",
@@ -64448,7 +64694,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 107"
+"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 110"
 ],
 [
 "Что делает",
@@ -64456,7 +64702,7 @@
 ],
 [
 "Вызывает",
-"ScopeChip, assigneeName, scopeWords, dueWords, DateTile (всего 6)"
+"ScopeChip, assigneeName, scopeWords, dueWords, DateTile (всего 7)"
 ],
 [
 "Его используют",
@@ -64470,7 +64716,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 98"
+"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 101"
 ],
 [
 "Что делает",
@@ -64482,7 +64728,25 @@
 ],
 [
 "Его используют",
-"ListView.tsx, details.tsx, DayRow, TaskDetail, Mini (всего 5)"
+"ListView.tsx, details.tsx, DayRow, Mini, TaskDetail (всего 5)"
+]
+],
+"web_src_features_tasks_common_minechip": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 46"
+],
+[
+"Что делает",
+"спокойная пилюля «Вы»: задание, где вошедший — ответственный"
+],
+[
+"Его используют",
+"ListView.tsx, DayRow, Mini (всего 3)"
 ]
 ],
 "web_src_features_tasks_common_mixc": [
@@ -64576,7 +64840,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 64"
+"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 67"
 ],
 [
 "Что делает",
@@ -64598,7 +64862,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 46"
+"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 49"
 ],
 [
 "Что делает",
@@ -64610,7 +64874,7 @@
 ],
 [
 "Его используют",
-"CalendarView.tsx, details.tsx, EventDetail, DayRow, TaskDetail (всего 6)"
+"CalendarView.tsx, details.tsx, DayRow, EventDetail, TaskDetail (всего 6)"
 ]
 ],
 "web_src_features_tasks_common_scopewords": [
@@ -64620,7 +64884,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 54"
+"Раздел сайта «Задания» · web/src/features/tasks/common.tsx, строка 57"
 ],
 [
 "Что делает",
@@ -65758,7 +66022,7 @@
 ],
 [
 "Подключает",
-"react, utils.ts, web_src_lib_utils_cn, lucide-react, tasks/parts.tsx (всего 45)"
+"react, utils.ts, web_src_lib_utils_cn, lucide-react, tasks/parts.tsx (всего 47)"
 ],
 [
 "Файл подключают",
@@ -65794,7 +66058,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 125"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 128"
 ],
 [
 "Что делает",
@@ -65816,7 +66080,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 143"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 146"
 ],
 [
 "Что делает",
@@ -65838,7 +66102,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 179"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 182"
 ],
 [
 "Что делает",
@@ -65856,7 +66120,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 158"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 161"
 ],
 [
 "Что делает",
@@ -65892,7 +66156,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 132"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 135"
 ],
 [
 "Что делает",
@@ -65942,7 +66206,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 183"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 186"
 ],
 [
 "Что делает",
@@ -65950,7 +66214,7 @@
 ],
 [
 "Вызывает",
-"Fold, Events, Cards, pickCols, scopeWords (всего 16)"
+"Fold, Events, useModel, Cards, Mini (всего 16)"
 ],
 [
 "Его используют",
@@ -65978,7 +66242,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 97"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 98"
 ],
 [
 "Что делает",
@@ -65986,7 +66250,7 @@
 ],
 [
 "Вызывает",
-"assigneeName, scopeWords, dueWords, FileList, agoText (всего 6)"
+"assigneeName, scopeWords, dueWords, FileList, agoText (всего 7)"
 ],
 [
 "Его используют",
@@ -66018,7 +66282,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 84"
+"Раздел сайта «Задания» · web/src/features/tasks/ListView.tsx, строка 85"
 ],
 [
 "Что делает",
@@ -66072,11 +66336,11 @@
 ],
 [
 "Что делает",
-"фильтры и группы; «Без срока» — в конце «Скоро»"
+"фильтры и группы; в «Просрочено», «Сегодня» и «Скоро» свои первыми; «Без срока» — в конце «Скоро»"
 ],
 [
 "Вызывает",
-"Segments, Input, FilterBar, isNewProblem, isOver (всего 7)"
+"Segments, Input, FilterBar, isNewProblem, mineFirst (всего 8)"
 ],
 [
 "Его используют",
@@ -66106,7 +66370,7 @@
 ],
 [
 "Файл подключают",
-"HomePage.tsx, TasksPage.tsx, tasks/parts.tsx, forms.tsx, HomeLimited.tsx (всего 14)"
+"HomePage.tsx, TasksPage.tsx, tasks/parts.tsx, forms.tsx, HomeLimited.tsx (всего 16)"
 ]
 ],
 "web_src_features_tasks_logic_batchitem": [
@@ -66138,7 +66402,7 @@
 ],
 [
 "Его используют",
-"ListView.tsx, tasks/common.tsx, CalendarView.tsx, calendar.ts, details.tsx (всего 8)"
+"ListView.tsx, tasks/common.tsx, calendar.ts, CalendarView.tsx, details.tsx (всего 9)"
 ]
 ],
 "web_src_features_tasks_logic_closed_days": [
@@ -66322,7 +66586,7 @@
 ],
 [
 "Его используют",
-"TasksPage.tsx, ListView.tsx, ProblemsView.tsx, TasksPage, home/blocks.tsx (всего 10)"
+"TasksPage.tsx, ListView.tsx, ProblemsView.tsx, home/blocks.tsx, TasksPage (всего 10)"
 ]
 ],
 "web_src_features_tasks_logic_isopen": [
@@ -66452,7 +66716,7 @@
 ],
 [
 "Его используют",
-"HomeLimited.tsx, HomeLimited (всего 2)"
+"TasksPage.tsx, HomeLimited.tsx, TasksPage, HomeLimited, MineTile.tsx (всего 5)"
 ]
 ],
 "web_src_features_tasks_logic_newbatch": [
@@ -66834,7 +67098,7 @@
 ],
 [
 "Его используют",
-"HomePage.tsx, TasksPage.tsx, tasks/parts.tsx, home/logic.ts, ListView.tsx (всего 15)"
+"HomePage.tsx, TasksPage.tsx, tasks/parts.tsx, home/logic.ts, ListView.tsx (всего 16)"
 ]
 ],
 "web_src_features_tasks_logic_task_points": [
@@ -67023,6 +67287,54 @@
 [
 "Что делает",
 "окно [from, to] — для событий и принятых заданий ограниченной роли"
+]
+],
+"web_src_features_tasks_minetile": [
+[
+"Что это",
+"Файл"
+],
+[
+"Где",
+"Раздел сайта «Задания» · web/src/features/tasks/MineTile.tsx, строка 1"
+],
+[
+"Что делает",
+"Плитка-строка «Мои» владельца и админа: сколько заданий, где вошедший — ответственный; нажатие оставляет на странице только их."
+],
+[
+"Внутри",
+"1 частей (функции, значения)"
+],
+[
+"Подключает",
+"utils.ts, web_src_lib_utils_cn, lucide-react, tasks/logic.ts, motion.ts (всего 8)"
+],
+[
+"Файл подключают",
+"TasksPage.tsx (всего 1)"
+]
+],
+"web_src_features_tasks_minetile_minetile": [
+[
+"Что это",
+"Экран / часть экрана"
+],
+[
+"Где",
+"Раздел сайта «Задания» · web/src/features/tasks/MineTile.tsx, строка 9"
+],
+[
+"Что делает",
+"компактная строка во всю ширину: открытые, просрочено, срок сегодня, на проверке; on — фильтр «только мои» включён"
+],
+[
+"Вызывает",
+"land (всего 1)"
+],
+[
+"Его используют",
+"TasksPage.tsx, TasksPage (всего 2)"
 ]
 ],
 "web_src_features_tasks_parts": [
@@ -67538,7 +67850,7 @@
 ],
 [
 "Подключает",
-"Button, react, useIsPhone, pay/logic.ts, lucide-react (всего 94)"
+"Button, react, useIsPhone, pay/logic.ts, lucide-react (всего 97)"
 ],
 [
 "Файл подключают",
@@ -67552,7 +67864,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/TasksPage.tsx, строка 43"
+"Раздел сайта «Задания» · web/src/features/tasks/TasksPage.tsx, строка 44"
 ],
 [
 "Что делает",
@@ -67574,7 +67886,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/TasksPage.tsx, строка 40"
+"Раздел сайта «Задания» · web/src/features/tasks/TasksPage.tsx, строка 41"
 ],
 [
 "Что делает",
@@ -67592,7 +67904,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/TasksPage.tsx, строка 41"
+"Раздел сайта «Задания» · web/src/features/tasks/TasksPage.tsx, строка 42"
 ],
 [
 "Что делает",
@@ -67614,7 +67926,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/TasksPage.tsx, строка 52"
+"Раздел сайта «Задания» · web/src/features/tasks/TasksPage.tsx, строка 53"
 ],
 [
 "Что делает",
@@ -67622,7 +67934,7 @@
 ],
 [
 "Вызывает",
-"Button, useIsPhone, Segments, Chip, pl (всего 51)"
+"Button, useIsPhone, Segments, Chip, pl (всего 53)"
 ]
 ],
 "web_src_features_tasks_taskspage_view": [
@@ -67632,7 +67944,7 @@
 ],
 [
 "Где",
-"Раздел сайта «Задания» · web/src/features/tasks/TasksPage.tsx, строка 39"
+"Раздел сайта «Задания» · web/src/features/tasks/TasksPage.tsx, строка 40"
 ],
 [
 "Что делает",
@@ -69692,7 +70004,7 @@
 ],
 [
 "Файл подключают",
-"sales/logic.ts, SalesPage.tsx, analytics/logic.ts, source.ts, TasksPage.tsx (всего 19)"
+"sales/logic.ts, SalesPage.tsx, analytics/logic.ts, TasksPage.tsx, source.ts (всего 19)"
 ]
 ],
 "web_src_lib_closed_activepoints": [
@@ -70040,7 +70352,7 @@
 ],
 [
 "Файл подключают",
-"HomePage.tsx, FiscalView.tsx, ListView.tsx, sales/Journal.tsx (всего 4)"
+"HomePage.tsx, ListView.tsx, FiscalView.tsx, sales/Journal.tsx (всего 4)"
 ]
 ],
 "web_src_lib_fillgrid_filllayout": [
@@ -70368,7 +70680,7 @@
 ],
 [
 "Файл подключают",
-"ReconPage.tsx, TasksPage.tsx, BzStockView.tsx, AnalyticsPage.tsx, PayPage.tsx (всего 54)"
+"ReconPage.tsx, TasksPage.tsx, BzStockView.tsx, AnalyticsPage.tsx, PayPage.tsx (всего 55)"
 ]
 ],
 "web_src_lib_motion_collapse": [
@@ -70480,7 +70792,7 @@
 ],
 [
 "Его используют",
-"BzStockView.tsx, UsersTab.tsx, PlanPage.tsx, Card, Tile.tsx (всего 43)"
+"BzStockView.tsx, UsersTab.tsx, PlanPage.tsx, Card, Tile.tsx (всего 45)"
 ]
 ],
 "web_src_lib_motion_leaverow": [
@@ -71466,7 +71778,7 @@
 ],
 [
 "Файл подключают",
-"tasks/parts.tsx, UsersTab.tsx, App.tsx, FinPlan.tsx, tasks/logic.ts (всего 52)"
+"tasks/parts.tsx, UsersTab.tsx, App.tsx, tasks/logic.ts, FinPlan.tsx (всего 52)"
 ]
 ],
 "web_src_lib_source_addexpenselimited": [
@@ -72864,7 +73176,7 @@
 ],
 [
 "Файл подключают",
-"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, BzStockView.tsx (всего 105)"
+"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, BzStockView.tsx (всего 106)"
 ]
 ],
 "web_src_lib_utils_cn": [
@@ -72882,7 +73194,7 @@
 ],
 [
 "Его используют",
-"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, BzStockView.tsx (всего 105)"
+"SalesPage.tsx, ReconPage.tsx, FinBlocks.tsx, HomePage.tsx, BzStockView.tsx (всего 106)"
 ]
 ],
 "web_src_main": [

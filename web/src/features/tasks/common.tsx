@@ -42,6 +42,9 @@ export function personName(w: Who, s: Scoped & { assignee?: string | null; mine?
   return userName(w.users.find((u) => lc(u.email) === em)) || s.assignee || (w.me.isAdmin ? em.split("@")[0] : "Вы");
 }
 
+/** спокойная пилюля «Вы»: задание, где вошедший — ответственный */
+export const MineChip = ({ className }: { className?: string }) => <span className={cn("inline-flex h-[18px] shrink-0 items-center rounded-full bg-primary/12 px-2 align-[-3px] text-[12px] font-bold text-primary", className)}>Вы</span>;
+
 /** кому видно: все — иконка, точка — цветной кружок, человек — аватар с инициалами */
 export function ScopeChip({ s, w, className }: { s: Scoped & { assignee?: string | null }; w: Who; className?: string }) {
   if (s.scope === "all") return <span className={cn("inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-primary/12 px-2 text-[12px] font-semibold text-primary", className)}><Users className="size-3.5" />Все</span>;
@@ -129,7 +132,7 @@ export function DayRow({ it, w, today, day, onToggle, onOpen, card, i = 0 }: { i
         <b className={cn("block truncate text-[14.5px] font-semibold", done && "text-muted-foreground line-through")}>{t.title}</b>
         <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <ScopeChip s={t} w={w} />
-          {t.scope !== "person" && assigneeName(w, t) && <span className="min-w-0 truncate text-[12.5px] text-muted-foreground">{assigneeName(w, t)}</span>}
+          {t.scope !== "person" && (t.mine ? <MineChip /> : assigneeName(w, t) && <span className="min-w-0 truncate text-[12.5px] text-muted-foreground">{assigneeName(w, t)}</span>)}
           {dw.text && <span className={cn("text-[12.5px]", dw.over ? "font-semibold text-minus" : t.status === "done" ? "font-semibold text-warn" : "text-muted-foreground")}>{dw.text}</span>}
         </span>
       </div>

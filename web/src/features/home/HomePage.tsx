@@ -25,7 +25,7 @@ import { WeekChart } from "./WeekChart";
 import { hashOf } from "@/lib/go";
 import { AL_TONE, F_CASH, F_EXP, F_SALE, GO, HeroLine, tint } from "./shared";
 import { HomeLimited } from "./HomeLimited";
-import { ExpCard, TaskChips, TaskLine, TasksCalm, TasksCard, taskList } from "./blocks";
+import { ExpCard, TaskChips, TaskLine, TasksCalm, TasksCard, taskList, mineNote } from "./blocks";
 
 const AL_ICON: Record<AlertIcon, LucideIcon> = { pay: CalendarCheck, report: FileText, sales: ShoppingBag, cash: Wallet, tasks: ListChecks };
 const ROWS = "gap-2.5 auto-rows-[minmax(118px,auto)] @min-[640px]/main:gap-4 @min-[640px]/main:auto-rows-[124px] @min-[1024px]/main:auto-rows-[132px] @min-[1600px]/main:auto-rows-[142px]";
@@ -188,7 +188,7 @@ function HomeFull({ d }: { d: Data }) {
         {money.map((x, j) => <AlertRow key={j} x={x} sum={alertSum(x)} big={fill === "full" && money.length === 1} tight={fill === "calm"} line={fill === "mid"} />)}
       </div>
       {fill === "mid" && tasks && <div className="flex shrink-0 flex-col gap-0.5">
-        <header className="flex items-baseline justify-between gap-3"><h3 className="min-w-0 truncate text-base font-bold">Задания на сегодня</h3>
+        <header className="flex items-baseline justify-between gap-3"><h3 className="min-w-0 truncate text-base font-bold">Задания на сегодня{mineNote(tl) && <span className="ml-2 text-[13px] font-semibold text-muted-foreground">{mineNote(tl)}</span>}</h3>
           <span className="flex min-w-0 flex-1 justify-end"><TaskChips l={tl} /></span>
           <button type="button" onClick={GO("tasks")} className="shrink-0 text-[13px] font-semibold text-primary hover:underline">Все задания</button></header>
         <Rows cols="1fr 110px" phone="1fr auto" className="[&>*]:min-h-9">
