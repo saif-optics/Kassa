@@ -23,6 +23,16 @@ STAR_STEP = 9.0      # радиус группы = STAR_STEP * sqrt(числа �
 GROUP_GAP = 14.0     # зазор между группами внутри раздела
 SECTION_GAP = 55.0   # зазор между разделами
 GOLDEN = math.pi * (3 - math.sqrt(5))
+# планеты: радиус = base * min(cap, 1 + k * log2(1 + связи)); самая крупная не больше чем в cap раз больше самой мелкой
+PLANET = {
+    "base": 3.4,     # радиус точки без связей, в мировых единицах
+    "k": .27,        # прибавка за каждое удвоение числа связей
+    "cap": 3.0,      # потолок радиуса (в базовых)
+    "ring": .03,     # доля самых связанных точек с кольцом
+    "gap": 1.18,     # расстояние между соседями в группе: сумма радиусов * gap
+    "looks": 4,      # виды поверхности: гладкая, полосатая, материки, ледяная
+    "tints": 3,      # оттенки цвета раздела
+}
 
 
 def jitter(key: str) -> float:
@@ -30,22 +40,66 @@ def jitter(key: str) -> float:
     return int(hashlib.md5(key.encode("utf-8")).hexdigest()[:8], 16) / 0xFFFFFFFF * 2 - 1
 
 
-def cluster(ids: list, keys: list, radius: float, flatness: float) -> list:
-    """Звёзды группы вокруг начала координат: хаб в центре, остальные по сфере Фибоначчи, сплюснутой до доли flatness."""
-    n = len(ids) - 1
-    out = [(0.0, 0.0, 0.0)]
-    if n <= 0:
-        return out
-    # направления раздаются в порядке хэша, чтобы близость к центру (число связей) не зависела от высоты
-    order = sorted(range(n), key=lambda j: hashlib.md5(keys[j + 1].encode("utf-8")).hexdigest())
-    slot = {j: k for k, j in enumerate(order)}
+def planet_radius(links: int) -> float:
+    """Радиус планеты по числу связей: растёт по логарифму и упирается в потолок."""
+    return PLANET["base"] * min(PLANET["cap"], 1 + PLANET["k"] * math.log2(1 + links))
+
+
+def planet_look(key: str, ring: bool) -> int:
+    """Вид планеты одним числом по хэшу id точки: поверхность + 4 * оттенок + 12, если есть кольцо."""
+    h = int(hashlib.md5(("p:" + key).encode("utf-8")).hexdigest()[:8], 16)
+    looks, tints = PLANET["looks"], PLANET["tints"]
+    return h % looks + looks * (h // looks % tints) + (looks * tints if ring else 0)
+
+
+def cluster(keys: list, sizes: list, radius: float, flatness: float) -> list:
+    """Планеты группы вокруг начала координат: хаб в центре, остальные подсолнухом в плоскости диска без слипания,
+    высота — по хэшу внутри сплюснутой до доли flatness сферы."""
+    n = len(keys)
+    # начальная расстановка: каждой планете площадь по её размеру, крупные ближе к центру
+    area, total = [], 0.0
+    for r in sizes:
+        area.append(total + r * r / 2 if total else 0.0)
+        total += r * r
+    top = max(area[-1], 1e-9)
+    turn = jitter("t:" + keys[0]) * math.pi
+    pos = []
     for j in range(n):
-        k = slot[j]
-        uy = 1 - 2 * (k + .5) / n
-        flat = math.sqrt(max(0.0, 1 - uy * uy))
-        d = radius * (.22 + .78 * ((j + 1) / n) ** (1 / 2.4))
-        a = k * GOLDEN
-        out.append((d * flat * math.cos(a), d * uy * flatness, d * flat * math.sin(a)))
+        d = radius * .94 * math.sqrt(area[j] / top)
+        pos.append([d * math.cos(turn + j * GOLDEN), d * math.sin(turn + j * GOLDEN)])
+    # раздвигаем соседей, пока перекрываются; хаб стоит на месте, за край группы не выходим
+    for _ in range(120):
+        moved = False
+        for i in range(n):
+            for j in range(i + 1, n):
+                need = (sizes[i] + sizes[j]) * PLANET["gap"]
+                dx, dz = pos[j][0] - pos[i][0], pos[j][1] - pos[i][1]
+                if abs(dx) >= need or abs(dz) >= need:
+                    continue
+                d = math.hypot(dx, dz)
+                if d >= need:
+                    continue
+                ux, uz = (dx / d, dz / d) if d > 1e-6 else (math.cos(j * GOLDEN), math.sin(j * GOLDEN))
+                push = (need - d) * .5
+                # крупная планета смещается меньше мелкой, хаб не смещается вовсе
+                wi = 0.0 if i == 0 else 2 * sizes[j] / (sizes[i] + sizes[j])
+                wj = 2 - wi
+                pos[i][0] -= ux * push * wi
+                pos[i][1] -= uz * push * wi
+                pos[j][0] += ux * push * wj
+                pos[j][1] += uz * push * wj
+                moved = True
+        for j in range(1, n):
+            d, lim = math.hypot(*pos[j]), max(0.0, radius * 1.04 - sizes[j])
+            if d > lim:
+                pos[j][0] *= lim / d
+                pos[j][1] *= lim / d
+        if not moved:
+            break
+    out = []
+    for j, (x, z) in enumerate(pos):
+        room = math.sqrt(max(0.0, 1 - (math.hypot(x, z) / radius) ** 2))
+        out.append((x, 0.0 if j == 0 else jitter("y:" + keys[j]) * radius * flatness * room, z))
     return out
 
 
@@ -109,6 +163,8 @@ def build(g: dict, labels: dict, explain: dict) -> dict:
         members[n[5]].append(i)
     for ids in members:
         ids.sort(key=lambda i: (-deg[i], nodes[i][1] or "", nodes[i][0]))
+    # кольцо — у самых связанных: порог по числу связей на границе верхней доли
+    ring_from = max(1, sorted(deg, reverse=True)[int(len(deg) * PLANET["ring"])]) if deg else 1
 
     # группы внутри раздела — плоской укладкой кругов, высота — по хэшу
     local, radii = {}, []
@@ -146,11 +202,12 @@ def build(g: dict, labels: dict, explain: dict) -> dict:
         ids = members[gi]
         groups.append({"name": gr["name"], "hub": gr["hub"], "s": gr["s"], "x": round(x, 1), "y": round(y, 1),
                        "z": round(z, 1), "r": round(r, 1), "color": gr["color"], "count": gr["count"]})
-        for j, (i, (dx, dy, dz)) in enumerate(zip(ids, cluster(ids, [nodes[i][0] for i in ids], r, .95 if bulge else .7))):
+        sizes = [planet_radius(deg[i]) for i in ids]
+        places = cluster([nodes[i][0] for i in ids], sizes, r, .95 if bulge else .7)
+        for i, size, (dx, dy, dz) in zip(ids, sizes, places):
             nid, label, file = nodes[i][0], nodes[i][1], nodes[i][6]
-            size = 2.0 + min(4.5, math.sqrt(deg[i]) * .55) + (2.5 if j == 0 else 0)
             points[i] = [label, round(x + dx, 1), round(y + dy, 1), round(z + dz, 1), round(size, 2), gi, file,
-                         explain.get(nid, [])]
+                         explain.get(nid, []), planet_look(nid, deg[i] >= ring_from)]
     return {"points": points, "groups": groups, "sections": sections, "edges": edges, "links": base["links"],
             "arms": arms}
 
@@ -199,7 +256,7 @@ PAGE = r"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <title>Касса — карта кода: галактика</title>
-<meta name="claude:search" content="Трёхмерная карта кода программы кассы в виде галактики. Разделы — звёздные скопления, части кода — звёзды. Можно вращать, приближать, искать по названию и читать объяснение каждой части.">
+<meta name="claude:search" content="Трёхмерная карта кода программы кассы в виде галактики. Разделы — скопления, части кода — планеты: чем больше связей, тем крупнее. Можно вращать, приближать, искать по названию и читать объяснение каждой части.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --bg:#05060f; --glass:rgba(17,20,40,.82); --line:rgba(150,165,220,.22); --text:#e9ecf8; --text-2:#a4abc8; --accent:#7c9cff; }
@@ -240,7 +297,7 @@ PAGE = r"""<!DOCTYPE html>
   .chip i, .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
   .chip b { flex:1; min-width:0; font-weight:500; line-height:1.2; }
   .chip em { font-style:normal; color:var(--text-2); font-size:11px; }
-  #stats { font-size:11.5px; color:var(--text-2); }
+  #stats, #hint { font-size:11.5px; color:var(--text-2); }
   #chips.more { -webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent); mask-image:linear-gradient(#000 calc(100% - 36px),transparent); }
   @media (min-width:701px) {
     #side { width:276px; }
@@ -268,7 +325,7 @@ PAGE = r"""<!DOCTYPE html>
     #chips { display:none; flex:none; max-height:55vh; max-height:55dvh; flex-direction:row; flex-wrap:wrap; align-content:flex-start; }
     #side.open #chips { display:flex; }
     .chip { flex:1 1 140px; min-width:0; font-size:12.5px; }
-    #stats { font-size:11px; }
+    #stats, #hint { font-size:11px; }
     .lab span { font-size:11px; padding:1px 7px; }
     #panel { left:8px; right:8px; bottom:8px; top:auto; width:auto; max-height:52vh; max-height:52dvh; transform:translateY(32px); }
   }
@@ -291,6 +348,7 @@ PAGE = r"""<!DOCTYPE html>
   </div>
   <div id="chips"></div>
   <div id="stats">Загружаю карту…</div>
+  <div id="hint">Размер планеты — число связей</div>
 </aside>
 <section id="panel" class="glass" aria-label="О выбранной части кода">
   <div id="phead"><div id="pname"></div><button type="button" class="btn" id="pclose">Закрыть</button></div>
@@ -303,6 +361,10 @@ PAGE = r"""<!DOCTYPE html>
 const T = { flyIn: 750, flyOut: 500, turn: 600, panelIn: 260, panelOut: 160, spin: 0.000045 };
 // pitchSide — «сбоку» не в ребро, а под 18° к плоскости диска
 const CAM = { pitchMin: 0.05, pitchMax: 1.54, pitchWide: 0.95, pitchTall: 1.22, pitchSide: 0.32, near: 30, distMin: 160 };
+// планеты на экране (радиусы в px): min/max — пределы; flat — мельче рисуются кружками (glint — с какого размера у них блик); детали и кольцо
+// проявляются от fade до full; lit/sel — не мельче у подсвеченных и выбранной; pick — область нажатия;
+// steps — ступени размера готовых картинок (радиус шара в пикселях экрана)
+const PL = { min: 1.2, max: 26, flat: 3.2, fade: 4, full: 6, lit: 3.5, sel: 9, pick: 10, glint: 1.7, steps: [8, 14, 22, 34, 52] };
 document.documentElement.style.setProperty('--t-in', T.panelIn + 'ms');
 document.documentElement.style.setProperty('--t-out', T.panelOut + 'ms');
 
@@ -313,7 +375,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 const phone = () => innerWidth <= 700;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-let D = null, ADJ = [], W = 0, H = 0, dpr = 1, focal = 800;
+let D = null, ADJ = [], W = 0, H = 0, dpr = 1, focal = 800, kMax = 1;  // kMax — предел масштаба планет
 let PX, PY, PR, PA, dust = [], clouds = [];
 const cam = { x: 0, y: 0, z: 0, yaw: 0, pitch: CAM.pitchWide, dist: 3000, cx: 0, cy: 0 };
 let home = null, flight = null, spinning = !still.matches, queued = false, last = 0;
@@ -332,25 +394,151 @@ function seeded(seed) {
   };
 }
 
-// свечение заранее рисуется один раз на каждую пару «цвет + размер»
+// мягкое свечение тумана рисуется заранее один раз на каждую пару «цвет + размер»
 const sprites = new Map();
-function sprite(color, px, soft) {
+function sprite(color, px) {
   const size = px <= 12 ? 16 : px <= 28 ? 32 : px <= 70 ? 64 : 128;
-  const key = color + size + (soft ? 's' : '');
+  const key = color + size;
   let c = sprites.get(key);
   if (c) return c;
   c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d'), h = size / 2, grad = g.createRadialGradient(h, h, 0, h, h, h);
-  const n = parseInt(color.slice(1), 16), rgb = (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
-  if (soft) {
-    grad.addColorStop(0, 'rgba(' + rgb + ',1)'); grad.addColorStop(.45, 'rgba(' + rgb + ',.45)');
-  } else {
-    grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(.13, 'rgba(' + rgb + ',1)'); grad.addColorStop(.42, 'rgba(' + rgb + ',.28)');
-  }
-  grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+  const rgb = channels(color).join();
+  grad.addColorStop(0, 'rgba(' + rgb + ',1)'); grad.addColorStop(.45, 'rgba(' + rgb + ',.45)'); grad.addColorStop(1, 'rgba(' + rgb + ',0)');
   g.fillStyle = grad; g.fillRect(0, 0, size, size);
   sprites.set(key, c);
   return c;
+}
+
+// цвет '#rrggbb' тремя числами
+const channels = color => { const n = parseInt(color.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+// смесь цвета с другим: t = 0 — исходный, 1 — другой
+const mix = (color, other, t) => {
+  const a = channels(color), b = channels(other);
+  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
+};
+const rgba = (color, alpha) => 'rgba(' + channels(color).join() + ',' + alpha + ')';
+
+// оттенок планеты в гамме раздела: тот же, теплее-светлее или холоднее-темнее
+const tones = new Map();
+function tone(color, tint) {
+  const key = color + tint;
+  let t = tones.get(key);
+  if (!t) {
+    const [r, g, b] = channels(color);
+    t = tint === 0 ? color : tint === 1 ? mix(mix(color, '#' + [g, r, b].map(v => v.toString(16).padStart(2, '0')).join(''), .14), '#ffffff', .16)
+      : mix(mix(color, '#' + [r, b, g].map(v => v.toString(16).padStart(2, '0')).join(''), .14), '#101030', .18);
+    tones.set(key, t);
+  }
+  return t;
+}
+
+// половина кольца планеты: far — дальняя (под шаром), иначе ближняя (поверх)
+function ringHalf(g, R, color, far) {
+  const from = far ? Math.PI : 0;
+  for (const [rx, width, alpha, light] of [[1.5, .16, .55, .25], [1.76, .24, .95, .55], [2.0, .08, .6, .35]]) {
+    g.strokeStyle = rgba(mix(color, '#ffffff', light), alpha); g.lineWidth = Math.max(1, R * width);
+    g.beginPath(); g.ellipse(0, 0, R * rx, R * rx * .32, -.36, from, from + Math.PI); g.stroke();
+  }
+}
+
+// рисунок поверхности внутри уже обрезанного круга радиуса R
+function surface(g, R, color, kind, rnd) {
+  const disc = (x, y, r, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); };
+  const soft = (x, y, r, c, alpha) => {
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, rgba(c, alpha)); grad.addColorStop(1, rgba(c, 0));
+    disc(x, y, r, grad);
+  };
+  if (kind === 0) {  // гладкая: едва заметная дымка
+    for (let i = 0; i < 5; i++) soft((rnd() - .5) * 1.6 * R, (rnd() - .5) * 1.6 * R, R * (.4 + rnd() * .4), i % 2 ? '#ffffff' : '#141038', .2);
+  } else if (kind === 1) {  // полосатая, как газовый гигант
+    g.save(); g.rotate(-.32);
+    let y = -R, i = 0;
+    while (y < R) {
+      const h = R * (.1 + rnd() * .2);
+      g.fillStyle = i % 2 ? rgba(mix(color, '#fff2dc', .7), .5 + rnd() * .35) : rgba(mix(color, '#2a1030', .55), .45 + rnd() * .4);
+      g.beginPath(); g.moveTo(-R * 1.2, y); g.quadraticCurveTo(0, y + R * .22, R * 1.2, y);
+      g.lineTo(R * 1.2, y + h); g.quadraticCurveTo(0, y + h + R * .22, -R * 1.2, y + h); g.fill();
+      y += h * (1 + rnd() * .35); i++;
+    }
+    disc(R * .2, R * .28, R * .17, rgba(mix(color, '#ff9a70', .65), .9));
+    g.restore();
+  } else if (kind === 2) {  // материки и пятна
+    const land = mix(color, '#2c5a3a', .62), shore = mix(color, '#fff0c0', .55);
+    for (let c = 0; c < 4; c++) {
+      let x = (rnd() - .5) * 1.5 * R, y = (rnd() - .5) * 1.5 * R;
+      const blobs = [];
+      for (let i = 0; i < 7; i++) {
+        blobs.push([x, y, R * (.1 + rnd() * .18)]);
+        x += (rnd() - .5) * R * .42; y += (rnd() - .5) * R * .36;
+      }
+      for (const [bx, by, br] of blobs) disc(bx, by, br + R * .045, shore);
+      for (const [bx, by, br] of blobs) disc(bx, by, br, land);
+    }
+  } else {  // ледяная: светлая, с шапками и трещинами
+    disc(0, 0, R, rgba('#eef8ff', .62));
+    for (let i = 0; i < 4; i++) soft((rnd() - .5) * 1.5 * R, (rnd() - .5) * 1.5 * R, R * (.3 + rnd() * .3), color, .55);
+    g.strokeStyle = rgba(mix(color, '#103070', .45), .7); g.lineWidth = Math.max(.7, R * .035);
+    for (let i = 0; i < 5; i++) {
+      let x = (rnd() - .5) * 1.7 * R, y = (rnd() - .5) * 1.7 * R;
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 4; k++) { x += (rnd() - .25) * R * .4; y += (rnd() - .5) * R * .34; g.lineTo(x, y); }
+      g.stroke();
+    }
+    for (const side of [-1, 1]) { g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(side * R * .16, side * R * .9, R * .62, R * .26, -.18, 0, 6.2832); g.fill(); }
+  }
+}
+
+// готовая картинка планеты: kind -1 — простой шарик без деталей; свет всегда сверху слева
+const planets = new Map();
+let PC = [], shades = [], SH;  // PC — цвет каждой точки; SH — номер цвета; shades — цвет и две его смеси для кружков
+// цвета точек считаются один раз после загрузки, чтобы не собирать их на каждом кадре
+function paintPoints() {
+  const ids = new Map();
+  SH = new Uint16Array(D.points.length);
+  PC = D.points.map((n, i) => {
+    const c = tone(D.groups[n[5]].color, Math.floor(n[8] % 12 / 4));
+    if (!ids.has(c)) { ids.set(c, shades.length); shades.push([c, mix(c, '#0a0c22', .12), mix(c, '#ffffff', .5)]); }
+    SH[i] = ids.get(c);
+    return c;
+  });
+}
+function planet(color, kind, ring, R) {
+  const key = color + kind + (ring ? 'r' : '') + R;
+  let c = planets.get(key);
+  if (c) return c;
+  const half = Math.ceil(R * (ring ? 2.15 : 1.4));
+  c = document.createElement('canvas'); c.width = c.height = half * 2;
+  const g = c.getContext('2d');
+  g.translate(half, half);
+  const air = g.createRadialGradient(0, 0, R * .85, 0, 0, R * 1.38);  // мягкий край-атмосфера
+  air.addColorStop(0, rgba(color, .5)); air.addColorStop(1, rgba(color, 0));
+  g.fillStyle = air; g.beginPath(); g.arc(0, 0, R * 1.38, 0, 6.2832); g.fill();
+  if (ring) ringHalf(g, R, color, true);
+  g.save();
+  g.beginPath(); g.arc(0, 0, R, 0, 6.2832); g.clip();
+  g.fillStyle = color; g.fillRect(-R, -R, R * 2, R * 2);
+  if (kind >= 0) surface(g, R, color, kind, seeded(101 + kind * 17 + channels(color)[0]));
+  const shade = g.createRadialGradient(-R * .45, -R * .5, 0, -R * .2, -R * .22, R * 1.55);  // свет и тень
+  shade.addColorStop(0, 'rgba(255,255,255,.55)'); shade.addColorStop(.28, 'rgba(255,255,255,.04)');
+  shade.addColorStop(.52, 'rgba(5,6,24,.14)'); shade.addColorStop(.78, 'rgba(5,6,24,.62)'); shade.addColorStop(1, 'rgba(5,6,24,.86)');
+  g.fillStyle = shade; g.fillRect(-R, -R, R * 2, R * 2);
+  g.restore();
+  g.strokeStyle = rgba(mix(color, '#ffffff', .5), .65); g.lineWidth = Math.max(.7, R * .06);  // отсвет края со стороны света
+  g.beginPath(); g.arc(0, 0, R - g.lineWidth / 2, Math.PI * .8, Math.PI * 1.7); g.stroke();
+  if (ring) ringHalf(g, R, color, false);
+  planets.set(key, c);
+  return c;
+}
+
+// планета на холсте: вблизи — с поверхностью и кольцом, в переходе они плавно проявляются поверх простого шарика
+function drawPlanet(c, look, x, y, r, alpha) {
+  const need = r * dpr, R = PL.steps.find(v => v >= need) || PL.steps[PL.steps.length - 1];
+  const fill = img => { const size = img.width * r / R; ctx.drawImage(img, x - size / 2, y - size / 2, size, size); };
+  const t = clamp((r - PL.fade) / (PL.full - PL.fade), 0, 1);
+  if (t < 1) { ctx.globalAlpha = alpha; fill(planet(c, -1, false, R)); }
+  if (t > 0) { ctx.globalAlpha = alpha * t; fill(planet(c, look % 4, look >= 12, R)); }
 }
 
 // перспективная проекция: поворот вокруг вертикальной оси, затем наклон; view — положение камеры
@@ -543,7 +731,7 @@ function drawHaze(pr, sharp) {
   const zoom = home ? home.dist / cam.dist : 1, fade = (sel >= 0 ? .4 : 1) * (.5 + .5 * Math.sin(cam.pitch));
   const put = (color, p, d, alpha) => {
     if (p.x + d / 2 < 0 || p.x - d / 2 > W || p.y + d / 2 < 0 || p.y - d / 2 > H) return;
-    hctx.globalAlpha = alpha; hctx.drawImage(sprite(color, d, true), p.x - d / 2, p.y - d / 2, d, d);
+    hctx.globalAlpha = alpha; hctx.drawImage(sprite(color, d), p.x - d / 2, p.y - d / 2, d, d);
   };
   // обычное наложение, а не сложение света: плотные места не выгорают в белое
   // туман и пыль рукавов: в полную силу сверху и в исходном ракурсе, к виду сбоку плавно слабее
@@ -577,43 +765,52 @@ function linksOf(i) {
   return { near, far, lit: new Set([i, ...near, ...far]) };
 }
 
-// кадр целиком: слабые и дальние звёзды — пакетами точек, ближние и главные — свечением
+// кадр целиком: мелкие планеты — пакетами кружков, крупные — готовыми картинками от дальних к ближним
 function draw() {
   const pr = projector(cam), sel = selected, cur = hovered >= 0 ? hovered : selected;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
   drawHaze(pr, false);
   const zoom = home ? home.dist / cam.dist : 1, lit = links.lit, pts = D.points;
-  const batches = new Map(), bright = [];
+  const batches = new Map(), balls = [];
   for (let i = 0; i < pts.length; i++) {
     const n = pts[i], p = pr(n[1], n[2], n[3]);
-    if (!p || p.x < -40 || p.x > W + 40 || p.y < -40 || p.y > H + 40) { PR[i] = 0; continue; }
+    if (!p || p.x < -60 || p.x > W + 60 || p.y < -60 || p.y > H + 60) { PR[i] = 0; continue; }
     const on = !lit || lit.has(i);
-    let d = clamp(n[4] * p.k * 5.2, 2.6, 40);
-    let alpha = clamp(.95 * Math.pow(cam.dist / p.depth, 1.6), .3, 1);
+    // предел сверху общий для всех размеров: разница между планетами сохраняется и вблизи
+    let r = Math.max(PL.min, n[4] * Math.min(p.k, kMax));
+    let alpha = clamp(.95 * Math.pow(cam.dist / p.depth, 1.6), .55, 1);
     if (!on) alpha *= .16;
-    if (lit && on) { d = Math.max(d * 1.35, i === sel ? 30 : 9); alpha = 1; }
-    PX[i] = p.x; PY[i] = p.y; PR[i] = d / 2; PA[i] = p.depth;
-    if (on && (d >= 8 || n[4] >= 4.6)) { bright.push([i, p, d, alpha]); continue; }
-    const key = D.groups[n[5]].color + '|' + Math.ceil(alpha * 5);
+    if (lit && on) { r = Math.max(r, i === sel ? PL.sel : PL.lit); alpha = 1; }
+    PX[i] = p.x; PY[i] = p.y; PR[i] = r; PA[i] = p.depth;
+    if (r >= PL.flat) { balls.push(i); continue; }
+    const key = SH[i] * 8 + Math.ceil(alpha * 5);
     let b = batches.get(key);
     if (!b) batches.set(key, b = []);
-    b.push(p.x, p.y, clamp(d * .28, .8, 2.4));
+    b.push(p.x, p.y, r);
   }
   for (const [key, b] of batches) {
-    const [color, level] = key.split('|');
-    // две заливки одним набором кругов: широкая прозрачная — ореол, малая плотная — сама звезда
-    ctx.fillStyle = color;
-    for (const [grow, alpha] of [[2.1, .22], [1, 1]]) {
-      ctx.globalAlpha = level / 5 * alpha;
-      ctx.beginPath();
-      for (let k = 0; k < b.length; k += 3) { const r = b[k + 2] * grow; ctx.moveTo(b[k] + r, b[k + 1]); ctx.arc(b[k], b[k + 1], r, 0, 6.2832); }
-      ctx.fill();
+    const [color, body, light] = shades[key >> 3], level = (key & 7) / 5;
+    // атмосфера, сам шарик и блик со стороны света; порциями — одна огромная заливка рисуется заметно дольше
+    for (let from = 0; from < b.length; from += 360) {
+      const to = Math.min(b.length, from + 360);
+      for (const [grow, shift, alpha, fill] of [[1.8, 0, .2, color], [1, 0, 1, body], [.55, .3, .9, light]]) {
+        ctx.globalAlpha = level * alpha; ctx.fillStyle = fill;
+        ctx.beginPath();
+        for (let k = from; k < to; k += 3) {
+          if (shift && b[k + 2] < PL.glint) continue;  // на самых мелких блика не видно
+          const r = b[k + 2] * grow, x = b[k] - b[k + 2] * shift, y = b[k + 1] - b[k + 2] * shift;
+          ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832);
+        }
+        ctx.fill();
+      }
     }
   }
-  for (const [i, p, d, alpha] of bright) {
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(sprite(D.groups[pts[i][5]].color, d), p.x - d / 2, p.y - d / 2, d, d);
+  balls.sort((a, b) => PA[b] - PA[a]);
+  for (const i of balls) {
+    const on = !lit || lit.has(i);
+    const alpha = lit && on ? 1 : clamp(.95 * Math.pow(cam.dist / PA[i], 1.6), .55, 1) * (on ? 1 : .16);
+    drawPlanet(PC[i], pts[i][8], PX[i], PY[i], PR[i], alpha);
   }
   // связи выбранной точки
   const from = sel >= 0 ? pr(pts[sel][1], pts[sel][2], pts[sel][3]) : null;
@@ -637,10 +834,15 @@ function draw() {
       ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(p.x, p.y); ctx.stroke();
     }
   }
+  // выбранная или наведённая планета — поверх соседей и сходящихся в неё линий
+  if (cur >= 0 && PR[cur] >= PL.flat) drawPlanet(PC[cur], pts[cur][8], PX[cur], PY[cur], PR[cur], 1);
   ctx.globalAlpha = 1;
-  if (cur >= 0 && PR[cur]) {
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(PX[cur], PY[cur], Math.max(8, PR[cur] * .55), 0, 7); ctx.stroke();
+  if (cur >= 0 && PR[cur]) {  // выделение — белый круг снаружи планеты и её кольца, с голубым ореолом
+    const r = Math.max(11, pts[cur][8] >= 12 && PR[cur] >= PL.full ? PR[cur] * 2.1 + 4 : PR[cur] + 6);
+    for (const [grow, width, style] of [[0, 4.5, 'rgba(3,4,12,.85)'], [0, 2.2, '#ffffff'], [4.5, 3, 'rgba(124,156,255,.6)']]) {
+      ctx.lineWidth = width; ctx.strokeStyle = style;
+      ctx.beginPath(); ctx.arc(PX[cur], PY[cur], r + grow, 0, 6.2832); ctx.stroke();
+    }
   }
   labels(pr, zoom, cur);
 }
@@ -679,7 +881,7 @@ function labels(pr, zoom, cur) {
       if (str.length > max) str = str.slice(0, max - 1) + '…';
       ctx.font = '600 ' + (i === cur ? 13 : 11) + FONT;
       const w = ctx.measureText(str).width + 6, h = i === cur ? 18 : 15, x = clamp(PX[i], limit.x0 + w / 2 + 3, Math.max(limit.x0 + w / 2 + 3, limit.x1 - w / 2 - 3));
-      const at = spot(w, h, [[x, PY[i] - PR[i] * .6 - 12], [x, PY[i] + PR[i] * .6 + 12]], limit);
+      const at = spot(w, h, [[x, PY[i] - PR[i] - 14], [x, PY[i] + PR[i] + 14]], limit);
       if (at) { text(str, at[0], at[1], i === cur ? '#ffffff' : '#cdd6f6', ctx.font); shown++; }
     }
   }
@@ -719,12 +921,12 @@ function labels(pr, zoom, cur) {
     });
 }
 
-// звезда под курсором или пальцем
+// планета под курсором или пальцем
 function starAt(x, y, reach) {
   let best = -1, score = Infinity;
   for (let i = 0; i < PR.length; i++) {
     if (!PR[i]) continue;
-    const d = Math.hypot(PX[i] - x, PY[i] - y), r = Math.max(reach, PR[i] * .6);
+    const d = Math.hypot(PX[i] - x, PY[i] - y), r = Math.max(reach, PL.pick, PR[i]);
     if (d > r) continue;
     let s = d / r + PA[i] / cam.dist * .3;
     if (selected >= 0 && i !== selected && !ADJ[selected].includes(i)) s += 1;  // приглушённые — в последнюю очередь
@@ -987,9 +1189,10 @@ fetch('data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.js
   D = data;
   ADJ = D.points.map(() => []);
   for (const [a, b] of D.edges) { ADJ[a].push(b); ADJ[b].push(a); }
+  kMax = PL.max / D.points.reduce((m, p) => Math.max(m, p[4]), 1);
   const n = D.points.length;
   PX = new Float32Array(n); PY = new Float32Array(n); PR = new Float32Array(n); PA = new Float32Array(n);
-  resize(); makeDust(); ui(); controls();
+  paintPoints(); resize(); makeDust(); ui(); controls();
   home = homeView();
   Object.assign(cam, home);
   centre(true); fade();
