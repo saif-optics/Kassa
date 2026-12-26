@@ -16,7 +16,8 @@ from graph_view import layout, pack  # noqa: E402
 
 CORE = "Общие компоненты и каркас"  # раздел в ядре: им пользуются все остальные
 ARMS = 3             # число спиральных рукавов
-TWIST = 2.5          # закрутка логарифмической спирали: угол = TWIST * ln(r / r0)
+TWIST = 2.5          # закрутка логарифмической спирали: угол = TWIST * ln(r / r0); дуга рукава — около 210°
+SWERVE = .1          # сдвиг раздела вбок от оси рукава (в долях своего радиуса): цепочка читается одной дугой
 STAR_STEP = 9.0      # радиус группы = STAR_STEP * sqrt(числа точек) + STAR_STEP
 GROUP_GAP = 14.0     # зазор между группами внутри раздела
 SECTION_GAP = 55.0   # зазор между разделами
@@ -28,8 +29,8 @@ def jitter(key: str) -> float:
     return int(hashlib.md5(key.encode("utf-8")).hexdigest()[:8], 16) / 0xFFFFFFFF * 2 - 1
 
 
-def cluster(ids: list, keys: list, radius: float) -> list:
-    """Звёзды группы вокруг начала координат: хаб в центре, остальные по сфере Фибоначчи, слегка сплюснутой."""
+def cluster(ids: list, keys: list, radius: float, flatness: float) -> list:
+    """Звёзды группы вокруг начала координат: хаб в центре, остальные по сфере Фибоначчи, сплюснутой до доли flatness."""
     n = len(ids) - 1
     out = [(0.0, 0.0, 0.0)]
     if n <= 0:
@@ -43,38 +44,55 @@ def cluster(ids: list, keys: list, radius: float) -> list:
         flat = math.sqrt(max(0.0, 1 - uy * uy))
         d = radius * (.22 + .78 * ((j + 1) / n) ** (1 / 2.4))
         a = k * GOLDEN
-        out.append((d * flat * math.cos(a), d * uy * .55, d * flat * math.sin(a)))
+        out.append((d * flat * math.cos(a), d * uy * flatness, d * flat * math.sin(a)))
     return out
 
 
-def arm_point(arm: int, r: float, r0: float) -> tuple:
-    """Точка рукава номер arm на расстоянии r от центра галактики (плоскость x-z)."""
-    a = arm * 2 * math.pi / ARMS + TWIST * math.log(r / r0)
+def arm_point(arm: int, r: float, r0: float, side: float) -> tuple:
+    """Точка рядом с рукавом номер arm на расстоянии r (плоскость x-z); side — сдвиг вбок от оси рукава."""
+    a = arm * 2 * math.pi / ARMS + TWIST * math.log(r / r0) + side / r
     return r * math.cos(a), r * math.sin(a)
 
 
+def arm_order(rest: list) -> list:
+    """Очерёдность разделов по рукавам: от ядра наружу крупный и небольшой чередуются, рукава равны по составу."""
+    half = (len(rest) + 1) // 2
+    arms = [([], []) for _ in range(ARMS)]
+    for kind, part in enumerate((rest[:half], rest[half:])):
+        for k, i in enumerate(part):
+            turn, at = divmod(k, ARMS)
+            arms[at if turn % 2 == 0 else ARMS - 1 - at][kind].append(i)
+    out = []
+    for big, small in arms:
+        out.append([i for pair in zip(big, small) for i in pair] + big[len(small):] + small[len(big):])
+    return out
+
+
 def place_sections(names: list, radii: list) -> tuple:
-    """Центры разделов: ядро в нуле, остальные по рукавам — крупные ближе, без наложений."""
+    """Центры разделов: ядро в нуле, остальные вдоль коротких рукавов, без наложений."""
     core = names.index(CORE) if CORE in names else 0
     r0 = radii[core] + SECTION_GAP
     pos = {core: (0.0, 0.0)}
-    reach = [r0] * ARMS
-    for i in range(len(names)):  # names уже идут от крупных разделов к мелким
-        if i == core:
-            continue
-        best = None
+    order = arm_order([i for i in range(len(names)) if i != core])  # names идут от крупных разделов к мелким
+    reach, ends, side_of = [r0] * ARMS, [r0] * ARMS, {}
+    for step in range(max(len(a) for a in order)):
         for arm in range(ARMS):
+            if step >= len(order[arm]):
+                continue
+            i = order[arm][step]
             r = reach[arm]
-            while True:
-                x, z = arm_point(arm, r, r0)
-                if all(math.hypot(x - px, z - pz) >= radii[i] + radii[j] + SECTION_GAP for j, (px, pz) in pos.items()):
-                    break
-                r += 6.0
-            if best is None or r < best[0]:
-                best = (r, arm, x, z)
-        reach[best[1]] = best[0]
-        pos[i] = (best[2], best[3])
-    return pos, {"n": ARMS, "twist": TWIST, "r0": round(r0, 1), "rmax": round(max(reach), 1)}
+            while i not in pos:
+                # разделы стоят почти на оси рукава; сторона сдвига задаёт и высоту над диском
+                for sign in ((1, -1) if step % 2 else (-1, 1)):
+                    x, z = arm_point(arm, r, r0, sign * radii[i] * SWERVE)
+                    if all(math.hypot(x - px, z - pz) >= radii[i] + radii[j] + SECTION_GAP for j, (px, pz) in pos.items()):
+                        pos[i], side_of[i] = (x, z), sign
+                        break
+                else:
+                    r += 6.0
+            reach[arm] = r + 40
+            ends[arm] = r
+    return pos, side_of, {"n": ARMS, "twist": TWIST, "r0": round(r0, 1), "ends": [round(e, 1) for e in ends]}
 
 
 def build(g: dict, labels: dict, explain: dict) -> dict:
@@ -100,14 +118,17 @@ def build(g: dict, labels: dict, explain: dict) -> dict:
         cx = (min(x - r for (x, _), r in zip(flat, rad)) + max(x + r for (x, _), r in zip(flat, rad))) / 2
         cz = (min(z - r for (_, z), r in zip(flat, rad)) + max(z + r for (_, z), r in zip(flat, rad))) / 2
         for gi, (x, z), r in zip(gis, flat, rad):
-            local[gi] = (x - cx, jitter("g:" + nodes[members[gi][0]][0]) * min(70.0, r * .7), z - cz, r)
+            local[gi] = (x - cx, jitter("g:" + nodes[members[gi][0]][0]), z - cz, r)
         radii.append(max(math.hypot(x - cx, z - cz) + r for (x, z), r in zip(flat, rad)))
 
-    centers, arms = place_sections([s["name"] for s in base["sections"]], radii)
+    names = [s["name"] for s in base["sections"]]
+    centers, side_of, arms = place_sections(names, radii)
+    disc = max(math.hypot(*centers[i]) + radii[i] for i in range(len(names)))  # радиус диска
     sections = []
     for si, s in enumerate(base["sections"]):
         x, z = centers[si]
-        y = 0.0 if s["name"] == CORE else jitter("s:" + s["name"]) * 75
+        # соседние по рукаву разделы стоят выше и ниже плоскости диска — сбоку виден объём
+        y = 0.0 if s["name"] == CORE else side_of[si] * (.045 + .015 * jitter("s:" + s["name"])) * disc
         sections.append({"name": s["name"], "x": round(x, 1), "y": round(y, 1), "z": round(z, 1),
                          "r": round(radii[si], 1), "color": s["color"], "count": s["count"]})
 
@@ -115,11 +136,16 @@ def build(g: dict, labels: dict, explain: dict) -> dict:
     for gi, gr in enumerate(base["groups"]):
         s = sections[gr["s"]]
         lx, ly, lz, r = local[gi]
+        bulge = s["name"] == CORE
+        if bulge:  # ядро выпуклое: чем ближе группа к середине, тем дальше она может уйти по высоте
+            ly *= disc * .13 * max(.25, 1 - math.hypot(lx, lz) / s["r"])
+        else:
+            ly *= disc * .022
         x, y, z = s["x"] + lx, s["y"] + ly, s["z"] + lz
         ids = members[gi]
         groups.append({"name": gr["name"], "hub": gr["hub"], "s": gr["s"], "x": round(x, 1), "y": round(y, 1),
                        "z": round(z, 1), "r": round(r, 1), "color": gr["color"], "count": gr["count"]})
-        for j, (i, (dx, dy, dz)) in enumerate(zip(ids, cluster(ids, [nodes[i][0] for i in ids], r))):
+        for j, (i, (dx, dy, dz)) in enumerate(zip(ids, cluster(ids, [nodes[i][0] for i in ids], r, .95 if bulge else .7))):
             nid, label, file = nodes[i][0], nodes[i][1], nodes[i][6]
             size = 2.0 + min(4.5, math.sqrt(deg[i]) * .55) + (2.5 if j == 0 else 0)
             points[i] = [label, round(x + dx, 1), round(y + dy, 1), round(z + dz, 1), round(size, 2), gi, file,
@@ -165,6 +191,7 @@ PAGE = r"""<!DOCTYPE html>
   #stage.drag { cursor:grabbing; }
   #stage.over { cursor:pointer; }
   #stage canvas { position:absolute; left:0; top:0; display:block; }
+  #haze { pointer-events:none; }
   #labels { position:absolute; inset:0; pointer-events:none; }
   .lab { position:absolute; left:0; top:0; height:40px; display:flex; align-items:center; background:none; border:0; padding:0 4px; font:inherit; color:inherit; cursor:pointer; pointer-events:auto; white-space:nowrap; }
   .lab span { padding:2px 9px; border-radius:20px; border:1px solid; background:rgba(8,10,24,.74); font-weight:650; font-size:13px; }
@@ -196,6 +223,14 @@ PAGE = r"""<!DOCTYPE html>
   .chip b { flex:1; min-width:0; font-weight:500; line-height:1.2; }
   .chip em { font-style:normal; color:var(--text-2); font-size:11px; }
   #stats { font-size:11.5px; color:var(--text-2); }
+  #chips.more { -webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent); mask-image:linear-gradient(#000 calc(100% - 36px),transparent); }
+  @media (min-width:701px) {
+    #side { width:276px; }
+    #chips { gap:2px; }
+    .chip { min-height:28px; font-size:12.5px; border-radius:8px; }
+  }
+  #pbody .cross { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+  #pbody .cross button { min-height:40px; padding:0 10px; display:flex; align-items:center; gap:6px; }
   #panel { position:fixed; right:12px; top:12px; bottom:12px; width:344px; z-index:4; display:flex; flex-direction:column; visibility:hidden; opacity:0; transform:translateX(24px);
     transition:transform var(--t-out) ease-in, opacity var(--t-out) ease-in, visibility 0s linear var(--t-out); }
   #panel.on { visibility:visible; opacity:1; transform:none; transition:transform var(--t-in) ease-out, opacity var(--t-in) ease-out, visibility 0s; }
@@ -223,7 +258,7 @@ PAGE = r"""<!DOCTYPE html>
 </style>
 </head>
 <body>
-<div id="stage"><canvas id="sky"></canvas><canvas id="gal" aria-label="Карта кода в виде галактики"></canvas><div id="labels"></div></div>
+<div id="stage"><canvas id="sky"></canvas><canvas id="haze"></canvas><canvas id="gal" aria-label="Карта кода в виде галактики"></canvas><div id="labels"></div></div>
 <aside id="side" class="glass">
   <h1>Карта кода — галактика</h1>
   <div id="find">
@@ -248,13 +283,14 @@ PAGE = r"""<!DOCTYPE html>
 'use strict';
 // все длительности и скорости — здесь; уход короче входа
 const T = { flyIn: 750, flyOut: 500, turn: 600, panelIn: 260, panelOut: 160, spin: 0.000045 };
-const CAM = { pitchMin: 0.05, pitchMax: 1.54, pitchWide: 0.95, pitchTall: 1.22, near: 30, distMin: 160 };
+// pitchSide — «сбоку» не в ребро, а под 18° к плоскости диска
+const CAM = { pitchMin: 0.05, pitchMax: 1.54, pitchWide: 0.95, pitchTall: 1.22, pitchSide: 0.32, near: 30, distMin: 160 };
 document.documentElement.style.setProperty('--t-in', T.panelIn + 'ms');
 document.documentElement.style.setProperty('--t-out', T.panelOut + 'ms');
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), sky = $('sky'), gal = $('gal'), ctx = gal.getContext('2d');
-const haze = document.createElement('canvas'), hctx = haze.getContext('2d'), HAZE = 4;  // туман рисуется вчетверо мельче: он мягкий, а кадр легче
+const haze = $('haze'), hctx = haze.getContext('2d');  // туман и пыль — отдельный слой пониженного разрешения
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const phone = () => innerWidth <= 700;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -264,6 +300,7 @@ let PX, PY, PR, PA, dust = [], clouds = [];
 const cam = { x: 0, y: 0, z: 0, yaw: 0, pitch: CAM.pitchWide, dist: 3000, cx: 0, cy: 0 };
 let home = null, flight = null, spinning = !still.matches, queued = false, last = 0;
 let selected = -1, hovered = -1;
+let focus = -1, links = { near: [], far: [], lit: null }, hazeKey = '', hazeSharp = false, sharpTimer = 0;
 const times = [];
 window.__frameMs = 0;
 
@@ -311,6 +348,23 @@ function projector(view) {
   };
 }
 
+// расстояние и сдвиг, при которых точки pts помещаются в свободный прямоугольник по центру
+function fit(view, rect, pts, padX, padY) {
+  const w = rect.x1 - rect.x0 - 2 * padX, h = rect.y1 - rect.y0 - 2 * padY;
+  let lo = CAM.distMin, hi = 60000, off = { ox: 0, oy: 0 };
+  for (let step = 0; step < 28; step++) {
+    const mid = (lo + hi) / 2, pr = projector({ ...view, dist: mid, cx: 0, cy: 0 });
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, ok = true;
+    for (const q of pts) {
+      const p = pr(q[0], q[1], q[2]);
+      if (!p) { ok = false; break; }
+      x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+    }
+    if (ok && x1 - x0 <= w && y1 - y0 <= h) { hi = mid; off = { ox: -(x0 + x1) / 2, oy: -(y0 + y1) / 2 }; } else lo = mid;
+  }
+  return { dist: hi, ...off };
+}
+
 // свободная от панелей часть экрана: в неё вписывается вид
 function freeRect() {
   if (phone()) {
@@ -318,7 +372,7 @@ function freeRect() {
     const bottom = selected >= 0 ? H - $('panel').offsetHeight - 16 : H - 8;
     return { x0: 6, y0: top, x1: W - 6, y1: Math.max(top + 120, bottom) };
   }
-  return { x0: 286, y0: 12, x1: selected >= 0 ? W - 368 : W - 12, y1: H - 12 };
+  return { x0: 300, y0: 12, x1: selected >= 0 ? W - 368 : W - 12, y1: H - 12 };
 }
 
 // расстояние, при котором все разделы помещаются в свободную часть экрана при заданном повороте
@@ -347,6 +401,15 @@ function homeView(pitch) {
   const view = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: 0, z: (Math.min(...zs) + Math.max(...zs)) / 2,
                  yaw: 0, pitch: pitch === undefined ? (H > W ? CAM.pitchTall : CAM.pitchWide) : pitch, dist: 0 };
   const rect = freeRect();
+  if (!phone() && view.pitch > .55) {  // широкий экран: по рамке проекции, с центровкой в свободной области
+    const pts = D.sections.flatMap(s => [0, 1, 2, 3, 4, 5, 6, 7].map(a => [s.x + s.r * .8 * Math.cos(a * Math.PI / 4), s.y, s.z + s.r * .8 * Math.sin(a * Math.PI / 4)]));
+    let pick = null, turn = 0;
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 36) {
+      const f = fit({ ...view, yaw: a }, rect, pts, 80, 44);
+      if (!pick || f.dist < pick.dist - 1) { pick = f; turn = a; }
+    }
+    return { ...view, yaw: turn, ...pick };
+  }
   let best = Infinity, yaw = 0;
   for (let a = 0; a < Math.PI * 2; a += Math.PI / 18) {
     const d = fitDistance({ ...view, yaw: a }, rect);
@@ -371,17 +434,21 @@ function drawSky() {
   g.globalAlpha = 1;
 }
 
-// пыль и туман вдоль рукавов — только украшение, это не части кода
+// пыль и туман вдоль рукавов — только украшение, это не части кода; дальше последнего раздела — короткий хвост
 function makeDust() {
   const rnd = seeded(11), a = D.arms, gauss = () => rnd() + rnd() + rnd() - 1.5;
   dust = []; clouds = [];
   for (let arm = 0; arm < a.n; arm++) {
+    const from = a.r0 * .5, to = a.ends[arm] * 1.07, base = arm * 2 * Math.PI / a.n;
+    // светящаяся полоса: мягкие пятна ровно по оси рукава, к концу сужаются
+    for (let i = 0; i < 46; i++) {
+      const r = from + (to - from) * i / 45, ang = base + a.twist * Math.log(r / a.r0), t = i / 45;
+      clouds.push([r * Math.cos(ang), 0, r * Math.sin(ang), 240 - 90 * t, i % 3 ? '#5f7cf0' : '#9466e0', 1 - .45 * t]);
+    }
     for (let i = 0; i < 950; i++) {
-      const r = a.r0 * .45 + (a.rmax * 1.08 - a.r0 * .45) * rnd();
-      const ang = arm * 2 * Math.PI / a.n + a.twist * Math.log(r / a.r0) + gauss() * .2;
-      const p = [r * Math.cos(ang) + gauss() * 40, gauss() * 45, r * Math.sin(ang) + gauss() * 40];
-      if (i % 14 === 0) clouds.push([...p, 130 + rnd() * 170, rnd() > .5 ? '#4a5fd0' : '#7a48b8']);
-      else dust.push([...p, .12 + rnd() * .38, rnd() > .8 ? '#ffd9b8' : '#9fb4ff']);
+      const r = from + (to - from) * rnd();
+      const ang = base + a.twist * Math.log(r / a.r0) + gauss() * .14;
+      dust.push([r * Math.cos(ang) + gauss() * 45, gauss() * 45, r * Math.sin(ang) + gauss() * 45, rnd() > .8 ? 1 : 0]);
     }
   }
 }
@@ -390,7 +457,7 @@ function makeDust() {
 function resize() {
   W = innerWidth; H = innerHeight; dpr = Math.min(2, window.devicePixelRatio || 1);
   for (const c of [sky, gal]) { c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px'; }
-  haze.width = Math.ceil(W / HAZE); haze.height = Math.ceil(H / HAZE);
+  haze.style.width = W + 'px'; haze.style.height = H + 'px'; hazeKey = '';
   focal = Math.max(Math.min(W, H) * 1.35, 520);
   drawSky();
 }
@@ -398,14 +465,14 @@ function resize() {
 // сдвиг центра проекции в середину свободной части
 function centre(snap) {
   const r = freeRect(), x = (r.x0 + r.x1) / 2, y = (r.y0 + r.y1) / 2;
-  if (snap) { cam.cx = x; cam.cy = y; return; }
+  if (snap) { cam.cx = x + (selected < 0 && home && home.ox || 0); cam.cy = y + (selected < 0 && home && home.oy || 0); return; }
   fly({}, T.turn);
 }
 
 // плавный перелёт камеры; при «меньше движения» — сразу конечный кадр
 function fly(to, ms) {
-  const r = freeRect();
-  const goal = { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, ...to, cx: (r.x0 + r.x1) / 2, cy: (r.y0 + r.y1) / 2 };
+  const r = freeRect(), { ox = 0, oy = 0, ...rest } = to;
+  const goal = { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, ...rest, cx: (r.x0 + r.x1) / 2 + ox, cy: (r.y0 + r.y1) / 2 + oy };
   goal.yaw = cam.yaw + Math.atan2(Math.sin(goal.yaw - cam.yaw), Math.cos(goal.yaw - cam.yaw));
   if (still.matches) { Object.assign(cam, goal); flight = null; }
   else flight = { from: { ...cam }, to: goal, start: performance.now(), ms };
@@ -434,69 +501,124 @@ function tick(now) {
   if (times.length > 60) times.shift();
   window.__frameMs = times.reduce((a, b) => a + b, 0) / times.length;
   window.__busy = !!flight;
-  if (flight || (spinning && !still.matches)) render(); else last = 0;
+  const moving = flight || (spinning && !still.matches);
+  if (moving) render(); else last = 0;
+  if (!moving && !hazeSharp) sharpen();
 }
 
-// кадр целиком
+// после остановки туман и пыль перерисовываются один раз почётче
+function sharpen() {
+  clearTimeout(sharpTimer);
+  sharpTimer = setTimeout(() => { if (!flight && !(spinning && !still.matches)) drawHaze(projector(cam), true); }, T.panelOut);
+}
+
+// слой тумана и пыли: перерисовывается только при смене ракурса, в движении — мельче
+function drawHaze(pr, sharp) {
+  const sel = selected, key = [cam.x, cam.y, cam.z, cam.yaw, cam.pitch, cam.dist, cam.cx, cam.cy, sel >= 0].join();
+  if (key === hazeKey && (hazeSharp || !sharp)) return;
+  hazeKey = key; hazeSharp = sharp;
+  const k = sharp ? .75 : .45;
+  if (haze.width !== Math.ceil(W * k) || haze.height !== Math.ceil(H * k)) { haze.width = Math.ceil(W * k); haze.height = Math.ceil(H * k); }
+  hctx.setTransform(1, 0, 0, 1, 0, 0);
+  hctx.clearRect(0, 0, haze.width, haze.height);
+  hctx.setTransform(k, 0, 0, k, 0, 0);
+  const zoom = home ? home.dist / cam.dist : 1, fade = (sel >= 0 ? .4 : 1) * (.5 + .5 * Math.sin(cam.pitch));
+  const put = (color, p, d, alpha) => {
+    if (p.x + d / 2 < 0 || p.x - d / 2 > W || p.y + d / 2 < 0 || p.y - d / 2 > H) return;
+    hctx.globalAlpha = alpha; hctx.drawImage(sprite(color, d, true), p.x - d / 2, p.y - d / 2, d, d);
+  };
+  // обычное наложение, а не сложение света: плотные места не выгорают в белое
+  // туман и пыль рукавов: в полную силу сверху и в исходном ракурсе, к виду сбоку плавно слабее
+  const open = clamp((cam.pitch - CAM.pitchSide) / (.9 - CAM.pitchSide), 0, 1), dim = sel >= 0 ? .4 : 1;
+  for (const c of clouds) { const p = pr(c[0], c[1], c[2]); if (p) put(c[4], p, Math.min(600, c[3] * 2 * p.k), (.025 + .175 * open) * c[5] * dim / Math.max(1, zoom * .6)); }
+  for (const s of D.sections) { const p = pr(s.x, s.y, s.z); if (p) put(s.color, p, Math.min(900, s.r * 2.3 * p.k), .15 * fade / Math.max(1, zoom * .6)); }
+  for (const g of D.groups) { const p = pr(g.x, g.y, g.z); if (p) put(g.color, p, Math.min(500, g.r * 2.2 * p.k), .16 * fade / Math.max(1, zoom * .5)); }
+  const core = pr(0, 0, 0);  // ореол ядра — один мягкий круг
+  if (core) put('#ffe2b4', core, Math.min(1100, D.arms.r0 * 2.8 * core.k), .42 * fade);
+  for (const warm of [0, 1]) {
+    hctx.globalAlpha = (.24 + .42 * open) * dim; hctx.fillStyle = warm ? '#ffd9b8' : '#9fb4ff';
+    hctx.beginPath();
+    for (const d of dust) {
+      if (d[3] !== warm) continue;
+      const p = pr(d[0], d[1], d[2]);
+      if (!p) continue;
+      const r = clamp(3.4 * p.k, .8, 1.5);
+      hctx.moveTo(p.x + r, p.y); hctx.arc(p.x, p.y, r, 0, 6.2832);
+    }
+    hctx.fill();
+  }
+}
+
+// какие связи выбранной точки рисовать: внутри раздела все, в другие — 12 ближайших и раздел, куда перелетели
+function linksOf(i) {
+  if (i < 0) return { near: [], far: [], lit: null };
+  const sec = j => D.groups[D.points[j][5]].s, a = D.points[i];
+  const dist = j => Math.hypot(D.points[j][1] - a[1], D.points[j][2] - a[2], D.points[j][3] - a[3]);
+  const near = ADJ[i].filter(j => sec(j) === sec(i)), other = ADJ[i].filter(j => sec(j) !== sec(i)).sort((x, y) => dist(x) - dist(y) || x - y);
+  const far = other.filter((j, k) => k < 12 || sec(j) === focus);
+  return { near, far, lit: new Set([i, ...near, ...far]) };
+}
+
+// кадр целиком: слабые и дальние звёзды — пакетами точек, ближние и главные — свечением
 function draw() {
   const pr = projector(cam), sel = selected, cur = hovered >= 0 ? hovered : selected;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  ctx.globalCompositeOperation = 'lighter';
-  const zoom = home ? home.dist / cam.dist : 1;
-  const flat = .45 + .55 * Math.sin(cam.pitch);  // сбоку слои накладываются — свечение слабее, чтобы не выгорало в белое
-  const put = (g, color, p, d, alpha, soft) => {
-    if (p.x + d < 0 || p.x - d > W || p.y + d < 0 || p.y - d > H) return;
-    g.globalAlpha = alpha; g.drawImage(sprite(color, d, soft), p.x - d / 2, p.y - d / 2, d, d);
-  };
-  const fade = (sel >= 0 ? .4 : 1) * flat * flat;
-  // туман рукавов, разделов, групп и свечение ядра
-  hctx.setTransform(1 / HAZE, 0, 0, 1 / HAZE, 0, 0);
-  hctx.clearRect(0, 0, W + HAZE, H + HAZE);
-  hctx.globalCompositeOperation = 'lighter';
-  for (const c of clouds) { const p = pr(c[0], c[1], c[2]); if (p) put(hctx, c[4], p, Math.min(700, c[3] * 2 * p.k), .06 * fade, true); }
-  for (const s of D.sections) { const p = pr(s.x, s.y, s.z); if (p) put(hctx, s.color, p, Math.min(900, s.r * 2.4 * p.k), .09 * fade / Math.max(1, zoom * .6), true); }
-  for (const g of D.groups) { const p = pr(g.x, g.y, g.z); if (p) put(hctx, g.color, p, Math.min(600, g.r * 2.2 * p.k), .11 * fade / Math.max(1, zoom * .5), true); }
-  const core = pr(0, 0, 0);
-  if (core) {
-    put(hctx, '#ffd8a0', core, Math.min(1100, D.arms.r0 * 3 * core.k), .2 * fade, true);
-    put(hctx, '#fff3dc', core, Math.min(500, D.arms.r0 * 1.1 * core.k), .2 * fade, true);
-  }
-  ctx.globalAlpha = 1;
-  ctx.drawImage(haze, 0, 0, haze.width * HAZE, haze.height * HAZE);
-  for (const d of dust) {
-    const p = pr(d[0], d[1], d[2]);
-    if (!p) continue;
-    ctx.globalAlpha = Math.min(1, d[3] * 1.25 * (sel >= 0 ? .4 : 1) * flat); ctx.fillStyle = d[4];
-    const s = clamp(5 * p.k, .7, 2.4);
-    ctx.fillRect(p.x, p.y, s, s);
-  }
-  // звёзды
-  const near = sel >= 0 ? new Set(ADJ[sel]) : null;
-  const pts = D.points;
+  drawHaze(pr, false);
+  const zoom = home ? home.dist / cam.dist : 1, lit = links.lit, pts = D.points;
+  const batches = new Map(), bright = [];
   for (let i = 0; i < pts.length; i++) {
     const n = pts[i], p = pr(n[1], n[2], n[3]);
-    if (!p) { PR[i] = 0; continue; }
-    const lit = !near || i === sel || near.has(i);
-    let d = clamp(n[4] * p.k * 5.2, 2.6, 46);
-    let alpha = clamp(.95 * Math.pow(cam.dist / p.depth, 1.6), .25, 1) * (.5 + .5 * flat);
-    if (!lit) alpha *= .16;
-    if (near && lit) { d = Math.max(d * 1.35, i === sel ? 30 : 9); alpha = 1; }
+    if (!p || p.x < -40 || p.x > W + 40 || p.y < -40 || p.y > H + 40) { PR[i] = 0; continue; }
+    const on = !lit || lit.has(i);
+    let d = clamp(n[4] * p.k * 5.2, 2.6, 40);
+    let alpha = clamp(.95 * Math.pow(cam.dist / p.depth, 1.6), .3, 1);
+    if (!on) alpha *= .16;
+    if (lit && on) { d = Math.max(d * 1.35, i === sel ? 30 : 9); alpha = 1; }
     PX[i] = p.x; PY[i] = p.y; PR[i] = d / 2; PA[i] = p.depth;
-    put(ctx, D.groups[n[5]].color, p, d, alpha, false);
+    if (on && (d >= 8 || n[4] >= 4.6)) { bright.push([i, p, d, alpha]); continue; }
+    const key = D.groups[n[5]].color + '|' + Math.ceil(alpha * 5);
+    let b = batches.get(key);
+    if (!b) batches.set(key, b = []);
+    b.push(p.x, p.y, clamp(d * .28, .8, 2.4));
   }
-  // связи выбранной точки
-  if (sel >= 0 && PR[sel]) {
-    ctx.lineCap = 'round';
-    const color = D.groups[pts[sel][5]].color;
-    for (const [width, alpha, style] of [[5, .07, color], [1.2, .5, '#cfe0ff']]) {
-      ctx.lineWidth = width; ctx.globalAlpha = alpha * clamp(40 / Math.max(1, ADJ[sel].length), .35, 1); ctx.strokeStyle = style;
+  for (const [key, b] of batches) {
+    const [color, level] = key.split('|');
+    // две заливки одним набором кругов: широкая прозрачная — ореол, малая плотная — сама звезда
+    ctx.fillStyle = color;
+    for (const [grow, alpha] of [[2.1, .22], [1, 1]]) {
+      ctx.globalAlpha = level / 5 * alpha;
       ctx.beginPath();
-      for (const j of ADJ[sel]) if (PR[j]) { ctx.moveTo(PX[sel], PY[sel]); ctx.lineTo(PX[j], PY[j]); }
-      ctx.stroke();
+      for (let k = 0; k < b.length; k += 3) { const r = b[k + 2] * grow; ctx.moveTo(b[k] + r, b[k + 1]); ctx.arc(b[k], b[k + 1], r, 0, 6.2832); }
+      ctx.fill();
     }
   }
-  ctx.globalCompositeOperation = 'source-over';
+  for (const [i, p, d, alpha] of bright) {
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sprite(D.groups[pts[i][5]].color, d), p.x - d / 2, p.y - d / 2, d, d);
+  }
+  // связи выбранной точки
+  const from = sel >= 0 ? pr(pts[sel][1], pts[sel][2], pts[sel][3]) : null;
+  if (from) {
+    ctx.lineCap = 'round';
+    const color = D.groups[pts[sel][5]].color, many = clamp(40 / Math.max(1, links.near.length), .4, 1);
+    for (const [width, alpha, style] of [[5, .09, color], [1.3, .75, '#d6e4ff']]) {
+      ctx.lineWidth = width; ctx.globalAlpha = alpha * many; ctx.strokeStyle = style;
+      ctx.beginPath();
+      for (const j of links.near) if (PR[j]) { ctx.moveTo(from.x, from.y); ctx.lineTo(PX[j], PY[j]); }
+      ctx.stroke();
+    }
+    // связи в другие разделы: тонкие, гаснут к дальнему концу
+    ctx.lineWidth = .9; ctx.globalAlpha = 1;
+    for (const j of links.far) {
+      const q = pts[j], p = pr(q[1], q[2], q[3]);
+      if (!p) continue;
+      const g = ctx.createLinearGradient(from.x, from.y, p.x, p.y);
+      g.addColorStop(0, 'rgba(190,205,255,.45)'); g.addColorStop(.35, 'rgba(190,205,255,.16)'); g.addColorStop(1, 'rgba(190,205,255,0)');
+      ctx.strokeStyle = g;
+      ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    }
+  }
   ctx.globalAlpha = 1;
   if (cur >= 0 && PR[cur]) {
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
@@ -527,8 +649,9 @@ function text(str, x, y, color, font) {
 function labels(pr, zoom, cur) {
   taken.length = 0;
   const limit = freeRect(), FONT = 'px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
-  if (cur >= 0 && PR[cur]) {
-    const ids = [cur, ...ADJ[cur].slice().sort((a, b) => D.points[b][4] - D.points[a][4])];
+  if (cur >= 0 && (PR[cur] || cur === selected)) {
+    const around = cur === selected ? links.near.concat(links.far) : ADJ[cur].slice();
+    const ids = [cur, ...around.sort((a, b) => D.points[b][4] - D.points[a][4])];
     let shown = 0;
     for (const i of ids) {
       if (shown > (phone() ? 8 : 24)) break;
@@ -544,22 +667,24 @@ function labels(pr, zoom, cur) {
   }
   const order = D.sections.map((s, i) => ({ i, s, p: pr(s.x, s.y, s.z) })).sort((a, b) => (a.p ? a.p.depth : 1e9) - (b.p ? b.p.depth : 1e9));
   let count = 0;
+  const m = phone() ? 0 : 12, inner = { x0: limit.x0 + m, y0: limit.y0 + m, x1: limit.x1 - m, y1: limit.y1 - m };
   order.forEach((o, rank) => {
     const el = o.s.el, p = o.p;
     let at = null;
-    if (p && p.x > limit.x0 - 20 && p.x < limit.x1 + 20 && p.y > limit.y0 - 20 && p.y < limit.y1 + 20) {
+    const low = cam.pitch < .55;  // вид сбоку: дальние подписи скрываются, ближние не переезжают далеко
+    if (p && !(low && p.depth > cam.dist * 1.04) && p.x > limit.x0 - 20 && p.x < limit.x1 + 20 && p.y > limit.y0 - 20 && p.y < limit.y1 + 20) {
       const r = o.s.r * p.k * Math.max(.35, Math.sin(cam.pitch)), w = o.s.w, h = phone() ? 19 : 23;
-      const x = clamp(p.x, limit.x0 + w / 2 + 3, limit.x1 - w / 2 - 3), y = p.y - r * .7;
+      const x = clamp(p.x, inner.x0 + w / 2 + 3, inner.x1 - w / 2 - 3), y = p.y - r * .7;
       const places = [[x, y], [x, p.y + r * .7], [x, p.y]];
-      for (let k = 1; k <= 3; k++) places.push([x, y - k * h], [x, p.y + r * .7 + k * h]);
+      for (let k = 1; k <= (low ? 1 : 3); k++) places.push([x, y - k * h], [x, p.y + r * .7 + k * h]);
       places.push([x - w * .7, p.y], [x + w * .7, p.y]);
-      places.forEach(q => { q[1] = clamp(q[1], limit.y0 + h / 2 + 2, limit.y1 - h / 2 - 2); });
-      at = spot(w, h, places, limit);
+      places.forEach(q => { q[1] = clamp(q[1], inner.y0 + h / 2 + 2, inner.y1 - h / 2 - 2); });
+      at = spot(w, h, places, inner);
     }
     if (!at) { el.style.display = 'none'; return; }
     count++;
     el.style.display = 'flex';
-    el.style.transform = 'translate(' + Math.round(at[0] - el.offsetWidth / 2) + 'px,' + Math.round(at[1] - 20) + 'px)';
+    el.style.transform = 'translate(' + Math.round(at[0] - (o.s.w + 8) / 2) + 'px,' + Math.round(at[1] - 20) + 'px)';
     el.style.opacity = clamp(1.05 - (p.depth / cam.dist - 1) * 1.1, .55, 1) * (selected >= 0 ? .55 : 1);
     el.style.zIndex = 100 - rank;
   });
@@ -603,25 +728,37 @@ function showPanel(i) {
   if (n[7].length) for (const [head, str] of n[7]) { add('h2', head); add('div', str); }
   else { add('h2', 'Где'); add('div', n[6] || 'не указано'); }
   add('h2', 'Связей'); add('div', String(ADJ[i].length));
+  const other = new Map();
+  for (const j of ADJ[i]) { const k = D.groups[D.points[j][5]].s; if (k !== g.s) other.set(k, (other.get(k) || 0) + 1); }
+  if (other.size) {
+    add('h2', 'Связи в других разделах');
+    const row = add('div', '', 'cross');
+    for (const [k, count] of [...other].sort((a, b) => b[1] - a[1] || a[0] - b[0])) {
+      const b = document.createElement('button'), mark = document.createElement('i');
+      b.type = 'button'; b.className = 'btn'; mark.className = 'dot'; mark.style.background = D.sections[k].color;
+      b.append(mark, D.sections[k].name + ' ' + count);
+      b.addEventListener('click', () => goSection(k, true));
+      row.appendChild(b);
+    }
+  }
   body.scrollTop = 0;
 }
 
-// выбор звезды (-1 — снять выбор)
+// выбор звезды (-1 — снять выбор): камера вмещает звезду и соседей по разделу в свободную область
 function select(i) {
   const was = selected;
-  selected = i; hovered = -1;
-  if (i >= 0) { showPanel(i); $('panel').classList.add('on'); }
-  else $('panel').classList.remove('on');
-  // если после сдвига вида звезда окажется под панелью или за краем — камера наводится на неё
-  if (i >= 0 && PR[i]) {
-    const r = freeRect(), x = PX[i] + (r.x0 + r.x1) / 2 - cam.cx, y = PY[i] + (r.y0 + r.y1) / 2 - cam.cy;
-    if (x < r.x0 + 30 || x > r.x1 - 30 || y < r.y0 + 30 || y > r.y1 - 30) {
-      const n = D.points[i];
-      fly({ x: n[1], y: n[2], z: n[3] }, T.turn);
-      return;
-    }
+  selected = i; hovered = -1; focus = -1; links = linksOf(i);
+  if (i >= 0) {
+    stopSpin(); showPanel(i); $('panel').classList.add('on');
+    const pts = [i, ...links.near].map(j => D.points[j].slice(1, 4));
+    const mid = [0, 1, 2].map(k => (Math.min(...pts.map(q => q[k])) + Math.max(...pts.map(q => q[k]))) / 2);
+    const to = { x: mid[0], y: mid[1], z: mid[2] };
+    const f = fit({ ...cam, ...to }, freeRect(), pts, phone() ? 40 : 90, phone() ? 28 : 60);
+    fly({ ...to, ...f, dist: Math.max(f.dist, focal * .8) }, T.turn);
+  } else {
+    $('panel').classList.remove('on');
+    if (was >= 0) centre(false); else render();
   }
-  if ((was >= 0) !== (i >= 0)) centre(false); else render();
 }
 
 // закрыть список разделов на телефоне
@@ -630,19 +767,19 @@ function closeSheet() {
   $('toSections').setAttribute('aria-expanded', 'false');
 }
 
-// подлёт к разделу
-function goSection(k) {
-  stopSpin(); closeSheet(); select(-1);
-  const s = D.sections[k], rect = freeRect();
-  const dist = s.r * focal / (Math.min(rect.x1 - rect.x0, rect.y1 - rect.y0) * .46);
-  fly({ x: s.x, y: s.y, z: s.z, pitch: clamp(cam.pitch, .75, 1.25), dist: Math.max(CAM.distMin, dist) }, T.flyIn);
+// подлёт к разделу; keep — выбранная точка остаётся выбранной (переход по связи из панели)
+function goSection(k, keep) {
+  stopSpin(); closeSheet();
+  if (keep) { focus = k; links = linksOf(selected); } else select(-1);
+  const s = D.sections[k], to = { x: s.x, y: s.y, z: s.z, pitch: clamp(cam.pitch, .75, 1.25) };
+  const pts = D.points.filter(n => D.groups[n[5]].s === k).map(n => n.slice(1, 4));
+  const f = fit({ ...cam, ...to }, freeRect(), pts, phone() ? 20 : 60, 50);
+  fly({ ...to, ...f, dist: Math.max(CAM.distMin, f.dist) }, T.flyIn);
 }
 
-// подлёт к точке и её выбор
+// переход к точке из поиска
 function goPoint(i) {
-  stopSpin(); closeSheet(); select(i);
-  const n = D.points[i];
-  fly({ x: n[1], y: n[2], z: n[3], dist: Math.max(CAM.distMin, focal * 1.15) }, T.flyIn);
+  closeSheet(); select(i);
 }
 
 // кнопки видов
@@ -785,14 +922,15 @@ function ui() {
     stat(D.groups.length, 'группа', 'группы', 'групп'), stat(D.sections.length, 'раздел', 'раздела', 'разделов')].join(' · ');
   $('vAll').addEventListener('click', () => goView());
   $('vTop').addEventListener('click', () => goView(CAM.pitchMax));
-  $('vSide').addEventListener('click', () => goView(.07));
+  $('vSide').addEventListener('click', () => goView(CAM.pitchSide));
   $('pclose').addEventListener('click', () => select(-1));
   $('toSections').addEventListener('click', () => {
     stopSpin();
     const open = $('side').classList.toggle('open');
     $('toSections').setAttribute('aria-expanded', String(open));
-    render();
+    fade(); render();
   });
+  $('chips').addEventListener('scroll', fade);
   addEventListener('keydown', e => {
     stopSpin();
     if (e.key !== 'Escape') return;
@@ -802,6 +940,12 @@ function ui() {
     render();
   });
   search();
+}
+
+// затухание нижнего края списка разделов, пока есть что прокрутить
+function fade() {
+  const c = $('chips');
+  c.classList.toggle('more', c.scrollHeight - c.clientHeight - c.scrollTop > 2);
 }
 
 // ширина подписей разделов — для проверки наложений
@@ -814,9 +958,9 @@ addEventListener('resize', () => {
   const wasPhone = gal.width / dpr <= 700, oldW = W;
   resize();
   if (wasPhone !== phone()) D.sections.forEach(s => { s.el.firstChild.textContent = phone() ? s.name.replace(/ \(.*\)| и .*/, '') : s.name; });
-  measure();
+  measure(); fade();
   home = homeView();
-  if (W !== oldW) { flight = null; Object.assign(cam, home); selected = -1; $('panel').classList.remove('on'); }
+  if (W !== oldW) { flight = null; Object.assign(cam, home); selected = -1; links = linksOf(-1); $('panel').classList.remove('on'); }
   centre(true);
   render();
 });
@@ -830,7 +974,7 @@ fetch('data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.js
   resize(); makeDust(); ui(); controls();
   home = homeView();
   Object.assign(cam, home);
-  centre(true);
+  centre(true); fade();
   render();
 }).catch(err => { console.error(err); $('err').style.display = 'block'; $('stats').textContent = 'Нет данных'; });
 </script>
