@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Превью карты кода в виде трёхмерной галактики: index.html и data.json в указанной папке.
+"""Карта кода в виде трёхмерной галактики. С 26.12.2026 это и есть картинка graphify-out/graph.html:
+её пишет render() одним файлом (данные внутри), вызывается из dev/graph_labels.py.
 
-Действующую страницу graphify-out/graph.html не трогает, graphify-out только читает.
+Отдельный запуск (ниже) кладёт в папку index.html и data.json — так собирается превью.
 Отнесение групп к разделам, порядок точек и цвета берутся из dev/graph_view.py.
 Раскладка детерминированная: «случайные» сдвиги берутся из хэша id точки, группы или имени раздела.
 
@@ -173,6 +174,23 @@ def main() -> None:
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(PAGE)
     print(f"точек {len(d['points'])}, связей {d['links']}, групп {len(d['groups'])}, разделов {len(d['sections'])}")
+
+
+# Строка страницы, которая берёт данные из соседнего файла; в одном файле заменяется чтением данных из самой страницы
+LOAD = "fetch('data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })"
+SCRIPT = "<script>\n'use strict';"
+
+
+# Страница одним файлом (данные внутри): так карта выкладывается на сайт, куда копируются только *.html
+def render(html_path: str, g: dict, labels: dict, explain: dict, js) -> None:
+    """Пишет галактику в html_path; js — запись JSON, безопасная внутри <script> (её даёт dev/graph_labels.py)."""
+    if PAGE.count(LOAD) != 1 or PAGE.count(SCRIPT) != 1:
+        raise RuntimeError("страница галактики изменилась: не найдено место загрузки данных")
+    d = build(g, labels, explain)
+    page = PAGE.replace(LOAD, "Promise.resolve(JSON.parse(document.getElementById('galaxy-data').textContent))")
+    page = page.replace(SCRIPT, '<script type="application/json" id="galaxy-data">' + js(d) + "</script>\n" + SCRIPT)
+    with open(html_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(page)
 
 
 PAGE = r"""<!DOCTYPE html>

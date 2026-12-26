@@ -11,7 +11,8 @@ Graphify при каждом `graphify update .` заново делит гра�
 import json, os, re, subprocess, sys, random
 from collections import Counter, defaultdict
 sys.dont_write_bytecode = True  # без dev/__pycache__ в репозитории
-import graph_view
+import graph_view  # noqa: F401 — прежний плоский вид (graph_view.render), оставлен на случай возврата
+import graph_galaxy
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "graphify-out")
@@ -348,12 +349,13 @@ def _js(obj) -> str:
             .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
 
 
-# Пишет объяснения в файл и собирает упорядоченную картинку graph.html (dev/graph_view.py)
+# Пишет объяснения в файл и собирает картинку graph.html — галактику (dev/graph_galaxy.py)
 def apply_explain(g: dict, labels: dict) -> None:
     ex = build_explain(g)
     with open(os.path.join(OUT, ".graphify_explain.json"), "w", encoding="utf-8") as f:
         json.dump({k: ex[k]["rows"] for k in sorted(ex)}, f, ensure_ascii=False, indent=0)
-    graph_view.render(os.path.join(OUT, "graph.html"), g, labels, ex, NOINDEX, _js)
+    # с 26.12.2026 картинка — трёхмерная галактика; прежний плоский вид остался в graph_view.render
+    graph_galaxy.render(os.path.join(OUT, "graph.html"), g, labels, {k: ex[k]["rows"] for k in ex}, _js)
     cnt = Counter(v["cover"] for v in ex.values())
     print(f"объяснения: всего {len(ex)}, свой комментарий {cnt['own']}, «о файле» {cnt['file']}, внешние {cnt['ext']}, описания нет {cnt['none']}")
 
